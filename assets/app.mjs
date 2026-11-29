@@ -3010,12 +3010,13 @@ const EDITOR_STAGES = Object.freeze({
 });
 
 // 폴더를 고른 뒤 시작하는 확인·준비 작업의 처음과 끝. 시작하면 에디터 폴더 카드가 "확인 중"이 된다.
-function startEditorJob(stage) {
+function startEditorJob(stage, {keepSource = false} = {}) {
   pendingTailReference = null;
   EDITOR_TAIL_REFERENCE.picker.hidden = true;
   state.editorActive = true;
   state.editorScan = new AbortController();
-  setEditorSource({ ...idleEditorSource(), status: "working", chip: "확인 중", chipClass: "zone-state is-working" });
+  if (!keepSource) setEditorSource({ ...idleEditorSource(), status: "working", chip: "확인 중", chipClass: "zone-state is-working" });
+  elements.editorError.hidden = true;
   showEditorProgress(EDITOR_STAGES[stage]);
   updateControls();
 }
@@ -3644,7 +3645,7 @@ function beginEditorBuild({ release, selection, plan }) {
     worker = getEditorBuildWorker(release);
   } catch (error) {
     console.error("The editor build could not start", error);
-    failEditorSource("한글패치 적용을 시작하지 못했습니다", "브라우저가 파일 작업을 시작하지 못했습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.");
+    reportEditorBuildFailure(release, "한글패치 적용을 시작하지 못했습니다", "브라우저가 파일 작업을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
     return;
   }
   const jobId = createJobId();
@@ -3663,7 +3664,7 @@ function beginEditorBuild({ release, selection, plan }) {
     });
   } catch (error) {
     console.error("The editor build message failed", error);
-    failEditorSource("한글패치 적용을 시작하지 못했습니다", "브라우저가 파일 작업을 시작하지 못했습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.");
+    reportEditorBuildFailure(release, "한글패치 적용을 시작하지 못했습니다", "브라우저가 파일 작업을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
   }
 }
 
@@ -3819,7 +3820,20 @@ function failEditorBuild(code, release) {
     return;
   }
   const friendly = friendlyWorkerError(code, release?.gameId);
-  failEditorSource(friendly.title, friendly.message);
+  reportEditorBuildFailure(release, friendly.title, friendly.message);
+}
+
+function reportEditorBuildFailure(release, title, message) {
+  if (!release?.nightly || state.workflowStage !== "save" || state.workflowDestination !== "save") {
+    failEditorSource(title, message);
+    return;
+  }
+  // The output is not ready, but the chosen game and donor are still valid
+  // inputs. Keep them and show the error beside the same save button.
+  state.workflowDestination = null;
+  endEditorJob();
+  showEditorError(title, message);
+  updateControls();
 }
 
 function handleEditorBuildCrash(event) {
@@ -9682,7 +9696,7 @@ function exportEditorImage(){
   if (pendingNightlyBuild()) {
     if (anyJobBusy() || elements.workflowSaveButton.disabled) return;
     state.workflowDestination = "save";
-    startEditorJob("prepare");
+    startEditorJob("prepare", {keepSource:true});
     beginEditorBuild({release:state.release, selection:state.workflowStockSelection, plan:null});
     return;
   }
