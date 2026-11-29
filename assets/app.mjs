@@ -1215,7 +1215,10 @@ elements.workflowCopyHash.addEventListener("click", async () => {
     elements.workflowCopyHash.textContent = "복사 불가";
   }
 });
-elements.workflowBackEditor.addEventListener("click", () => navigateWorkflow("editor"));
+elements.workflowBackEditor.addEventListener("click", () => {
+  if (pendingNightlyBuild() || (state.workflowDirectOutput && state.release?.nightly)) void prepareWorkflow("editor");
+  else navigateWorkflow("editor");
+});
 elements.workflowBackSetup.addEventListener("click", () => navigateWorkflow("setup", { restoreSetupReturn: true }));
 for (const radio of [elements.languageKorean, elements.languageOriginal]) radio.addEventListener("change", () => {
   clearWorkflowDirectOutput();
@@ -2397,6 +2400,10 @@ function editorOriginText() {
   const tag = releaseTag(state.editorBaseReleaseId);
   if (state.editorOrigin === "stock") return `정품 원본 → 한글패치 ${tag} 적용 → 첫 편집`;
   if (state.editorProvenance === "accepted") return `공개 한글 패치본 ${tag} → 편집`;
+  if (state.editorProvenance === "nightly-linked") {
+    const version = nightlyRevisionLabel(state.editorBaseTargetHash);
+    return state.editorDisc?.kind === "nightly" ? `공개 한글 패치본 ${version} → 편집` : `수치가 조정된 BIN(기반 ${version}) → 이어서 편집`;
+  }
   const base = parts ? `${parts.version}${parts.font ? ` 폰트 ${parts.font}` : ""}` : tag;
   return `수치가 조정된 BIN(기반 ${base}) → 이어서 편집`;
 }
@@ -2404,6 +2411,7 @@ function editorOriginText() {
 // Describe the authenticated session/output, never a filename's apparent version
 // or a patch setting that has not actually been applied yet.
 function editorOutputBaseText() {
+  if (state.workflowDirectOutput && state.release?.nightly) return `${NIGHTLY.version} 한글 패치`;
   const base = releaseVersionParts(state.workflowDirectOutput ? state.release?.id : state.editorBaseReleaseId);
   return !state.workflowDirectOutput && state.workflowBaseKind === "stock" ? "원본 언어"
     : `${base ? `${base.version}${base.font ? ` ${base.font}` : ""}` : releaseTag(state.editorBaseReleaseId)} 한글 패치`;
@@ -2548,7 +2556,8 @@ function navigateWorkflow(stage, { setupReturnTarget = null, restoreSetupReturn 
   const returnTarget = stage === "setup" && restoreSetupReturn && previousStage === "save"
     ? state.workflowSetupReturnTarget
     : null;
-  if (stage === 'setup' && ['editor', 'save'].includes(previousStage)) rememberEditorNavigationSession();
+  if (stage === 'setup' && ['editor', 'save'].includes(previousStage)
+    && !pendingNightlyBuild() && !(state.workflowDirectOutput && state.release?.nightly)) rememberEditorNavigationSession();
   state.workflowStage = stage;
   state.editorSetupOpen = stage !== "editor";
   state.workflowSetupReturnTarget = stage === "save" ? setupReturnTarget : null;
@@ -2586,6 +2595,12 @@ function workflowSaveKeepsCurrentEdits() {
   return action === "resume" || action === "keep";
 }
 
+function pendingNightlyBuild() {
+  return Boolean(state.workflowStage === "save" && !state.workflowDirectOutput
+    && state.workflowStockSelection && elements.languageKorean.checked && state.release?.nightly
+    && (state.workflowBaseKind === "stock" || state.editorBaseReleaseId !== state.release.id));
+}
+
 async function prepareWorkflow(destination) {
   if (anyJobBusy() || !state.editorSessionToken || elements.editorWorkspace.hidden || !state.release || state.availability !== "ready") return;
   if (destination === 'editor' && !await requestEditorNotice()) return;
@@ -2597,8 +2612,20 @@ async function prepareWorkflow(destination) {
   if (action === "rebuild" || action === "restore") {
     if (action === "rebuild" && ["editor", "save-editor"].includes(destination) && !selectedReleaseEditable()) return;
     if (!confirmReplaceEditorSession()) return;
+    if (action === "rebuild" && destination === "save" && state.release.nightly) {
+      const donor = activeNightlyDonor();
+      if (!donor) return;
+      navigateWorkflow("save", { setupReturnTarget });
+      return;
+    }
+    const result = action === "rebuild" && destination === "editor" && state.workflowDirectOutput
+      && state.workflowOutput?.sha256 === state.release.target.sha256 ? state.workflowOutput : null;
     state.workflowDestination = destination;
     startEditorJob("prepare");
+    if (result) {
+      beginEditorInspection(result.bin, {verifiedTargetSha256:result.sha256, origin:"stock", release:state.release});
+      return;
+    }
     const selection = state.workflowStockSelection;
     if (action === "rebuild") beginEditorBuild({release: state.release, selection, plan: null});
     else beginEditorInspection(selection.blob, {localImage: true, origin: "native", release: state.release, plan: {stock: selection}});
@@ -2645,7 +2672,7 @@ function syncModeUi() {
   if (skipPatchSettings) {
     const base = releaseVersionParts(state.editorBaseReleaseId);
     elements.workflowDetectedSummary.textContent = reviewSession() ? `${localEditorSupport.label(state.editorBaseTargetHash)} · 검수본` : state.workflowBaseKind === "stock" ? "원본 언어 편집본 · 기존 변경값 유지"
-      : `${base?.version ?? releaseTag(state.editorBaseReleaseId)}${base?.font ? ` · 폰트 ${base.font}` : ""} · ${state.editorProvenance === "accepted" ? "한글 패치본" : "개인 편집본"}`;
+      : `${base?.version ?? releaseTag(state.editorBaseReleaseId)}${base?.font ? ` · 폰트 ${base.font}` : ""} · ${state.editorProvenance === "accepted" || state.editorDisc?.kind === "nightly" ? "한글 패치본" : "개인 편집본"}`;
     elements.workflowDetectedSummary.title = editorOriginText() ?? "";
   }
   elements.modeSummary.hidden = !loaded || stage === "setup";
@@ -2654,6 +2681,7 @@ function syncModeUi() {
     const base = releaseVersionParts(state.workflowDirectOutput ? state.release.id : state.editorBaseReleaseId);
     const version = base ? `${base.version}${base.font ? ` ${base.font}` : ""}` : "";
     const language = reviewSession() ? localEditorSupport.label(state.editorBaseTargetHash) : state.workflowDirectOutput ? "한글 패치"
+      : state.editorProvenance === "nightly-linked" ? `${nightlyRevisionLabel(state.editorBaseTargetHash)} · ${state.editorDisc?.kind === "nightly" ? "한글 패치" : "개인 편집본"}`
       : state.workflowBaseKind === "stock" ? state.editorProvenance === "stock" ? "원본 언어" : "원본 언어 · 편집본"
         : `${version} · ${state.editorProvenance === "accepted" ? "한글 패치" : "개인 편집본"}`;
     elements.originLine.textContent = `${detectedGameName(state.editorGameId)} · ${language}`;
@@ -2747,20 +2775,21 @@ function syncModeUi() {
   }
   elements.workflowSkipEditor.disabled = !loaded || busy || (nightly && !donorMatchesSize);
   elements.workflowSkipEditor.textContent = keepsCurrentEdits ? "현재 편집 포함 저장" : "편집 없이 저장";
-  elements.workflowSkipEditorDesc.textContent = nightly ? "원본은 그대로 두고 새 BIN/CUE를 만듭니다." : loaded && !editable
+  elements.workflowSkipEditorDesc.textContent = loaded && !editable
     ? "선택한 이전 버전 한글 패치의 BIN/CUE 저장 단계로 이동합니다."
     : keepsCurrentEdits
       ? `현재 편집한 변경 ${state.editorChangeCount.toLocaleString()}건을 포함한 BIN/CUE 저장 단계로 이동합니다.`
       : "바로 저장하지 않고 BIN/CUE 저장 단계로 이동합니다.";
-  elements.workflowSaveButton.disabled = !loaded || busy || state.editorDownloadUrls.length > 0;
+  const preparingNightly = pendingNightlyBuild();
+  elements.workflowSaveButton.disabled = !loaded || busy || (preparingNightly && !donorMatchesSize) || state.editorDownloadUrls.length > 0;
   elements.workflowSaveButton.hidden = state.editorDownloadUrls.length > 0;
-  elements.editorStorageBudget.hidden=!loaded||state.workflowDirectOutput;
+  elements.editorStorageBudget.hidden=!loaded||state.workflowDirectOutput||preparingNightly;
   elements.editorStorageCheck.disabled=!loaded||busy;
   elements.workflowFolderSave.hidden = !state.workflowOutput || !state.fileSystemSupported;
   elements.workflowFolderSave.disabled = busy;
-  elements.workflowBackEditor.disabled = busy || state.workflowDirectOutput;
+  elements.workflowBackEditor.disabled = busy || (state.workflowDirectOutput && !state.release?.nightly) || (preparingNightly && !donorMatchesSize);
   elements.workflowBackSetup.disabled = busy;
-  const saveLanguage = editorOutputBaseText() + (
+  const saveLanguage = preparingNightly ? "v0.4 Nightly 한글 패치 · F 연동 예정" : editorOutputBaseText() + (
     state.editorProvenance === "nightly-linked" || state.workflowDirectOutput && state.release?.nightly ? " · F 연동" : ""
   );
   elements.workflowSaveSummary.textContent = loaded ? `${saveLanguage} · 변경 ${state.editorChangeCount.toLocaleString()}건` : "파일 대기";
@@ -2784,6 +2813,14 @@ function showIdleSourceCopy() {
 
 // 에디터에서 쓰는 파일 상태 문구. 정확히 공개 해시와 같은 파일만 "일치"라고 하고,
 // 개인 수정본은 어떤 공개 버전에서 파생됐는지만 알려 준다.
+function nightlyRevisionLabel(hash) {
+  if (hash === NIGHTLY.target.sha256) {
+    const revision = /-(r\d+)\.bin$/i.exec(NIGHTLY.target.filename)?.[1];
+    return revision ? `${NIGHTLY.version} · ${revision}` : NIGHTLY.version;
+  }
+  return SHARED_NIGHTLY_REOPEN_HASHES.includes(hash) ? `${NIGHTLY.version} · 이전판` : NIGHTLY.version;
+}
+
 function editorDiscDescription(disc = state.editorDisc) {
   if (!disc) return null;
   if(reviewSession())return {chip:localEditorSupport.label(state.editorBaseTargetHash),chipClass:'zone-state is-personal',check:'i',checkClass:'file-check is-personal',meta:state.editorProvenance==='private-candidate'?'검수본 원본 해시 확인':'검수본 기반 편집 BIN 확인'};
@@ -2791,7 +2828,7 @@ function editorDiscDescription(disc = state.editorDisc) {
   const tag = releaseTag(disc.baseReleaseId);
   const parts = releaseVersionParts(disc.baseReleaseId);
   const base = parts ? `${parts.version}${parts.font ? ` 폰트 ${parts.font}` : ""}` : tag;
-  if(disc.kind==="nightly")return {chip:"한글 패치본으로 확인",chipClass:"zone-state is-complete",check:"✓",checkClass:"file-check",meta:`공개 ${tag}와 전체 SHA-256 일치`};
+  if(disc.kind==="nightly")return {chip:"한글 패치본으로 확인",chipClass:"zone-state is-complete",check:"✓",checkClass:"file-check",meta:`공개 ${nightlyRevisionLabel(state.editorBaseTargetHash)} · 전체 SHA-256 일치`};
   if (disc.kind === "personal") {
     return {
       chip: "수치 조정된 BIN으로 확인",
@@ -2919,7 +2956,8 @@ function placeProgress(owner) {
   state.progressOwner = owner;
   const host = owner === "patch"
     ? elements.patchFeedback
-    : owner === "source" ? elements.sourceFeedback : EDITOR_SOURCE.feedback;
+    : owner === "source" ? elements.sourceFeedback
+      : state.workflowStage === "save" ? byId("workflowSaveFeedback") : EDITOR_SOURCE.feedback;
   if (typeof host.prepend === "function" && elements.progressPanel.parentNode !== host) {
     host.prepend(elements.progressPanel);
   }
@@ -3046,10 +3084,10 @@ function markEditorSourceReady(description, { name, typeLabel, note = "" }) {
 function cancelActiveJob() {
   if (state.busy) {
     cancelCurrentOperation();
-  } else if (state.editorScan && !state.editorScan.signal.aborted) {
-    state.editorScan.abort();
   } else if (state.editorBuild) {
     cancelEditorBuild();
+  } else if (state.editorScan && !state.editorScan.signal.aborted) {
+    state.editorScan.abort();
   } else if (state.editorBusy && state.editorOperation === "INSPECT") {
     cancelEditorOperation();
   }
@@ -3768,6 +3806,10 @@ const SOURCE_MISMATCH_CODES = new Set([
 function failEditorBuild(code, release) {
   if(release?.nightly && (SOURCE_MISMATCH_CODES.has(code)||code==="DONOR_HASH_MISMATCH"||code==="DONOR_SIZE_MISMATCH")){
     nightlyDonor=null;nightlyDonorLabel="";byId("nightlyFTrack").value="";
+    if(state.workflowStage==="save" && !state.workflowDirectOutput) {
+      state.workflowStage="setup";
+      state.editorSetupOpen=true;
+    }
     failEditorSource("Nightly 원본을 확인해 주세요","완결편 정품 원본과, 영상이 확인되는 기존 F 연동 BIN 또는 F 원본 Track 1을 선택하세요.");return;
   }
   if (SOURCE_MISMATCH_CODES.has(code)) {
@@ -5278,6 +5320,7 @@ function handleEditorWorkerMessage(event) {
     const isNightly = view?.provenanceMode==="nightly-linked" && release?.nightly
       && (fromStock ? view?.baseTargetSha256===release.target.sha256
         : context.localImage && SHARED_NIGHTLY_REOPEN_HASHES.includes(view?.baseTargetSha256));
+    const isCleanNightly = isNightly && view.acceptedReleaseMatch && view.targetHash === view.baseTargetSha256;
     const isReview = localEditorSupport?.isTarget(view?.baseTargetSha256) && view?.provenanceMode === "private-candidate";
     if (!view
       || typeof view.sessionToken !== "string"
@@ -5346,7 +5389,7 @@ function handleEditorWorkerMessage(event) {
     // 버전에 고정된 구성을 쓴다. 고정 표(PATCHED_IMAGE_CUE_TRACKS)는 절대 바꾸지 않는다.
     state.editorCueTracks = cueTracks;
     state.editorDisc = {
-      kind: isNightly&&view.targetHash===NIGHTLY.target.sha256 ? "nightly" : native ? "native" : fromStock ? "stock" : isPublic ? "accepted" : "personal",
+      kind: isCleanNightly ? "nightly" : native ? "native" : fromStock ? "stock" : isPublic ? "accepted" : "personal",
       baseReleaseId: view.baseReleaseId,
     };
     if(view.gameId==="srwf-f" && view.srw4Installed && context.plan?.patched?.file instanceof Blob)
@@ -5371,7 +5414,7 @@ function handleEditorWorkerMessage(event) {
     elements.editorWorkspace.dataset.baseReleaseId = view.baseReleaseId;
     elements.editorError.hidden = true;
     // 전체 개수는 목록마다 아래 줄이 말해 주므로 되풀이하지 않는다(좁은 화면의 아래 줄에 잘리지 않고 들어가게).
-    setEditorStatus(`${editorGameLabel(view.gameId)} · ${reviewSession() ? localEditorSupport.label(state.editorBaseTargetHash) : native ? "원본 언어 유지" : (isPublic||isNightly&&view.targetHash===NIGHTLY.target.sha256) ? "공개 패치 해시 일치" : `개인 BIN · ${releaseTag(view.baseReleaseId)} 기반`}`);
+    setEditorStatus(`${editorGameLabel(view.gameId)} · ${reviewSession() ? localEditorSupport.label(state.editorBaseTargetHash) : native ? "원본 언어 유지" : (isPublic||isCleanNightly) ? "공개 패치 해시 일치" : `개인 BIN · ${isNightly ? nightlyRevisionLabel(view.baseTargetSha256) : releaseTag(view.baseReleaseId)} 기반`}`);
     selectEditorTab("unit", { render: false });
     updateControls();
     const readyAnnouncement = state.workflowStage === "editor" ? "에디터를 열었습니다." : "게임 파일을 확인했습니다.";
@@ -9635,7 +9678,16 @@ function buildEditorExportRequest() {
 }
 
 function checkEditorStorage(){return startEditorOutputJob('PREFLIGHT');}
-function exportEditorImage(){return startEditorOutputJob('EXPORT');}
+function exportEditorImage(){
+  if (pendingNightlyBuild()) {
+    if (anyJobBusy() || elements.workflowSaveButton.disabled) return;
+    state.workflowDestination = "save";
+    startEditorJob("prepare");
+    beginEditorBuild({release:state.release, selection:state.workflowStockSelection, plan:null});
+    return;
+  }
+  return startEditorOutputJob('EXPORT');
+}
 function showEditorValidationError(title){
   showEditorError(title, editorValidationIssue, {
     label: "입력 확인하기",
