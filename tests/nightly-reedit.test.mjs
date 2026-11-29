@@ -28,5 +28,7 @@ test('Nightly opener pairs by full hash, retaining the previous authentic base',
  assert.equal((await chooseNightlyEditorFiles([old,newEdit,latest],{hash})).nightlyBaseBlob,latest);
  assert.equal((await chooseNightlyEditorFiles([old,latest],{hash,currentSha:newSha})).file,latest);
  await assert.rejects(chooseNightlyEditorFiles([oldEdit,{name:latest.name}],{hash}),/미편집 BIN/);
- await assert.rejects(chooseNightlyEditorFiles([latest,old,{name:'unknown.bin'}],{hash}),/미편집 BIN/);
+ const generic=await chooseNightlyEditorFiles([old,latest,{name:'SRWFIN-KOR-CUSTOM-20261130-123456.bin'}],{hash,currentSha:newSha});
+ assert.equal(generic.nightlyBaseBlob,latest);
+ assert.equal(generic.nightlyAlternateBaseBlob,old);
 });

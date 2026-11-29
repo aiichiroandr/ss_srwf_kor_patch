@@ -1,8 +1,8 @@
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&reedit=20261129-1&caption=20261130-3';
-import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-3';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&reedit=20261129-1&caption=20261130-4';
+import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4';
 import {decompressTsr,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&reedit=20261129-1';
-import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-3';
+import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4';
 import {WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 
 const kinds=['unit','pilot','weapon'];
@@ -45,7 +45,7 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null}={
   const before=presetFor(rows), expected=await hashNightlyBlob(custom,signal);
   const changed=Object.values(before.entries).some(list=>list.length);
   const rebuilt=changed?await writeNightlyPreset(base,before,{signal}):{targetSha256:profile.sha256};
-  if(rebuilt.targetSha256!==expected) throw Error('기준 BIN과 차수가 다르거나 지원 범위 밖의 편집이 있습니다. 편집할 때 쓴 같은 날짜·차수의 미편집 BIN을 함께 골라 주세요. 기존 파일은 그대로입니다.');
+  if(rebuilt.targetSha256!==expected) throw Object.assign(Error('기준 BIN과 차수가 다르거나 지원 범위 밖의 편집이 있습니다. 편집할 때 쓴 같은 날짜·차수의 미편집 BIN을 함께 골라 주세요. 기존 파일은 그대로입니다.'),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
  }
  return {
   stem:profile.stem,

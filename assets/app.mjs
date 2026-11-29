@@ -1,7 +1,7 @@
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&carryfilename=20261128-1';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-3';
-import {chooseNightlyEditorFiles} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-3';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4';
+import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&sprite=20261126-1';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1';
@@ -1193,7 +1193,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryformat=20261130-1&caption=20261130-3",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryformat=20261130-1&caption=20261130-4",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin){
  void autoCarryover.start({bin,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -3509,7 +3509,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-3',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -3550,14 +3550,14 @@ function runEditorAttempt(plan) {
     beginEditorInspection(selection.blob, {localImage: true, origin: "native", release: plan.release, plan});
     return;
   }
-  const { file, tracks, nightlyBaseBlob } = plan.patched;
+  const { file, tracks, nightlyBaseBlob, nightlyAlternateBaseBlob } = plan.patched;
   setEditorSource({
     name: file.name,
     meta: `${file.size.toLocaleString("ko-KR")} B · 확인 중`,
     typeLabel: "BIN",
     chip: "파일 확인 중",
   });
-  beginEditorInspection(file, { localImage: true, origin: "patched", release: plan.release, cueTracks: tracks, plan, nightlyBaseBlob });
+  beginEditorInspection(file, { localImage: true, origin: "patched", release: plan.release, cueTracks: tracks, plan, nightlyBaseBlob, nightlyAlternateBaseBlob });
 }
 
 // 다음 후보가 있으면 이유와 함께 그쪽으로 넘어가고 true.
@@ -3580,7 +3580,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-3" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -4919,7 +4919,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-3`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -5049,6 +5049,7 @@ function beginEditorInspection(imageBlob, {
   plan = null,
   tailReferenceBlob = null,
   nightlyBaseBlob = null,
+  nightlyAlternateBaseBlob = null,
 } = {}) {
   if (!release || !(imageBlob instanceof Blob) || state.editorBusy) return;
   const defaultId = state.games.get(release.gameId)?.defaultReleaseId;
@@ -5085,6 +5086,7 @@ function beginEditorInspection(imageBlob, {
       }),
       tailReferenceBlob,
       nightlyBaseBlob,
+      nightlyAlternateBaseBlob,
     });
   } catch (error) {
     finishEditorOperation();
@@ -5266,7 +5268,9 @@ function handleEditorWorkerMessage(event) {
     // "공개 패치 일치"는 편집 코어가 공개 해시와 같다고 확인한 이미지에만 붙인다. 정품 원본에서 만든 결과는 고른 릴리스의 해시와
     // 같아야 하고, 패치본 폴더의 BIN은 이 페이지가 가진 공개 BIN 표(CUE 구성 표)에도 있어야 한다.
     const isPublic = view?.provenanceMode === "accepted";
-    const isNightly = view?.provenanceMode==="nightly-linked" && release?.nightly && view?.baseTargetSha256===NIGHTLY.target.sha256;
+    const isNightly = view?.provenanceMode==="nightly-linked" && release?.nightly
+      && (fromStock ? view?.baseTargetSha256===release.target.sha256
+        : context.localImage && SHARED_NIGHTLY_REOPEN_HASHES.includes(view?.baseTargetSha256));
     const isReview = localEditorSupport?.isTarget(view?.baseTargetSha256) && view?.provenanceMode === "private-candidate";
     if (!view
       || typeof view.sessionToken !== "string"
@@ -5283,7 +5287,8 @@ function handleEditorWorkerMessage(event) {
       || !SHA256_PATTERN.test(view.baseTargetSha256 ?? "")
       || typeof view.acceptedReleaseMatch !== "boolean"
       || (isPublic && view.targetHash !== view.baseTargetSha256)
-      || (view.acceptedReleaseMatch && view.targetHash !== release?.target.sha256)
+      || (view.provenanceMode==="nightly-linked" && !isNightly)
+      || (view.acceptedReleaseMatch && view.targetHash !== (isNightly ? view.baseTargetSha256 : release?.target.sha256))
       || (fromStock && ((!isPublic && !isReview && !isNightly) || view.targetHash !== release?.target.sha256))
       || (!fromStock && isPublic && !PATCHED_IMAGE_CUE_TRACKS.has(view.targetHash))
       || view.gameId !== release?.gameId) {

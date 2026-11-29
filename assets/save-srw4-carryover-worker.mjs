@@ -55,7 +55,7 @@ export async function prepareAutomaticCarryover({fDisc,finalDisc,save:saveFile},
  if(!linked.length)return Object.freeze({slots:[],build:null});
  onProgress('저장할 완결편 BIN에서 4차 기체 확인 중…');
  const target=finalDisc.size===644650272
-  ? await (await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-3')).readNightlyCarryoverCatalog(finalDisc)
+  ? await (await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4')).readNightlyCarryoverCatalog(finalDisc)
   : await readCatalog(finalDisc,'srwf-final');
  const slots=Object.freeze(linked.map(({key,name,totalTurns})=>Object.freeze({key,name,totalTurns})));
  const keys=new Set(slots.map(row=>row.key));

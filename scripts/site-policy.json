@@ -554,7 +554,7 @@
     },
     "assets/patch-worker-v3.mjs": {
       "bytes": 3235,
-      "sha256": "c33516045c496dc293f4864442140c1af91038c709e5aff9f0aba39a99d7b0ca"
+      "sha256": "b4f75aa7f55b3f4a2a4960ccf42bd1a247f05380cff37a45cea21d22fa1a7552"
     },
     "assets/save-auto-carryover-ui.mjs": {
       "bytes": 6039,
@@ -569,8 +569,8 @@
       "sha256": "399036529d1676fa13eb9dc36f454c6d29fdaa0296ab758f8f57e293f289246b"
     },
     "assets/nightly-linked-trust.mjs": {
-      "bytes": 3857,
-      "sha256": "f441e903fe5701f6040d0543d179d0b35adfa5d49d1b1241ad6755c02008c429"
+      "bytes": 3886,
+      "sha256": "fc0d14a948a3346518dd6fc485710b64804ba100943bb980214a6c918a8602fc"
     },
     "assets/nightly-migration-index.mjs": {
       "bytes": 339822,
@@ -578,15 +578,15 @@
     },
     "assets/nightly-migration.mjs": {
       "bytes": 15817,
-      "sha256": "3fda0aaaed38b5fb1b72b4526d1085852a2b67958ef0032d43dc663478f5e6ea"
+      "sha256": "9220c17eedbbf07feb8e31aa76f8aa4671cba6d617effc7efa53571c4779645f"
     },
     "assets/nightly-reedit.mjs": {
-      "bytes": 4448,
-      "sha256": "902d39b70a4b2d2c4dbe5ee519eb0f98e293a695afc940f4e23da46cd1872680"
+      "bytes": 4504,
+      "sha256": "ad47a21b0d9d1478980b5199a1240b8d763ef4e51c0dc188b882b81812861bde"
     },
     "assets/nightly-main-editor.mjs": {
-      "bytes": 4109,
-      "sha256": "548fb7e55555bbd1a2ac3a72e25b2a282ced5a2a11ac67dcc10afa3873545f0d"
+      "bytes": 4401,
+      "sha256": "0f6215e59c9c84216b58a3f2557bcc30d85284c9f272cce4cb43d64f19275318"
     }
   },
   "runtimeSets": [],

@@ -27,11 +27,12 @@ export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlo
  if(!custom.length&&bases.length){
   return {file:(bases.find(base=>base.sha===currentSha)??bases[0]).file,tracks:null};
  }
- if(custom.length===1){
-  const matched=bases.length===1?bases[0]:bases.find(({sha})=>custom[0].name.startsWith(LINKED_NIGHTLY_TARGETS[sha]+'-custom-'));
-  // Names only prioritize already verified candidates, never establish trust.
-  // The actual edited image must still reconstruct byte-for-byte from this base.
-  if(matched)return {file:custom[0],tracks:null,nightlyBaseBlob:matched.file};
+ if(custom.length===1&&bases.length){
+  // The immutable content check in the worker resolves both candidates.
+  const first=bases.find(({sha})=>custom[0].name.startsWith(LINKED_NIGHTLY_TARGETS[sha]+'-custom-'))
+    ?? bases.find(({sha})=>sha===currentSha) ?? bases[0];
+  return {file:custom[0],tracks:null,nightlyBaseBlob:first.file,
+    ...(bases.length===2?{nightlyAlternateBaseBlob:bases.find(b=>b!==first).file}:{})};
  }
  throw Error('편집할 BIN을 고르지 못했습니다. 편집 BIN 하나와 같은 날짜·차수의 미편집 BIN을 함께 선택해 주세요.');
 }

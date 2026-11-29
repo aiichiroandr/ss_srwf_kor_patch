@@ -1,7 +1,7 @@
-import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-3';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-3';
-import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-3';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-3';
+import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4';
+import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4';
 
 const sha=NIGHTLY.target.sha256;
 const owners=new WeakMap();
@@ -12,9 +12,16 @@ export function acceptsNightlyMainEditor(blob,descriptor,base){
  blob.size===NIGHTLY.target.size&&(descriptor.targetSha256===sha||base instanceof Blob);
 }
 export function isNightlyMainSession(session){return owners.has(session);}
-export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBaseBlob}={}){
- const base=nightlyBaseBlob??src;
- const bounded=await openNightlyEditor(base,base===src?null:src,{signal});
+export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBaseBlob,nightlyAlternateBaseBlob}={}){
+ let base=nightlyBaseBlob??src;
+ let bounded;
+ try{bounded=await openNightlyEditor(base,base===src?null:src,{signal});}
+ catch(error){
+  if(error?.code!=='NIGHTLY_RECONSTRUCTION_MISMATCH'||!(nightlyAlternateBaseBlob instanceof Blob)||base===src)throw error;
+  signal?.throwIfAborted();
+  base=nightlyAlternateBaseBlob;
+  bounded=await openNightlyEditor(base,src,{signal});
+ }
  const baseSha=bounded.baseSha256;
  if(!SHARED_NIGHTLY_REOPEN_HASHES.includes(baseSha))fail('이전 Nightly 빌드입니다. 같은 버전에서 내보낸 편집값이나 지원되는 Nightly BIN을 선택해 주세요.');
  const rows={units:[],pilots:[],weapons:[]};
