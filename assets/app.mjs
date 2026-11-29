@@ -10182,11 +10182,34 @@ function finishBusyState() {
   elements.cancelButton.textContent = "중단";
 }
 
+const NIGHTLY_PATCH_NOTES = Object.freeze({
+  version: NIGHTLY.version,
+  items: Object.freeze([]),
+  summary: [
+    "v0.4 Nightly · 수시 갱신 · 안정판 아님. 플레이 전 세이브 사본을 보관하세요.",
+    "",
+    "1. F부터 또는 완결편부터 시작",
+    "- 현재 공개 v0.4는 F 연동판입니다. 빨간 로고의 시작 메뉴에서 ‘F부터 하기’와 ‘F완부터 하기’를 선택할 수 있습니다.",
+    "- 완결편 정품 원본과 F 본편 Rev B (21M) Track 1 또는 기존 F 연동 BIN이 필요합니다. 파일은 기기 밖으로 나가지 않습니다. 완결편 단독은 현재 v0.3을 선택하세요.",
+    "",
+    "2. 편집과 이전 버전 이관",
+    "- v0.3·F v0.5와 같은 메뉴에서 저장·롬 편집·세이브 편집을 엽니다. ‘편집 없이 저장’ 다음에 ‘BIN/CUE 만들기’를 누릅니다.",
+    "- v0.3 커스텀본에서 내보낸 JSON으로 지원되는 기체·파일럿·무기 수치와 무기의 이동 후 사용(P)을 이관할 수 있습니다. 폰트나 모든 커스텀 기능을 옮기는 것은 아닙니다. v0.4 폰트는 Mona12(c) 고정입니다.",
+    "- 세이브 에디터는 일반 저장의 자금·총 턴 수·파일럿 레벨·경험치를 편집합니다. 4차 연동 클리어 세이브는 그대로 불러오지 말고, 지원되는 F 연동 BIN과 함께 완결편 전용 변환 사본을 사용하세요.",
+    "",
+    "3. 게임에서 확인한 변경",
+    "- 인게임 개선 기본 토글 9개 ON. Y+START로 여는 개선 2쪽에 맵 HP/EN 막대의 위·아래 구분을 표시합니다.",
+    "- 77클리어 적 턴 멈춤 수정 및 중단 저장 재개, 마징가 START 스킵, 한글화 엔딩 2편을 각각 검수했습니다.",
+    "- 최종전 승리에서 엔딩까지의 연속 진행과 새턴 실기는 미검증입니다.",
+  ].join("\n"),
+});
+
+function patchNotesForRelease(releaseId) {
+  return releaseId === NIGHTLY.id ? NIGHTLY_PATCH_NOTES : getPatchNotesForRelease(releaseId);
+}
+
 function renderPatchNotesForRelease(releaseId) {
-  const notes = releaseId===NIGHTLY.id ? {
-    version:NIGHTLY.version,items:[],
-    summary:"v0.4 Nightly · 수시 갱신 · 안정판 아님. 플레이 전 세이브 파일 사본을 보관하세요.\n\n1. 이번 빌드에서 확인\n- 인게임 개선의 ON/OFF 토글 9개는 기본 ON. 배속·표시 대상 등의 선택값은 유지.\n- 77클리어 적 턴 멈춤 수정, 중단 저장 후 재개 확인.\n- 마징가 START 스킵과 엔딩 2편의 한글 자막·음향을 별도 검수.\n\n2. 이용 범위\n- 게임 본문은 Mona12(c) 고정입니다. 같은 롬 에디터에서 기체·파일럿·무기의 주요 수치와 이동 후 사용(P)을 편집합니다. 세이브 에디터는 자금·총 턴 수·파일럿 레벨·경험치를 편집합니다. 이전 버전 커스텀 이관은 별도 검수 중입니다.\n- 이미 F 연동된 BIN이나 앞서 연 F 원본의 영상을 재사용합니다. 해당 파일이 없다면 F 본편 Rev B (21M) Track 1을 한 번 연결합니다. 파일은 기기 밖으로 나가지 않습니다.\n\n3. 남은 검수\n- 4차 연동 저장은 그대로 불러오면 일부 기체가 잘못 들어옵니다. 같은 폴더에 F 연동 BIN과 클리어 세이브가 있으면, 저장 화면에서 완결편 전용 사본을 자동으로 만들어 줍니다.\n- 최종전 승리에서 엔딩까지의 정상 진행과 새턴 실기는 미검증."
-  } : getPatchNotesForRelease(releaseId);
+  const notes = patchNotesForRelease(releaseId);
   closePatchNotes();
   elements.patchNotesList.replaceChildren();
   state.renderedPatchNotesReleaseId = null;
@@ -10264,10 +10287,7 @@ function clearPatchNotes() {
 
 function openPatchNotes() {
   const releaseId = state.patchNotesReleaseId;
-  const notes = releaseId===NIGHTLY.id ? {
-    version:NIGHTLY.version,items:[],
-    summary:"v0.4 Nightly · 수시 갱신 · 안정판 아님. 플레이 전 세이브 파일 사본을 보관하세요.\n\n1. 이번 빌드에서 확인\n- 인게임 개선의 ON/OFF 토글 9개는 기본 ON. 배속·표시 대상 등의 선택값은 유지.\n- 77클리어 적 턴 멈춤 수정, 중단 저장 후 재개 확인.\n- 마징가 START 스킵과 엔딩 2편의 한글 자막·음향을 별도 검수.\n\n2. 이용 범위\n- 게임 본문은 Mona12(c) 고정입니다. 같은 롬 에디터에서 기체·파일럿·무기의 주요 수치와 이동 후 사용(P)을 편집합니다. 세이브 에디터는 자금·총 턴 수·파일럿 레벨·경험치를 편집합니다. 이전 버전 커스텀 이관은 별도 검수 중입니다.\n- 이미 F 연동된 BIN이나 앞서 연 F 원본의 영상을 재사용합니다. 해당 파일이 없다면 F 본편 Rev B (21M) Track 1을 한 번 연결합니다. 파일은 기기 밖으로 나가지 않습니다.\n\n3. 남은 검수\n- 4차 연동 저장은 그대로 불러오면 일부 기체가 잘못 들어옵니다. 같은 폴더에 F 연동 BIN과 클리어 세이브가 있으면, 저장 화면에서 완결편 전용 사본을 자동으로 만들어 줍니다.\n- 최종전 승리에서 엔딩까지의 정상 진행과 새턴 실기는 미검증."
-  } : getPatchNotesForRelease(releaseId);
+  const notes = patchNotesForRelease(releaseId);
   if (!notes || elements.patchNotesToggle.disabled || !notes.items.every(hasSafePatchNoteImages)) {
     return;
   }

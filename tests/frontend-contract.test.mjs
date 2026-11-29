@@ -1793,6 +1793,24 @@ test("Final patch-note comparisons create six lazy images only when opened", asy
   assert.equal(findDescendants(list, (node) => node.tagName === "IMG").length, 0);
 });
 
+test("Nightly notes lead with linked play and separate bounded migration from unsupported carryover", async () => {
+  const { NIGHTLY } = await import("../assets/nightly-build.mjs");
+  const summary = () => element("patchNotesSummary").children.map(node => node.textContent).join("");
+  __testHooks.clearPatchNotes();
+  __testHooks.renderPatchNotesForRelease(NIGHTLY.id);
+  assert.match(summary(), /F부터 하기.+F완부터 하기/);
+  assert.match(summary(), /완결편 단독은 현재 v0.3/);
+  assert.match(summary(), /이동 후 사용\(P\).*이관/);
+  assert.match(summary(), /폰트나 모든 커스텀 기능을 옮기는 것은 아닙니다/);
+  assert.doesNotMatch(summary(), /이전 버전 커스텀 이관은 별도 검수 중/);
+  assert.ok(summary().indexOf("F부터 또는 완결편부터 시작") < summary().indexOf("마징가"));
+  const expected = summary();
+  __testHooks.openPatchNotes();
+  assert.equal(element("patchNotesDialog").open, true);
+  assert.equal(summary(), expected);
+  __testHooks.closePatchNotes();
+});
+
 test("FIN v0.3 images expand accessibly without duplicate descriptions", async () => {
   const { getPatchNotesForRelease } = await import("../assets/release-notes.mjs");
   for (const lane of "abc") {
