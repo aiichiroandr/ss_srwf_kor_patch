@@ -8,7 +8,7 @@ import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alic
 import {expandCompactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 // Dedicated receiving catalog. It never registers an editor base,
 // returns a session, opens changed/derived Nightly media, or writes any disc.
-const NIGHT='4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a';
+const NIGHTLY_HASHES=new Set(['4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a','77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991']);
 const families=[
  [430,'s-gundam','S건담',1,0,'s-cruiser',430,498],
  [431,'s-g-cruiser','S건담G크루저',1,1,'s-cruiser',430,502],
@@ -31,7 +31,8 @@ async function shaBlob(blob){
 export async function readNightlyCarryoverCatalog(blob) {
  const gameId='srwf-final';
  assert.equal(blob.size,644650272,'Nightly size mismatch');
- assert.equal(await shaBlob(blob),NIGHT,'Nightly SHA-256 mismatch');
+ const targetHash=await shaBlob(blob);
+ assert(NIGHTLY_HASHES.has(targetHash),'Nightly SHA-256 mismatch');
  const header=new TextDecoder('latin1').decode(await blob.slice(16,112).arrayBuffer());
  assert(header.startsWith('SEGA SEGASATURN')&&header.includes('T-20612G'),'Unexpected Final header');
  const files=await locateIsoFiles(blob,undefined,['TSR.BIN','FACE.BIN','KOM.PAC']);
@@ -69,5 +70,5 @@ export async function readNightlyCarryoverCatalog(blob) {
   row.construction={preset};
   if(group){row.constructionGroup=group;row.constructionGroupRoot=root;}
  }
- return {gameId,targetHash:NIGHT,srw4Installed:{aliceEnabled:true},units:c.units,weapons:c.weapons,partNames:c.partNames};
+ return {gameId,targetHash,srw4Installed:{aliceEnabled:true},units:c.units,weapons:c.weapons,partNames:c.partNames};
 }

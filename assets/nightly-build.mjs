@@ -3,7 +3,7 @@ export const NIGHTLY = Object.freeze({
   "gameId": "srwf-final",
   "version": "v0.4 Nightly",
   "title": "슈퍼로봇대전 F 완결편 v0.4 Nightly",
-  "publishedAt": "2026-11-28T07:32:00+09:00",
+  "publishedAt": "2026-11-29T23:35:00+09:00",
   "nightly": true,
   "source": {
     "profileId": "saturn-jp-stock-track01-mode1-2352-ff7192ab",
@@ -11,15 +11,15 @@ export const NIGHTLY = Object.freeze({
     "sha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb"
   },
   "target": {
-    "filename": "SRWFIN-KOR-v0.4-nightly-20261128.bin",
-    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261128.cue",
+    "filename": "SRWFIN-KOR-v0.4-nightly-20261129.bin",
+    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261129.cue",
     "size": 644650272,
-    "sha256": "4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a"
+    "sha256": "77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991"
   },
   "patch": {
     "url": "patches/srwf-final-20261128-v0-4-nightly.srwfp",
-    "size": 25335209,
-    "sha256": "25be3dea1e28917553d53eb1e3c3e4b7c13c4969b5bd1f3ef2beb5f4fc5c0be9",
+    "size": 25334817,
+    "sha256": "dea9ee50117786f1aa2d91db1ac36dfa1b13d092fcdbbb4525b344bb63671ea3",
     "format": "srwf.sparse-byte-delta.v3"
   },
   "descriptor": {
@@ -29,9 +29,9 @@ export const NIGHTLY = Object.freeze({
     "donorSize": 238711536,
     "donorSha256": "66fe113b6c0d99dc74c9f32e587466877719ecd67a59a7c1adea1b71f5e5707a",
     "targetSize": 644650272,
-    "targetSha256": "4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a",
-    "patchSize": 25335209,
-    "patchSha256": "25be3dea1e28917553d53eb1e3c3e4b7c13c4969b5bd1f3ef2beb5f4fc5c0be9"
+    "targetSha256": "77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991",
+    "patchSize": 25334817,
+    "patchSha256": "dea9ee50117786f1aa2d91db1ac36dfa1b13d092fcdbbb4525b344bb63671ea3"
   },
   "movies": [
     {
