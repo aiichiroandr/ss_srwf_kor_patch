@@ -39,7 +39,7 @@ import { unitsOfWeapon, weaponOwnership } from './editor-weapon-links.mjs?v=2026
 import { CRITERIA_FIELDS } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1';
 import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1';
 import { EVENT_PHASE_FIELDS } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1';
-import { directoryForGame } from "./mixed-game-folder.mjs?v=20261113-alicecopies1";
+import { directoryForGame, editorDirectoryFromFiles } from "./mixed-game-folder.mjs?v=20261113-alicecopies1&files=20261130-1";
 import { createEditorLayout } from "./editor-layout.mjs?v=20261113-alicecopies1";
 import { createEntityArtwork } from './editor-entity-art.mjs?v=20261113-alicecopies1';
 import { createSkillPagination } from "./editor-skill-pagination.mjs?v=20261113-alicecopies1";
@@ -1056,6 +1056,27 @@ function requestEditorOutputSource({signal,includeSaveCatalog=false}={}) {
 }
 elements.setupToggle.addEventListener("click", toggleEditorSetup);
 EDITOR_SOURCE.button.addEventListener("click", () => chooseSource());
+const editorSourceFiles = byId("editorSourceFiles");
+let editorFileSelectionPending = false;
+editorSourceFiles.addEventListener("change", async () => {
+  const files = editorSourceFiles.files;
+  if (!files?.length) return;
+  if (!isEditorMode() || !canChooseEditorSource()) { editorSourceFiles.value = ""; return; }
+  editorFileSelectionPending = true;
+  try {
+    const directory = editorDirectoryFromFiles(files);
+    editorSourceFiles.value = "";
+    updateControls();
+    await openEditorFromFolder(directory);
+  } catch (error) {
+    failEditorSource("파일을 열 수 없습니다", koreanMessage(error, "선택한 파일을 다시 확인해 주세요."));
+  } finally {
+    editorFileSelectionPending = false;
+    editorSourceFiles.value = "";
+    updateControls();
+  }
+});
+
 elements.editorCancelButton.addEventListener("click", cancelEditorOperation);
 elements.pilotSkillScheduleButton.addEventListener("click", openPilotSkillDialog);
 elements.pilotSkillDialogClose.addEventListener("click", () => elements.pilotSkillDialog.close());
@@ -1442,6 +1463,11 @@ function byId(id) {
     throw new Error(`Required UI element is missing: ${id}`);
   }
   return node;
+}
+
+function supportsReadOnlyEditor() {
+  return typeof File === "function" && typeof Blob === "function" &&
+    typeof DecompressionStream === "function" && typeof Worker === "function";
 }
 
 function detectFileSystemSupport() {
@@ -2693,7 +2719,10 @@ function syncModeUi() {
   const donorMatchesSize=donor?.size===NIGHTLY.descriptor.donorSize||(donor?.size>NIGHTLY.source.size && donor.size%2352===0);
   const donorFromSession=Boolean(nightlyDonor)&&!byId("nightlyFTrack").files?.[0];
   byId("nightlyFTrackRow").hidden=donorFromSession;
-  byId("nightlyFileStatus").textContent=donor ? donorMatchesSize ? (donorFromSession ? nightlyDonorLabel+" 재사용 · 적용 때 확인" : "파일 선택됨 · 적용 때 확인") : "기존 F 연동 BIN 또는 F 본편 Rev B (21M) Track 1을 선택하세요." : "";
+  const donorRequiredText = "현재 v0.4는 F 연동판입니다. 완결편만 저장하려면 v0.3을 선택하세요.";
+  byId("nightlyFileStatus").textContent = !nightly ? "" : !donor ? donorRequiredText
+    : donorMatchesSize ? (donorFromSession ? nightlyDonorLabel + " 재사용" : "F 파일 선택됨") + " · 저장 전에 검증합니다."
+    : "선택한 파일의 크기가 맞지 않습니다. F 본편 Track 1 또는 기존 F 연동 BIN을 다시 골라 주세요.";
   byId("nightlyFTrack").disabled=busy;
   byId("workflowRomAction").hidden=false;
   if((nightly||state.editorProvenance==="nightly-linked") && loaded){
@@ -2704,7 +2733,7 @@ function syncModeUi() {
     elements.saveEditorOpenDesc.textContent="일반 저장의 자금·총 턴 수·파일럿 레벨과 경험치를 편집합니다.";
   }
   if(nightly){
-    elements.workflowLanguageNote.textContent="이 빌드로 새 BIN/CUE를 만듭니다. Mona12(c) 고정.";
+    elements.workflowLanguageNote.textContent="이 빌드는 F 연동 BIN/CUE를 만듭니다. 폰트는 Mona12(c) 고정입니다.";
     elements.workflowSessionBrief.textContent="F 완결편 정품 원본 · v0.4 Nightly";
     elements.workflowEditorHeading.textContent="3. 게임 데이터 편집";
   }
@@ -2719,11 +2748,13 @@ function syncModeUi() {
   elements.workflowSaveButton.hidden = state.editorDownloadUrls.length > 0;
   elements.editorStorageBudget.hidden=!loaded||state.workflowDirectOutput;
   elements.editorStorageCheck.disabled=!loaded||busy;
-  elements.workflowFolderSave.hidden = !state.workflowOutput;
+  elements.workflowFolderSave.hidden = !state.workflowOutput || !state.fileSystemSupported;
   elements.workflowFolderSave.disabled = busy;
   elements.workflowBackEditor.disabled = busy || state.workflowDirectOutput;
   elements.workflowBackSetup.disabled = busy;
-  const saveLanguage = editorOutputBaseText();
+  const saveLanguage = editorOutputBaseText() + (
+    state.editorProvenance === "nightly-linked" || state.workflowDirectOutput && state.release?.nightly ? " · F 연동" : ""
+  );
   elements.workflowSaveSummary.textContent = loaded ? `${saveLanguage} · 변경 ${state.editorChangeCount.toLocaleString()}건` : "파일 대기";
   elements.workflowSaveSummary.title = loaded ? `${editorGameLabel(state.editorGameId)} · ${saveLanguage} · 이번 변경 ${state.editorChangeCount.toLocaleString()}건` : "";
   renderEditorFallbackNotice();
@@ -2806,11 +2837,12 @@ function setEditorSource(patch) {
 }
 
 function canChooseEditorSource() {
-  return state.availability === "ready" && Boolean(state.release) && !anyJobBusy();
+  return !editorFileSelectionPending && state.availability === "ready" && Boolean(state.release) && !anyJobBusy();
 }
 
 // 폴더 카드의 설명. 버전과 폰트는 박아 두지 않고 게임의 최신 공개 패치(고른 폰트)에서 읽는다. 문장마다 한 줄이다.
 function editorSourceHelpText() {
+  if (!state.fileSystemSupported) return "편집할 BIN을 고르세요. CUE와 여러 트랙이 있는 경우 CUE와 해당 BIN을 함께 고르세요.\n결과는 새 파일로 다운로드합니다.";
   return "정품 원본·한글 패치본·개인 편집본 폴더를 선택하세요.\n파일은 이 기기 안에서만 확인합니다.";
 }
 
@@ -2838,6 +2870,10 @@ function renderEditorSource() {
   }
   ui.button.disabled = !canChooseEditorSource();
   ui.help.textContent = editorSourceHelpText();
+  if (!state.fileSystemSupported) {
+    ui.buttonText.textContent = card.name ? "다른 파일 고르기" : "파일 고르기";
+    byId("editor-source-heading").textContent = "1. 게임 파일 열기";
+  }
   const zone = EDITOR_SOURCE_ZONE[card.status];
   ui.region.classList.remove(...WORKFLOW_ZONE_STATES);
   ui.region.classList.add(`is-${zone}`);
@@ -2853,7 +2889,7 @@ function renderEditorSource() {
     ? (workflowSaveKeepsCurrentEdits()
       ? "롬 편집·세이브 편집을 이어서 열거나 현재 편집을 포함한 BIN/CUE 저장 단계로 이동할 수 있습니다."
       : "롬 편집·세이브 편집을 열거나 편집 없이 BIN/CUE 저장 단계로 이동할 수 있습니다.")
-    : "폴더 확인 후 롬 편집·세이브 편집을 열거나 편집 없이 저장 단계로 이동할 수 있습니다.";
+    : "파일 확인 후 롬 편집·세이브 편집을 열거나 편집 없이 저장 단계로 이동할 수 있습니다.";
   const entryZone = opened ? "complete" : card.status === "working" ? "busy" : "pending";
   entry.region.classList.remove(...WORKFLOW_ZONE_STATES);
   entry.region.classList.add(`is-${entryZone}`);
@@ -3085,7 +3121,7 @@ async function pickWorkflowDirectory(options) {
 }
 
 async function saveWorkflowFolder() {
-  if (!state.workflowOutput || anyJobBusy()) return;
+  if (!state.workflowOutput || anyJobBusy() || !state.fileSystemSupported) return;
   const output = state.workflowOutput;
   const revision = state.editorEditRevision;
   const session = state.editorSessionToken;
@@ -3171,7 +3207,8 @@ async function chooseSource() {
   }
   if (!state.fileSystemSupported) {
     if (forEditor) {
-      failEditorSource("이 브라우저에서는 폴더를 열 수 없습니다", "폴더를 읽을 수 있는 데스크톱 Chrome·Edge 또는 Android Chrome 132 이상에서 열어 주세요.");
+      if (supportsReadOnlyEditor()) editorSourceFiles.click();
+      else failEditorSource("이 브라우저에서는 게임 파일을 검증할 수 없습니다", "파일 처리를 지원하는 최신 Chrome·Edge 또는 Safari에서 다시 열어 주세요.");
     } else {
       clearMessages();
       showUnsupportedBrowser();

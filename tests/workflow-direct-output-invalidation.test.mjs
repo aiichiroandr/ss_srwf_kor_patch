@@ -153,6 +153,9 @@ async function waitForReady(maxTicks = 100) {
 }
 
 await waitForReady();
+// Desktop-specific expectations below exercise actual folder output controls.
+// The fake DOM does not install a native folder-picker API on its own.
+state.fileSystemSupported = true;
 state.releaseRows = [...state.releaseRows, ...olderFixtureRows];
 await hooks.activateGame("srwf-final");
 
@@ -553,4 +556,31 @@ test("ordinary non-direct sessions keep derived-session drafts, non-direct downl
   assert.equal(hooks.countEditorChanges(), 1);
   assert.equal(state.editorSource.status, "ready");
   assert.equal(byId("editorSourceName").textContent, "Final-stock-preserved.bin");
+});
+
+test("file-only editor results retain BIN/CUE downloads without offering a folder write", () => {
+  const previous=state.fileSystemSupported;
+  try {
+    state.fileSystemSupported=false;
+    installFinalSession({
+      token:"file-only-saved",
+      stockSelection:null,
+      workflowBaseKind:"korean",
+      editorOrigin:"patched",
+      editorProvenance:"personal",
+      editorBaseReleaseId:FINAL_V03_C_ID,
+      discKind:"personal",
+      unitHp:5500,
+      stage:"save",
+    });
+    const result={imageName:"copy.bin",cueName:"copy.cue"};
+    state.workflowOutput=result;
+    state.editorDownloadUrls=["blob:copy-bin","blob:copy-cue"];
+    byId("editorDownloadActions").hidden=false;
+    hooks.syncModeUi();
+    assert.equal(byId("workflowFolderSave").hidden,true);
+    assert.equal(byId("editorDownloadActions").hidden,false);
+    assert.equal(state.workflowOutput,result);
+    assert.deepEqual(state.editorDownloadUrls,["blob:copy-bin","blob:copy-cue"]);
+  } finally { state.fileSystemSupported=previous; }
 });
