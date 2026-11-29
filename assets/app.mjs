@@ -1514,9 +1514,15 @@ function showBrowserCompatibility() {
     elements.sourceHelp.textContent = "원본 파일이 들어 있는 폴더를 한 번만 고르세요. 합본 IMG/BIN 또는 CUE와 Track 1·2·3 BIN을 자동으로 찾아 가상 결합하며 원본은 변경하지 않습니다.";
     return;
   }
+  if (supportsReadOnlyEditor()) {
+    elements.compatibilityBadge.classList.add("is-supported");
+    elements.compatibilityBadge.lastChild.textContent = " 파일 다운로드 지원";
+    elements.compatibilityBadge.title = "원본은 읽기만 하고 새 BIN/CUE를 각 파일로 다운로드합니다.";
+    return;
+  }
 
   elements.compatibilityBadge.classList.add("is-unsupported");
-  elements.compatibilityBadge.lastChild.textContent = " 안전 저장 불가";
+  elements.compatibilityBadge.lastChild.textContent = " 파일 처리 미지원";
   const imageSize = outputImageSize();
   // 이 경로는 브라우저가 파일을 통째로 받아 쓰므로 크롬 계열보다 훨씬 느리다.
   elements.sourceHelp.textContent = `이 브라우저에서는 원본 폴더에 약 ${imageSize}의 새 BIN/CUE를 안전하게 만들 수 없습니다.`
@@ -2696,7 +2702,7 @@ function syncModeUi() {
     elements.languageKorean.checked = state.workflowBaseKind !== "stock";
   }
   elements.workflowLanguageNote.textContent = pendingStock ? "원본 확인 중 · 적용 여부를 미리 선택하세요."
-    : !loaded ? "폴더를 고른 뒤 적용 여부를 선택하세요."
+    : !loaded ? "게임 파일을 연 뒤 한글 패치 적용 여부를 선택하세요."
     : stock ? (korean ? editable ? "선택한 한글 패치를 적용한 뒤 편집하거나 바로 저장합니다." : "이전 승인 버전은 편집 없이 패치만 저장할 수 있습니다." : "한글 패치 없이 게임 데이터만 편집합니다.")
     : "이 파일의 언어와 기존 변경값을 유지합니다. 한글화 여부를 바꾸려면 정품 원본을 다시 여세요.";
   elements.workflowOpenEditor.textContent = setupGameId === "srwf-final" ? "F완결편 롬 에디터 열기" : "F 롬 에디터 열기";
@@ -2844,7 +2850,7 @@ function canChooseEditorSource() {
 
 // 폴더 카드의 설명. 버전과 폰트는 박아 두지 않고 게임의 최신 공개 패치(고른 폰트)에서 읽는다. 문장마다 한 줄이다.
 function editorSourceHelpText() {
-  if (!state.fileSystemSupported) return "편집할 BIN을 고르세요. CUE와 여러 트랙이 있는 경우 CUE와 해당 BIN을 함께 고르세요.\n결과는 새 파일로 다운로드합니다.";
+  if (!state.fileSystemSupported) return "정품 원본·한글 패치본·개인 편집본을 고르세요. 여러 트랙은 CUE와 연결된 BIN을 함께 고르세요.\n결과는 새 파일로 다운로드합니다.";
   return "정품 원본·한글 패치본·개인 편집본 폴더를 선택하세요.\n파일은 이 기기 안에서만 확인합니다.";
 }
 
@@ -2958,7 +2964,7 @@ function hideProgress() {
 }
 
 const EDITOR_STAGES = Object.freeze({
-  scan: { title: "폴더의 파일을 확인하고 있습니다", detail: "정품 원본인지, 한글패치를 적용한 BIN인지 파일 구성과 크기로 알아봅니다. 파일은 이 기기 안에서만 읽습니다." },
+  scan: { title: "게임 파일을 확인하고 있습니다", detail: "정품 원본인지, 한글패치를 적용한 BIN인지 파일 구성과 크기로 알아봅니다. 파일은 이 기기 안에서만 읽습니다." },
   prepare: { title: "한글패치 데이터를 준비하고 있습니다", detail: "이 사이트에 공개된 패치 데이터의 크기와 SHA-256을 확인합니다." },
   build: { title: "원본을 확인하며 한글패치를 적용하고 있습니다", detail: "전체 SHA-256과 바뀌는 구간을 한 번의 읽기로 확인하며 편집용 결과를 메모리에 만듭니다." },
   verify: { title: "적용 결과를 확인하고 있습니다", detail: "결과 전체의 크기와 SHA-256이 공개 명세와 같은지 확인합니다." },

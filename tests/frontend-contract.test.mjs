@@ -589,6 +589,16 @@ test("mobile browsers with the complete native file API are not blocked by user-
     assert.equal(element("compatibilityBadge").classList.contains("is-supported"), true);
     assert.match(element("compatibilityBadge").lastChild.textContent, /패치 지원/);
     await new Promise((resolve) => setTimeout(resolve, 0));
+
+    // With only the file input and downloads, the same public workflow is
+    // still usable. The badge must not confuse absent folder writes with an
+    // inability to patch or save a new copy.
+    delete globalThis.window.showDirectoryPicker;
+    await import(`../assets/app.mjs?mobile-file-capability=${Date.now()}`);
+    assert.equal(element("compatibilityBadge").classList.contains("is-supported"), true);
+    assert.equal(element("compatibilityBadge").classList.contains("is-unsupported"), false);
+    assert.match(element("compatibilityBadge").lastChild.textContent, /파일 다운로드 지원/);
+    await new Promise((resolve) => setTimeout(resolve, 0));
   } finally {
     Object.defineProperty(globalThis, "navigator", {
       configurable: true,
