@@ -1,6 +1,6 @@
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1';
-import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-2';
+import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-2';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-2';
 
 const sha=NIGHTLY.target.sha256;
 const owners=new WeakMap();

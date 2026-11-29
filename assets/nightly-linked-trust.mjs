@@ -7,6 +7,7 @@ export const LINKED_NIGHTLY_SIZE=644650272;
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  '77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991':'SRWFIN-KOR-v0.4-nightly-20261129',
  '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61':'SRWFIN-KOR-v0.4-nightly-20261130',
+ 'fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544':'SRWFIN-KOR-v0.4-nightly-20261130-r2',
 });
 export async function hashNightlyBlob(blob,signal){
  const reader=blob.stream().getReader(),h=new Sha256();

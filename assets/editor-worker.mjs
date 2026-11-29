@@ -447,7 +447,7 @@ function makeError(code, message) {
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
   let nightly;
-  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&nightlymain=1').then(module=>nightly=module);
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-2').then(module=>nightly=module);
   const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
   const unsupportedNightly=()=>{throw makeError('EDITOR_REQUEST_INVALID','이 Nightly에서 검증되지 않은 기능은 사용할 수 없습니다.');};
   createEditorWorker(self, {

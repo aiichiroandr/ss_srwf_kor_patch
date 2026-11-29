@@ -538,11 +538,11 @@
     },
     "assets/nightly-build.mjs": {
       "bytes": 2430,
-      "sha256": "00932d898f80336c3e08519a6a387b14a53057111428d1f4751fb8b95dbb354f"
+      "sha256": "5136e3755b1a94ec1f8ef21a38e159f640bc35a1127ec6675051fb5698f8245d"
     },
     "assets/nightly-carryover-catalog.mjs": {
-      "bytes": 5029,
-      "sha256": "b7b4903097bcb9845371825bceac862b48731c05cb6ca5261ee96d7fa0bfe981"
+      "bytes": 5096,
+      "sha256": "4451984b36f9d748719489bf4188fcaa6d8c10809a01e8326e78ed973a5aad3b"
     },
     "assets/nightly-donor.mjs": {
       "bytes": 4290,
@@ -553,40 +553,40 @@
       "sha256": "b857743f46a26bc7d6981a9adb820c6d02ebc15ff53bac74e63039aae75a0802"
     },
     "assets/patch-worker-v3.mjs": {
-      "bytes": 3216,
-      "sha256": "ef4294d75307033d711536513415fa3546007d31f18ee735179c3c06a569472b"
+      "bytes": 3235,
+      "sha256": "0fde63c84551434669bf4ab758f0c81f9e0ad1f2e87d745d2092e2c39925df77"
     },
     "assets/save-auto-carryover-ui.mjs": {
       "bytes": 6039,
       "sha256": "fe5cb4aa0d18e7cc790e8d41b84fa78e94a2d7bdbde0f2bc034c3003928cfb84"
     },
     "patches/srwf-final-20261128-v0-4-nightly.srwfp": {
-      "bytes": 25335519,
-      "sha256": "a24377ffbe1eaf57d99e522a6fd8eb6c7611506f3e171240252d450fcb3204ac"
+      "bytes": 25335541,
+      "sha256": "c5ccc86078a53d07b54e10d4efcb33749ff183d511fd5114f99601370f74d054"
     },
     "assets/save-carryover-format.mjs": {
       "bytes": 1985,
       "sha256": "399036529d1676fa13eb9dc36f454c6d29fdaa0296ab758f8f57e293f289246b"
     },
     "assets/nightly-linked-trust.mjs": {
-      "bytes": 2288,
-      "sha256": "56b6f577ecc4d3e430e4a6cbdef9ff056e4b65bad0768fafd9d8504237fffb31"
+      "bytes": 2395,
+      "sha256": "e100aeb2a5b9644094bf7eec4fe704e449052ba780675256423d08df38be8b90"
     },
     "assets/nightly-migration-index.mjs": {
       "bytes": 339822,
       "sha256": "85659ccf4409bcdffd263bce52bcf62b8d9e869e5d0723d48a92f855d57b7dc1"
     },
     "assets/nightly-migration.mjs": {
-      "bytes": 15779,
-      "sha256": "c0a5e79c087c47c2f01f73a387b4fb44dbbf047c54223dcfe97faaf1ad37d642"
+      "bytes": 15817,
+      "sha256": "5a86ba0f40651f88cfa2b56452e086c452ce2a6faf78e56733adc6247aad057b"
     },
     "assets/nightly-reedit.mjs": {
-      "bytes": 4275,
-      "sha256": "e9b9d99043f7051ee5a96a1382c37ade867888153ed5c271d6f915b7752a6ed9"
+      "bytes": 4332,
+      "sha256": "4133f6ac30b3eb8399b49d76eee03fcefc01c40147a2826e56b46691854e561d"
     },
     "assets/nightly-main-editor.mjs": {
-      "bytes": 3691,
-      "sha256": "6dad24db648f02511fbe12d9245260486f403b1927ca3d3e9704ac5926a8973f"
+      "bytes": 3748,
+      "sha256": "4d50489e1368f9e6232c65053b0d379ecae8efe6f71dff2670faa835cb43b2a0"
     }
   },
   "runtimeSets": [],

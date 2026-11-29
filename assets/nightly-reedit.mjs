@@ -1,8 +1,8 @@
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&reedit=20261129-1';
-import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&reedit=20261129-1&caption=20261130-2';
+import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-2';
 import {decompressTsr,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&reedit=20261129-1';
-import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1';
+import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-2';
 import {WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 
 const kinds=['unit','pilot','weapon'];
