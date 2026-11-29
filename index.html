@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="assets/editor-battle-preview.css?v=20261113-alicecopies1&amp;sprite=20261126-1">
     <link rel="stylesheet" href="assets/editor-runtime.css?v=20261113-alicecopies1&amp;savefast=20261114-6&amp;carryover=20261117-1&amp;saveux=20261123-6&amp;sourceerror=20261126-1">
     <link rel="stylesheet" href="assets/editor-graphite.css?v=20261113-alicecopies1&amp;graphite=20261125-1">
-    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;savefast=20261114-6&amp;f65fix=20261116-1&amp;saveturns=20261116-1&amp;saveux=20261123-6&amp;editorcompat=20261125-1&amp;noticesreturn=20261125-3&amp;overnight=20261126-1&amp;ready=20261126-1&amp;list=20261126-2&amp;sprite=20261126-1&amp;nightly=20261130-1&amp;nightlyedit=1&amp;carryfilename=20261128-1"></script>
+    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;savefast=20261114-6&amp;f65fix=20261116-1&amp;saveturns=20261116-1&amp;saveux=20261123-6&amp;editorcompat=20261125-1&amp;noticesreturn=20261125-3&amp;overnight=20261126-1&amp;ready=20261126-1&amp;list=20261126-2&amp;sprite=20261126-1&amp;nightly=20261130-1&amp;nightlymain=2&amp;carryfilename=20261128-1"></script>
     <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;carryformat=20261128-1&amp;carryover=20261117-1&amp;saveux=20261123-2&amp;editorcompat=20261125-1"></script>
     <script type="module" src="assets/user-guide.mjs?v=20261113-alicecopies1&amp;guide=20261126-2"></script>
   <link rel="stylesheet" href="assets/saturn-theme.css?v=20261113-alicecopies1&amp;theme=20261126-3&amp;nightly=20261128-1&amp;carryfilename=20261128-1">
@@ -52,7 +52,6 @@
           </div>
         </details>
         <a class="user-guide-open site-notices-link" id="siteNoticesLink" href="./docs/web-editor-notices.html?entry=patcher" target="_blank" rel="noopener" aria-label="공지·패치노트 (새 탭)" title="공지·패치노트 (새 탭)">공지·패치노트 <span class="site-notices-new-tab" aria-hidden="true">↗</span></a>
-        <a class="user-guide-open" id="nightlyEditorLink" href="./docs/nightly-editor.html">Nightly 편집</a>
         <button class="user-guide-open" id="userGuideOpen" type="button" aria-haspopup="dialog" aria-controls="userGuideDialog" aria-expanded="false">사용 가이드</button>
         <span class="compatibility" id="compatibilityBadge">
           <span aria-hidden="true">●</span>
@@ -391,11 +390,6 @@
                   <button class="primary-button workflow-action-btn is-skip" type="button" id="workflowSkipEditor" aria-describedby="workflowSkipEditorDesc" disabled>편집 없이 저장</button>
                   <p class="workflow-action-desc" id="workflowSkipEditorDesc">바로 저장하지 않고 BIN/CUE 저장 단계로 이동합니다.</p>
                 </div>
-              </div>
-              <div id="nightlyEditorActions" hidden aria-label="Nightly 편집">
-                <p>이미 최신 F 연동 Nightly BIN을 받았다면 바로 편집할 수 있어요.</p>
-                <a class="download-link" href="./docs/nightly-editor.html#nightly-rom">Nightly 롬 에디터</a>
-                <a class="download-link" href="./docs/nightly-editor.html#nightly-save-editor">Nightly 세이브 에디터</a>
               </div>
               <div id="workflowSetupFeedback"></div>
               <details class="workflow-entry-details" id="workflowEntryDetails" hidden>
@@ -954,7 +948,6 @@
                     <p class="workflow-output-methods" id="workflowOutputMethods">‘폴더에 저장’은 두 파일을 함께 저장합니다. 다운로드로 받으려면 BIN과 CUE를 모두 받아 이름을 바꾸지 말고 같은 폴더에 두세요.</p>
                     <a class="download-link is-bin" id="editorDownloadBinLink">BIN 다운로드</a>
                     <a class="download-link is-cue" id="editorDownloadCueLink">CUE 다운로드</a>
-                    <p id="nightlyEditOutputLink" hidden><a class="download-link" href="./docs/nightly-editor.html">저장한 Nightly BIN 편집하기</a></p>
                     <section class="save-auto-carryover" id="autoCarryover" hidden>
                       <p id="autoCarryoverStatus" role="status"></p>
                       <select id="autoCarryoverSlot" aria-label="이어할 F 클리어 슬롯" hidden></select>

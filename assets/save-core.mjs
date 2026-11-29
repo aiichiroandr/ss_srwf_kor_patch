@@ -146,6 +146,8 @@ function saveModel(r,b,glyphMap) {
 }
 export async function openSave(input, catalog={}) {
   catalog={...catalog};
+  const scalarOnly=catalog.scalarOnly===true;
+  const full=fn=>(...args)=>{need(!scalarOnly,"이 버전에서는 일반 저장 수치만 편집할 수 있습니다.");return fn(...args);};
   let unitCatalog=new Map((catalog.units??[]).map(u=>[u.recordIndex,structuredClone(u)]));
   need(input instanceof Uint8Array&&input.length>0&&input.length<=LIMIT,'파일이 비어 있거나 너무 큽니다.');
   // Node Buffer.slice() aliases input. Always take ownership as a fresh
@@ -197,6 +199,13 @@ export async function openSave(input, catalog={}) {
   function list(){return Object.freeze(records.map(r=>model(r,current(r))));}
   function edit(key,field,value,slot=null){
     const r=get(key);need(r.editable,r.reason);const b=current(r).slice();let p,n;
+    if(scalarOnly){
+      need(catalog.gameId===r.gameId,"확인한 ROM과 같은 게임의 세이브를 골라 주세요.");
+      if(field==='level'||field==='experience'){
+        integer(slot,0,127);const id=u16(b,0x1000+slot*12);
+        need(catalog.pilots?.some(x=>x.recordIndex===id&&x.statsValid!==false),"확인된 파일럿 수치만 편집할 수 있습니다.");
+      }
+    }
     // The value already stored may be echoed unchanged even above the screen limit (save-field-rules.mjs).
     if(field==='money'){p=10;n=3;requireSaveScalar('money',value,b[10]*65536+b[11]*256+b[12]);}
     else if(field==='totalTurns'){p=0x0e;n=2;requireSaveScalar(field,value);}
@@ -495,8 +504,8 @@ export async function openSave(input, catalog={}) {
     need(delivered.length===wrapped.length&&delivered.every((v,i)=>v===wrapped[i]),'출력 파일의 압축·배치 재검사에 실패했습니다.');
     return result;
   }
-  return Object.freeze({format:Object.freeze({bytes:raw.length,blockSize:SIZES.get(raw.length),gzipLayers:layers,interleaved}),list,edit,editName,editNames,editUnit,addUnit,addPilot,setUpgradeMode,diff,check,repair,requiresGameBundle,
-    exportSrw4CarryoverCopy,
+  return Object.freeze({format:Object.freeze({bytes:raw.length,blockSize:SIZES.get(raw.length),gzipLayers:layers,interleaved}),list,edit,editName:full(editName),editNames:full(editNames),editUnit:full(editUnit),addUnit:full(addUnit),addPilot:full(addPilot),setUpgradeMode:full(setUpgradeMode),diff,check,repair:full(repair),requiresGameBundle,
+    exportSrw4CarryoverCopy:full(exportSrw4CarryoverCopy),
     canEditNames:key=>{const r=records.find(r=>r.key===key);return !!r&&r.editable&&canEditSaveNames(catalog,r.gameId);},
     updateCatalog:next=>{const units=new Map((next.units??[]).map(u=>[u.recordIndex,structuredClone(u)]));catalog={...next};unitCatalog=units;},
     reset:key=>{if(key===undefined){changes.clear();addedBindings.clear();addedPilotBindings.clear();aliceDependentBindings.clear();}else{get(key);changes.delete(key);addedBindings.delete(key);addedPilotBindings.delete(key);aliceDependentBindings.delete(key);}},exportFile});

@@ -1,0 +1,54 @@
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1';
+import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1';
+
+const sha=NIGHTLY.target.sha256;
+const owners=new WeakMap();
+const kinds=['unit','pilot','weapon'];
+function fail(message){throw Object.assign(Error(message),{code:'EDITOR_REQUEST_INVALID'});}
+export function acceptsNightlyMainEditor(blob,descriptor,base){
+ return descriptor?.gameId==='srwf-final'&&blob instanceof Blob&&
+ blob.size===NIGHTLY.target.size&&(descriptor.targetSha256===sha||base instanceof Blob);
+}
+export function isNightlyMainSession(session){return owners.has(session);}
+export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBaseBlob}={}){
+ const base=nightlyBaseBlob??src;
+ const bounded=await openNightlyEditor(base,base===src?null:src,{signal,expectSha256:sha});
+ const rows={units:[],pilots:[],weapons:[]};
+ const names={unit:'units',pilot:'pilots',weapon:'weapons'};
+ for(const {kind,id,name,identity,values} of bounded.rows){
+  const fields=Object.keys(values);
+  if(!names[kind]||fields.some(field=>!Object.hasOwn(fieldSpecs[kind],field)))fail('Nightly 대응표를 읽지 못했습니다.');
+  rows[names[kind]].push({recordIndex:id,name,identity,editable:true,...values,nightlyEditableFields:fields});
+ }
+ const actual=base===src?sha:await hashNightlyBlob(src,signal);
+ const sessionToken='nightly-linked:'+actual+':'+globalThis.crypto.randomUUID();
+ const session={sessionToken,sourceBlob:src,descriptor:{...descriptor,targetSha256:actual,targetSize:src.size,baseTargetSha256:sha}};
+ const view={
+  ...rows,sessionToken,gameId:'srwf-final',targetHash:actual,baseTargetSha256:sha,baseImageKind:'korean',
+  baseReleaseId:NIGHTLY.id,acceptedReleaseMatch:actual===sha,provenanceMode:'nightly-linked',
+  unitCount:rows.units.length,pilotCount:rows.pilots.length,weaponCount:rows.weapons.length,
+  pilotAliases:[],unitAbilityNames:[],pilotAbilityNames:[],partNames:[],
+ };
+ owners.set(session,{bounded,base,view});
+ return {session,view};
+}
+function requireRequest(session,request){
+ const data=owners.get(session),keys=Object.keys(request??{});
+ if(!data||request?.sessionToken!==session.sessionToken||keys.length!==2||!keys.includes('nightlyEdits')||
+  !Array.isArray(request.nightlyEdits))fail('Nightly에서 검증된 수치 및 이동 후 공격(P) 변경만 저장할 수 있습니다.');
+ return data;
+}
+export async function exportNightlyMainEditor(session,request,{signal}={}){
+ const {bounded}=requireRequest(session,request);
+ const written=await bounded.save(request.nightlyEdits,{signal}),size=written.outputBlob.size,sha256=written.targetSha256;
+ const name=bounded.stem+'-custom-'+sha256.slice(0,8);
+ const cueText=['FILE "'+name+'.bin" BINARY','  TRACK 01 MODE1/2352','    INDEX 01 00:00:00','  TRACK 02 MODE2/2352','    INDEX 00 17:03:64','    INDEX 01 17:06:64','  TRACK 03 AUDIO','    INDEX 00 56:59:20','    INDEX 01 57:01:20','  TRACK 04 MODE1/2352','    INDEX 01 57:21:20',''].join('\r\n');
+ return {outputBlob:written.outputBlob,size,sha256,bytesChanged:written.bytesChanged??0,cueText,
+  receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:sha,sha256,size},safetyWarnings:[]};
+}
+export async function preflightNightlyMainEditor(session,request,{signal}={}){
+ await exportNightlyMainEditor(session,request,{signal});
+ return {schema:'srwf.editor-storage-budget.v1',canExport:true,rows:[],safetyWarnings:[]};
+}
+export function nightlyMainBase(session){return owners.get(session)?.base;}

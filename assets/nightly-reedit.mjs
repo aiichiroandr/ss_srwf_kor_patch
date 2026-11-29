@@ -1,8 +1,8 @@
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&reedit=20261129-1';
-import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1';
+import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1';
 import {decompressTsr,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&reedit=20261129-1';
-import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1';
+import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1';
 import {WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 
 const kinds=['unit','pilot','weapon'];
@@ -18,8 +18,8 @@ function presetFor(rows){
  }
  return {releaseId:NIGHTLY.id,entries};
 }
-export async function openNightlyEditor(base,custom,{signal}={}){
- const profile=await inspectLinkedNightlyBase(base,{signal});
+export async function openNightlyEditor(base,custom,{signal,expectSha256=null}={}){
+ const profile=await inspectLinkedNightlyBase(base,{signal,expectSha256});
  if(custom!==null&&(!(custom instanceof Blob)||custom.size!==base.size))throw Error('같은 Nightly 빌드의 편집 BIN만 열 수 있습니다.');
  const {files}=profile;
  const raw=await decoded(base,files.tsr,signal);
@@ -49,8 +49,8 @@ export async function openNightlyEditor(base,custom,{signal}={}){
  }
  return {
   stem:profile.stem,
-  rows:[...rows.values()].map(({kind,id,name,values})=>({kind,id,name,values:{...values}})),
-  async save(edits){
+  rows:[...rows.values()].map(({kind,id,name,identity,values})=>({kind,id,name,identity,values:{...values}})),
+  async save(edits,{signal:saveSignal=signal}={}){
    if(!Array.isArray(edits)||edits.length>10000)throw Error('편집 항목 수가 올바르지 않습니다.');
    const working=new Map([...rows].map(([key,row])=>[key,{...row,values:{...row.values}}]));
    const seen=new Set();
@@ -61,7 +61,7 @@ export async function openNightlyEditor(base,custom,{signal}={}){
    }
    const preset=presetFor(working);
    if(!Object.values(preset.entries).some(list=>list.length))return {outputBlob:base,targetSha256:profile.sha256,changeCount:0};
-   return writeNightlyPreset(base,preset,{signal});
+   return writeNightlyPreset(base,preset,{signal:saveSignal});
   },
  };
 }

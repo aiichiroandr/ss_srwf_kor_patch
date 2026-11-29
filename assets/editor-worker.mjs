@@ -154,11 +154,12 @@ export function createEditorWorker(scope, api) {
       requireExportLive(job,session);
       let saveCatalog;
       if(message.includeSaveCatalog===true){
+        if(api.nightlyMainBase?.(session))throw makeError('EDITOR_SAVE_CATALOG_INVALID','이 Nightly ROM의 전체 세이브 연결 카탈로그는 검증되지 않았습니다.');
         saveCatalog=prepared?.saveCatalog??(!message.request?editorView:null);
         if(!saveCatalog){
           const inspected=await api.inspectPatchedImage(blob,{gameId:descriptor.gameId,targetSize:blob.size,
             targetSha256:session.descriptor.baseTargetSha256??session.descriptor.targetSha256,imageKind:'local'},
-            {signal:job.controller.signal});
+            {signal:job.controller.signal,nightlyBaseBlob:api.nightlyMainBase?.(session)});
           requireExportLive(job,session);saveCatalog=inspected.view;
         }
         if(saveCatalog?.targetHash!==descriptor.targetSha256||saveCatalog?.gameId!==descriptor.gameId)
@@ -266,6 +267,7 @@ export function createEditorWorker(scope, api) {
           signal: controller.signal,
           onProgress,
           tailReferenceBlob: message.tailReferenceBlob,
+          nightlyBaseBlob: message.nightlyBaseBlob,
         });
         requireLive();
         scope.postMessage({
@@ -444,7 +446,30 @@ function makeError(code, message) {
 
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
-  createEditorWorker(self, { previewEditorBattle: (...args)=>import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&sprite=20261126-1').then(m=>m.previewEditorBattle(...args)), exportEditedImage, inspectPatchedImage, readEditorSourceImage, previewEditorRecord, preflightEditedImage,readBattleDialogue,
-    prepareSrw4EditorSource,preflightSrw4HandPoints,attachSrw4EditorSource,clearSrw4EditorSource,
-    prepareFCampaignEditorSource,attachFCampaignEditorSource,clearFCampaignEditorSource });
+  let nightly;
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&nightlymain=1').then(module=>nightly=module);
+  const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
+  const unsupportedNightly=()=>{throw makeError('EDITOR_REQUEST_INVALID','이 Nightly에서 검증되지 않은 기능은 사용할 수 없습니다.');};
+  createEditorWorker(self, {
+    inspectPatchedImage:async (blob,descriptor,options)=>{
+      if(descriptor?.gameId==='srwf-final'&&blob?.size===644650272){
+        const mod=await loadNightly();
+        if(mod.acceptsNightlyMainEditor(blob,descriptor,options.nightlyBaseBlob))return mod.inspectNightlyMainEditor(blob,descriptor,options);
+      }
+      return inspectPatchedImage(blob,descriptor,options);
+    },
+    nightlyMainBase:session=>nightly?.nightlyMainBase(session),
+    exportEditedImage:(session,...args)=>isNightly(session)?nightly.exportNightlyMainEditor(session,...args):exportEditedImage(session,...args),
+    preflightEditedImage:(session,...args)=>isNightly(session)?nightly.preflightNightlyMainEditor(session,...args):preflightEditedImage(session,...args),
+    readEditorSourceImage:session=>isNightly(session)?null:readEditorSourceImage(session),
+    previewEditorRecord:(session,...args)=>isNightly(session)?unsupportedNightly():previewEditorRecord(session,...args),
+    previewEditorBattle:(session,...args)=>isNightly(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&sprite=20261126-1').then(m=>m.previewEditorBattle(session,...args)),
+    readBattleDialogue:(session,...args)=>isNightly(session)?unsupportedNightly():readBattleDialogue(session,...args),
+    prepareSrw4EditorSource,
+    preflightSrw4HandPoints:(session,...args)=>isNightly(session)?unsupportedNightly():preflightSrw4HandPoints(session,...args),
+    attachSrw4EditorSource:(session,...args)=>isNightly(session)?unsupportedNightly():attachSrw4EditorSource(session,...args),
+    clearSrw4EditorSource:session=>{if(!isNightly(session))clearSrw4EditorSource(session);},
+    prepareFCampaignEditorSource:(session,...args)=>isNightly(session)?unsupportedNightly():prepareFCampaignEditorSource(session,...args),
+    attachFCampaignEditorSource,clearFCampaignEditorSource:session=>{if(!isNightly(session))clearFCampaignEditorSource(session);},
+  });
 }

@@ -168,6 +168,15 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
   }
   function render(){
     slotCards();const r=active();checkPanel(r);
+    const scalarOnly=context().scalarOnly===true;
+    if(scalarOnly){if(kind==='unit')kind='pilot';commonTab='money';$('saveAddPilotRow').open=false;$('saveAddUnitRow').open=false;}
+    $('saveUnitTab').hidden=scalarOnly;
+    $('saveCommonTab').textContent=scalarOnly?'자금·턴':'이름·자금·턴';
+    $('srw4CarryoverOpen').hidden=scalarOnly;
+    if(scalarOnly){$('saveCheckPanel').hidden=true;$('saveCheckPanel').open=false;}
+    $('saveCommonNamesTab').hidden=scalarOnly;
+    $('saveCommonUpgradeTab').hidden=scalarOnly;
+
     dialog.dataset.hasSave=String(Boolean(session&&r));
     if($('saveUtilityBar'))$('saveUtilityBar').hidden=$('saveSlotBrowser').hidden&&$('saveCheckPanel').hidden;
     $('saveEditorBody').hidden=!r||$('saveSlotBrowser').open;$('saveEditorEmpty').hidden=!!r;
@@ -176,19 +185,19 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
     $('saveUnitTab').setAttribute('aria-pressed',String(kind==='unit'));
     $('saveCommonTab').setAttribute('aria-pressed',String(kind==='common'));
     $('saveNamesPanel').hidden=commonTab!=='names';$('saveCommonNamesTab').setAttribute('aria-pressed',String(commonTab==='names'));
-    $('saveUnitNamesPanel').hidden=commonTab!=='unitNames';$('saveCommonUnitNamesTab').hidden=r?.gameId!=='srwf-final';$('saveCommonUnitNamesTab').setAttribute('aria-pressed',String(commonTab==='unitNames'));
+    $('saveUnitNamesPanel').hidden=commonTab!=='unitNames';$('saveCommonUnitNamesTab').hidden=scalarOnly||r?.gameId!=='srwf-final';$('saveCommonUnitNamesTab').setAttribute('aria-pressed',String(commonTab==='unitNames'));
     $('saveMoneyPanel').hidden=commonTab!=='money';$('saveUpgradePanel').hidden=commonTab!=='upgrade';
     $('saveCommonMoneyTab').setAttribute('aria-pressed',String(commonTab==='money'));$('saveCommonUpgradeTab').setAttribute('aria-pressed',String(commonTab==='upgrade'));
     const addOpen=addRowsOpen();dialog.dataset.addOpen=String(addOpen);
     $('saveRecordLayout').hidden=kind==='common'||addOpen;$('saveCommonFields').hidden=kind!=='common';
     if(!r){controls();return;}
-    $('saveAddPilotRow').hidden=kind!=='pilot';
+    $('saveAddPilotRow').hidden=scalarOnly||kind!=='pilot';
     const pilotOptions=$('saveAddPilotSelect'),pilotSelected=pilotOptions.value;pilotOptions.replaceChildren();
     const pilotQuery=$('saveAddPilotSearch').value.trim().normalize('NFKC').toLowerCase(),pilotProof=canAddSavePilots(context());
     for(const pilot of context().savePilotCatalog?.pilots??[]){if(!`${pilot.name} ${pilot.id}`.normalize('NFKC').toLowerCase().includes(pilotQuery)||r.pilots.some(p=>p.id===pilot.id))continue;const option=document.createElement('option');option.value=String(pilot.id);option.textContent=`${pilot.name} #${pilot.id}${pilot.subpilot?' · 서브파일럿':''}`;pilotOptions.append(option);}
     if(Array.from(pilotOptions.options).some(o=>o.value===pilotSelected))pilotOptions.value=pilotSelected;
     $('saveAddPilotLevel').disabled=busy||!r.editable||!pilotProof;$('saveAddPilotSelect').disabled=busy||!r.editable||!pilotProof;$('saveAddPilotButton').disabled=busy||!r.editable||!pilotProof||!pilotOptions.options.length||r.pilots.length>=128||!$('saveAddPilotLevel').validity.valid;
-    $('saveAddUnitRow').hidden=kind!=='unit';
+    $('saveAddUnitRow').hidden=scalarOnly||kind!=='unit';
     const options=$('saveAddUnitSelect'),selected=options.value;options.replaceChildren();
     const unitQuery=$('saveAddUnitSearch').value.trim().normalize('NFKC').toLowerCase();
     for(const unit of context().units??[]){
@@ -232,9 +241,9 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
       const input=$(id);input.value=r[field]??'';input.disabled=!r.editable||busy;restoreDraft(input,field,null);
     }
     for(const [id,field] of [['saveLevel','level'],['saveExperience','experience']]){
-      $(id).value=row?.[field]??'';$(id).disabled=!r.editable||busy||!row||row.id>=400;$(id).removeAttribute('aria-invalid');restoreDraft($(id),field,slot);
+      $(id).value=row?.[field]??'';$(id).disabled=!r.editable||busy||!row||row.id>=400||(scalarOnly&&!context().pilots?.some(p=>p.recordIndex===row.id&&p.statsValid!==false));$(id).removeAttribute('aria-invalid');restoreDraft($(id),field,slot);
     }
-    $('saveRecordNote').textContent=r.reason||'체크섬 정상';
+    $('saveRecordNote').textContent=r.reason||(scalarOnly?'자금·총 턴 수·파일럿 레벨과 경험치 편집 가능':'체크섬 정상');
     nameNotice(r);
     controls();
   }
@@ -260,6 +269,7 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
   function nameNotice(r=active()){
     const c=context(),notes=[];if(!canEditSaveNames(c,r?.gameId))notes.push(SAVE_NAME_SUPPORT_MESSAGE);if(r&&(c.gameId!==r.gameId||!c.pilots?.length))notes.push('검증한 ROM에서 이름을 찾지 못한 데이터는 ID로 표시합니다.');
     if(c.glyphPending)notes.push('새 글자는 수정 ROM도 함께 저장해야 표시됩니다.');
+    if(c.scalarOnly){notes.length=0;notes.push('이 버전에서는 자금·총 턴 수·파일럿 레벨과 경험치를 바꿀 수 있습니다.');}
     $('saveNameNote').textContent=notes.join(' ');$('saveNameNote').hidden=!notes.length;
     $('saveNamesHelp').textContent=`풀네임과 애칭은 각각 따로 적용합니다. 종료 문자 포함 풀네임 14·애칭 6바이트입니다. ${c.encodeText?'없는 한글은 추가 글리프로 연결합니다.':'현재 패치 글꼴의 글자만 입력할 수 있습니다.'}`;
     $('saveUnitNamesHelp').textContent=`선택한 저장의 주인공 기체${r?.heroUnitNameCount===3?' 세 형태':' 한 형태'}에만 적용합니다. 본문 10바이트까지이며, 빈칸은 ROM 기본 이름을 사용합니다.${r?.heroUnitNameCount===3?' 한 형태만 바꾸면 나머지는 기본 이름으로 함께 기록합니다.':''}${c.glyphPending?' 새 글자는 수정 ROM도 함께 저장해야 합니다.':''}`;
