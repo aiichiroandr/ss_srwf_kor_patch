@@ -15,3 +15,18 @@ test('Nightly numeric edits respect both storage width and on-screen width',()=>
  assert.equal(allowed('weapon','postMove',false,true),true);
  assert.equal(allowed('unit','ability1',0,0),false);
 });
+
+import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from '../assets/nightly-linked-trust.mjs';
+test('Nightly opener pairs by full hash, retaining the previous authentic base',async()=>{
+ const [oldSha,newSha]=SHARED_NIGHTLY_REOPEN_HASHES;
+ const old={name:'renamed.bin',sha:oldSha},latest={name:'SRWFIN-KOR-v0.4-nightly-20261130.bin',sha:newSha};
+ const oldEdit={name:'SRWFIN-KOR-v0.4-nightly-20261130-custom-00112233.bin'};
+ const newEdit={name:'SRWFIN-KOR-v0.4-nightly-20261130-r2-custom-44556677.bin'};
+ const hash=async f=>f.sha??'unknown';
+ assert.equal((await chooseNightlyEditorFiles([oldEdit,old],{hash})).nightlyBaseBlob,old);
+ assert.equal((await chooseNightlyEditorFiles([latest,oldEdit,old],{hash})).nightlyBaseBlob,old);
+ assert.equal((await chooseNightlyEditorFiles([old,newEdit,latest],{hash})).nightlyBaseBlob,latest);
+ assert.equal((await chooseNightlyEditorFiles([old,latest],{hash,currentSha:newSha})).file,latest);
+ await assert.rejects(chooseNightlyEditorFiles([oldEdit,{name:latest.name}],{hash}),/미편집 BIN/);
+ await assert.rejects(chooseNightlyEditorFiles([latest,old,{name:'unknown.bin'}],{hash}),/미편집 BIN/);
+});

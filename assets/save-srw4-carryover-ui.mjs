@@ -38,7 +38,7 @@ if(root){
     if(busy||!canVerify())return;
     reset();busy=true;
     try{
-      const current=new Worker(new URL('./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryover=20261117-1&editorcompat=20261125-1&carryformat=20261128-1&caption=20261130-2',import.meta.url),{type:'module',name:'srwf-clear-save-carryover'});
+      const current=new Worker(new URL('./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryover=20261117-1&editorcompat=20261125-1&carryformat=20261128-1&caption=20261130-3',import.meta.url),{type:'module',name:'srwf-clear-save-carryover'});
       worker=current;
       current.addEventListener('error',()=>{
         if(worker!==current)return;

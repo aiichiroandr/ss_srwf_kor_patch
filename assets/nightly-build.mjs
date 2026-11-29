@@ -11,8 +11,8 @@ export const NIGHTLY = Object.freeze({
     "sha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb"
   },
   "target": {
-    "filename": "SRWFIN-KOR-v0.4-nightly-20261130.bin",
-    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261130.cue",
+    "filename": "SRWFIN-KOR-v0.4-nightly-20261130-r2.bin",
+    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261130-r2.cue",
     "size": 644650272,
     "sha256": "fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544"
   },

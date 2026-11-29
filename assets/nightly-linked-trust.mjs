@@ -9,6 +9,32 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61':'SRWFIN-KOR-v0.4-nightly-20261130',
  'fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544':'SRWFIN-KOR-v0.4-nightly-20261130-r2',
 });
+// Only the two builds offered by the shared editor are supported for reopening.
+export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
+ '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61',
+ 'fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544',
+]);
+export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlob,currentSha}={}){
+ if(files.length===1)return {file:files[0],tracks:null};
+ if(files.length>3)throw Error('열고 싶은 편집 BIN과 같은 빌드의 미편집 BIN만 골라 주세요.');
+ const bases=[],custom=[];
+ for(const file of files){
+  const sha=await hash(file,signal);
+  if(SHARED_NIGHTLY_REOPEN_HASHES.includes(sha)){
+   if(!bases.some(base=>base.sha===sha))bases.push({file,sha});
+  }else custom.push(file);
+ }
+ if(!custom.length&&bases.length){
+  return {file:(bases.find(base=>base.sha===currentSha)??bases[0]).file,tracks:null};
+ }
+ if(custom.length===1){
+  const matched=bases.length===1?bases[0]:bases.find(({sha})=>custom[0].name.startsWith(LINKED_NIGHTLY_TARGETS[sha]+'-custom-'));
+  // Names only prioritize already verified candidates, never establish trust.
+  // The actual edited image must still reconstruct byte-for-byte from this base.
+  if(matched)return {file:custom[0],tracks:null,nightlyBaseBlob:matched.file};
+ }
+ throw Error('편집할 BIN을 고르지 못했습니다. 편집 BIN 하나와 같은 날짜·차수의 미편집 BIN을 함께 선택해 주세요.');
+}
 export async function hashNightlyBlob(blob,signal){
  const reader=blob.stream().getReader(),h=new Sha256();
  try{while(true){signal?.throwIfAborted();const {done,value}=await reader.read();if(done)break;h.update(value);}return h.hex();}
