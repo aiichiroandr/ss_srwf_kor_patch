@@ -8,7 +8,7 @@ import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alic
 import {expandCompactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 // Dedicated receiving catalog. It never registers an editor base,
 // returns a session, opens changed/derived Nightly media, or writes any disc.
-const NIGHTLY_HASHES=new Set(['4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a','77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991']);
+const NIGHTLY_HASHES=new Set(['4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a','77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991','2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61']);
 const families=[
  [430,'s-gundam','S건담',1,0,'s-cruiser',430,498],
  [431,'s-g-cruiser','S건담G크루저',1,1,'s-cruiser',430,502],
