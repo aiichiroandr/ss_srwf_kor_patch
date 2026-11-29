@@ -1328,6 +1328,15 @@ function pilotNameFields(decoded, segments, recordIndex, nameMap, cellCount, gam
     shortName: heroLocalized(short) ? hero[1] : localized(short) ? label : short.name,
   };
 }
+// Nightly uses a fixed, independently audited numeric table. Read its labels from
+// the user's own disc without opening unsupported editor structures or writing names.
+export function readFinalNumericEditorName(decoded, root, kind, id) {
+  const count = NAME_CELL_COUNTS["srwf-final"]?.[kind];
+  if (!Number.isSafeInteger(id) || id < 0 || !Number.isSafeInteger(count) || id >= count) return "";
+  if (kind === "pilot") return pilotNameFields(decoded, root, id, FINAL_PILOT_NAME_MAP, count, "srwf-final").nameFields.name;
+  const result = editorNameFields(decoded, root[kind === "unit" ? 11 : 14], id, FINAL_NAME_MAP, count);
+  return kind === "unit" ? localizeUnitNameFields(result).name : result.name;
+}
 
 // Per-row classification. `editable` and `readOnlyReason` are what the UI and the writers act on;
 // `defaultVisible` is false only for unused fillers (listed so that the write path still sees every authenticated

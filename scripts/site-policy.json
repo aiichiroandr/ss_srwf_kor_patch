@@ -9,7 +9,8 @@
     "docs/RELEASE_ARCHIVE_20261011.json",
     "docs/HISTORY_REWRITE_20261103.json",
     "docs/web-editor-notices.html",
-    "docs/RELEASE_ARCHIVE_20261128.json"
+    "docs/RELEASE_ARCHIVE_20261128.json",
+    "docs/nightly-editor.html"
   ],
   "files": [
     "NOTICE.md",
@@ -278,6 +279,18 @@
     "assets/nightly-build.mjs",
     "assets/nightly-carryover-catalog.mjs",
     "assets/nightly-donor.mjs",
+    "assets/nightly-linked-trust.mjs",
+    "assets/nightly-migration-index.mjs",
+    "assets/nightly-migration-ui.mjs",
+    "assets/nightly-migration-worker.mjs",
+    "assets/nightly-migration.mjs",
+    "assets/nightly-reedit-ui.mjs",
+    "assets/nightly-reedit-worker.mjs",
+    "assets/nightly-reedit.css",
+    "assets/nightly-reedit.mjs",
+    "assets/nightly-save-editor-ui.mjs",
+    "assets/nightly-save-editor-worker.mjs",
+    "assets/nightly-save-editor.mjs",
     "assets/notice-return.mjs",
     "assets/patch-core-v2.mjs",
     "assets/patch-core-v3.mjs",
@@ -383,6 +396,7 @@
     "docs/RELEASE_ARCHIVE_20261128.json",
     "docs/WEB_PORT_CLIENT_RECOMP.md",
     "docs/WEB_PORT_TEST.md",
+    "docs/nightly-editor.html",
     "docs/web-editor-notices.html",
     "index.html",
     "manifest/releases.json",
@@ -536,8 +550,8 @@
       "sha256": "00932d898f80336c3e08519a6a387b14a53057111428d1f4751fb8b95dbb354f"
     },
     "assets/nightly-carryover-catalog.mjs": {
-      "bytes": 5013,
-      "sha256": "f112aac987695c3644ddc9541ebcfc409743e0544bcb11a867c1868c753efb6d"
+      "bytes": 5029,
+      "sha256": "b7b4903097bcb9845371825bceac862b48731c05cb6ca5261ee96d7fa0bfe981"
     },
     "assets/nightly-donor.mjs": {
       "bytes": 4290,
@@ -562,6 +576,58 @@
     "assets/save-carryover-format.mjs": {
       "bytes": 1985,
       "sha256": "399036529d1676fa13eb9dc36f454c6d29fdaa0296ab758f8f57e293f289246b"
+    },
+    "assets/nightly-linked-trust.mjs": {
+      "bytes": 2288,
+      "sha256": "56b6f577ecc4d3e430e4a6cbdef9ff056e4b65bad0768fafd9d8504237fffb31"
+    },
+    "assets/nightly-migration-index.mjs": {
+      "bytes": 339822,
+      "sha256": "85659ccf4409bcdffd263bce52bcf62b8d9e869e5d0723d48a92f855d57b7dc1"
+    },
+    "assets/nightly-migration-ui.mjs": {
+      "bytes": 2139,
+      "sha256": "3fcd295436a99d03e528cae49108e404ea593b6370107d469f10ffdf921048ec"
+    },
+    "assets/nightly-migration-worker.mjs": {
+      "bytes": 1177,
+      "sha256": "7fa58768c94e5f379200569b457702212c7d422a3cba322be0f76e3c63b70e3b"
+    },
+    "assets/nightly-migration.mjs": {
+      "bytes": 15732,
+      "sha256": "4e3c238a760fcc5e5adedb5815044a7de3a96211f5866c3096408e7b333a5188"
+    },
+    "assets/nightly-reedit-ui.mjs": {
+      "bytes": 5751,
+      "sha256": "ddca3ef8c6f1c20c32065ff667a21bdd1b86f261b1ef139411ff4a725b7c5703"
+    },
+    "assets/nightly-reedit-worker.mjs": {
+      "bytes": 1078,
+      "sha256": "d811af483fc238b857a5245bbd9a86d981bdd05c3096c98e07e4dcb0470881b8"
+    },
+    "assets/nightly-reedit.css": {
+      "bytes": 1395,
+      "sha256": "f2f5cb0640cb926a9cbfc22e74c8014e770add2e9dfaae3684d2093f565d6290"
+    },
+    "assets/nightly-reedit.mjs": {
+      "bytes": 4157,
+      "sha256": "aa815dda5ab5070b38ec0cda8c135204e934f9bb24bd5980600780b726368672"
+    },
+    "assets/nightly-save-editor-ui.mjs": {
+      "bytes": 5375,
+      "sha256": "8788820b2f05935c6bd15b89a6ed64302157e521189551c0ff65724f23ed574a"
+    },
+    "assets/nightly-save-editor-worker.mjs": {
+      "bytes": 610,
+      "sha256": "b80ecc428e6ceb2577e0db675a3ae3eff53428b751e68a44098022b154e3a7a1"
+    },
+    "assets/nightly-save-editor.mjs": {
+      "bytes": 2546,
+      "sha256": "5aaf5153bde8717dfcd8ca73257782d2967adfc94571f3e15193ca4aa36e053e"
+    },
+    "docs/nightly-editor.html": {
+      "bytes": 5507,
+      "sha256": "16c4801f4b86fd39b4c5318707a2a1313f03d4f80c696329907658dc6b5697d5"
     }
   },
   "runtimeSets": [],

@@ -70,5 +70,5 @@ export async function readNightlyCarryoverCatalog(blob) {
   row.construction={preset};
   if(group){row.constructionGroup=group;row.constructionGroupRoot=root;}
  }
- return {gameId,targetHash,srw4Installed:{aliceEnabled:true},units:c.units,weapons:c.weapons,partNames:c.partNames};
+ return {gameId,targetHash,srw4Installed:{aliceEnabled:true},units:c.units,pilots:c.pilots,weapons:c.weapons,partNames:c.partNames};
 }

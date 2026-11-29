@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko" data-srwf-backdrop="graphite" data-srwf-theme="beige">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; connect-src 'self'; form-action 'none'; frame-src 'none'; img-src 'self' blob:; object-src 'none'; script-src 'self'; style-src 'self'; worker-src 'self'">
+<title>F 완결편 v0.4 Nightly 롬 에디터</title>
+<link rel="stylesheet" href="../assets/style.css?v=20261113-alicecopies1">
+<link rel="stylesheet" href="../assets/nightly-reedit.css?v=20261113-alicecopies1&amp;reedit=20261129-3">
+<script type="module" src="../assets/nightly-reedit-ui.mjs?v=20261113-alicecopies1&amp;reedit=20261129-3&amp;linked=20261130-1"></script>
+<script type="module" src="../assets/nightly-save-editor-ui.mjs?v=20261113-alicecopies1&amp;nightlyedit=20261130-linked1"></script>
+<script type="module" src="../assets/nightly-migration-ui.mjs?v=20261113-alicecopies1&amp;nightlyedit=20261130-public1"></script>
+<meta name="referrer" content="no-referrer">
+</head>
+<body><main class="nightly-editor">
+  <a href="../">웹패처 돌아가기</a>
+  <h1>F 완결편 v0.4 Nightly 에디터</h1>
+  <nav aria-label="작업 선택"><a href="#nightly-rom">롬 편집</a> · <a href="#nightly-migrate">v0.3 편집값 옮기기</a> · <a href="#nightly-save-editor">세이브 편집</a></nav>
+  <p>기체·파일럿·무기의 지원 수치와 이동 후 공격(P)을 바꿀 수 있습니다. 맵·대사·기체 추가 등은 지원하지 않습니다.</p>
+  <section id="nightly-rom" aria-labelledby="open-heading">
+    <h2 id="open-heading">1. Nightly BIN 열기</h2>
+    <label>기준 파일 · 웹패처로 만든 미편집 Nightly BIN <input id="base" type="file" accept=".bin,.img"></label>
+    <label>이어 편집할 파일 · 같은 빌드의 편집 BIN (선택) <input id="custom" type="file" accept=".bin,.img"></label>
+    <button id="clear-custom" type="button" hidden>편집 BIN 선택 해제</button>
+    <p>처음 편집할 땐 기준 파일만 고르세요. 이어 편집할 땐 두 파일이 모두 필요합니다. 파일은 전송하지 않습니다.</p>
+    <button id="open" class="primary-button" type="button" disabled>검증하고 열기</button>
+  </section>
+  <p id="status" role="status" aria-live="polite"></p>
+  <section id="editor" aria-labelledby="edit-heading" hidden>
+    <h2 id="edit-heading">2. 편집하고 새 파일 만들기</h2>
+    <p id="opened-file"></p>
+    <div class="nightly-row-select">
+      <label>분류 <select id="kind"><option value="unit">기체</option><option value="pilot">파일럿</option><option value="weapon">무기</option></select></label>
+      <label>이름·번호 검색 <input type="search" id="search"></label>
+      <label>편집할 항목 <select id="row"></select></label>
+    </div>
+    <p id="empty-search" role="status" hidden>일치하는 항목이 없습니다. 이름이나 번호를 다시 확인해 주세요.</p>
+    <div class="nightly-fields" id="fields"></div>
+    <p id="pending" aria-live="polite"></p>
+    <button id="save" class="primary-button" type="button" disabled>편집한 BIN/CUE 만들기</button>
+    <div id="output" hidden><p>BIN과 CUE를 같은 폴더에 저장하세요. 기존 파일은 변경하지 않았습니다.</p><a id="bin">BIN 다운로드</a>　<a id="cue">CUE 다운로드</a></div>
+  </section>
+  <section id="nightly-migrate" aria-labelledby="nightly-migrate-heading">
+    <h2 id="nightly-migrate-heading">v0.3 편집값 옮기기</h2>
+    <p>위에서 Nightly 기준 BIN을 고르고, F 완결편 v0.3 a/b/c에서 바꾼 수치와 이동 후 공격(P)을 가져오세요. 글꼴은 Nightly의 Mona12를 유지합니다.</p>
+    <label>v0.3 편집 BIN 또는 편집값 JSON <input id="migration-file" type="file" accept=".bin,.img,.json,application/json"></label>
+    <label id="migration-stock-row" hidden>F 완결편 정품 원본 Track 1 BIN · 편집 BIN을 가져올 때만 필요 <input id="migration-stock" type="file" accept=".bin,.img"></label>
+    <button id="migration-run" type="button" disabled>편집값 옮겨 새 BIN/CUE 만들기</button>
+    <p id="migration-status" role="status" aria-live="polite"></p>
+    <div id="migration-output" hidden><a id="migration-bin">이관 BIN 다운로드</a> · <a id="migration-cue">이관 CUE 다운로드</a></div>
+  </section>
+  <section id="nightly-save-editor" aria-labelledby="nightly-save-heading">
+    <h2 id="nightly-save-heading">Nightly 세이브 에디터</h2>
+    <p>위에서 미편집 F 연동 Nightly BIN을 선택한 뒤 일반 세이브를 고르세요. 자금·총 턴 수와 확인된 파일럿의 레벨·EXP를 바꿀 수 있습니다. 기존 세이브는 덮어쓰지 않습니다.</p>
+    <label>일반 세이브 <input id="nightly-save-file" type="file"></label>
+    <button id="nightly-save-open" type="button" disabled>검증하고 세이브 열기</button>
+    <p id="nightly-save-status" role="status" aria-live="polite"></p>
+    <label>저장 슬롯 <select id="nightly-save-slot" disabled></select></label>
+    <label>파일럿 <select id="nightly-save-pilot" disabled></select></label>
+    <div id="nightly-save-fields" class="nightly-fields"></div>
+    <button id="nightly-save-apply" type="button" disabled>수정 세이브 사본 만들기</button>
+    <a id="nightly-save-download" hidden>새 세이브 다운로드</a>
+  </section>
+</main></body></html>

@@ -2685,6 +2685,8 @@ function syncModeUi() {
   const keepsCurrentEdits = workflowSaveKeepsCurrentEdits();
   const nightly=stockChoices && korean && state.release?.nightly === true;
   byId("nightlyNotice").hidden=!nightly;
+  byId("nightlyEditorActions").hidden=!nightly;
+  byId("nightlyEditOutputLink").hidden=!(nightly && state.workflowOutput);
   const donor=activeNightlyDonor();
   const donorMatchesSize=donor?.size===NIGHTLY.descriptor.donorSize||(donor?.size>NIGHTLY.source.size && donor.size%2352===0);
   const donorFromSession=Boolean(nightlyDonor)&&!byId("nightlyFTrack").files?.[0];
