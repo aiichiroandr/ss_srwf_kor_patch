@@ -581,12 +581,12 @@
       "sha256": "9220c17eedbbf07feb8e31aa76f8aa4671cba6d617effc7efa53571c4779645f"
     },
     "assets/nightly-reedit.mjs": {
-      "bytes": 4504,
-      "sha256": "ad47a21b0d9d1478980b5199a1240b8d763ef4e51c0dc188b882b81812861bde"
+      "bytes": 4529,
+      "sha256": "80ea313b2a2bb384538154d425406059c877803c55fecd0e251306ecea406e68"
     },
     "assets/nightly-main-editor.mjs": {
-      "bytes": 4401,
-      "sha256": "0f6215e59c9c84216b58a3f2557bcc30d85284c9f272cce4cb43d64f19275318"
+      "bytes": 4433,
+      "sha256": "d8f7821654cc6673a0b14e5562d4b334b7f82b8727b386fd8d30189198fdc24f"
     }
   },
   "runtimeSets": [],

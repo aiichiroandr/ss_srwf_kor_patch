@@ -1,7 +1,7 @@
 import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4';
 import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1';
 
 const sha=NIGHTLY.target.sha256;
 const owners=new WeakMap();
@@ -26,10 +26,10 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBas
  if(!SHARED_NIGHTLY_REOPEN_HASHES.includes(baseSha))fail('이전 Nightly 빌드입니다. 같은 버전에서 내보낸 편집값이나 지원되는 Nightly BIN을 선택해 주세요.');
  const rows={units:[],pilots:[],weapons:[]};
  const names={unit:'units',pilot:'pilots',weapon:'weapons'};
- for(const {kind,id,name,identity,values} of bounded.rows){
+ for(const {kind,id,name,identity,stock,values} of bounded.rows){
   const fields=Object.keys(values);
   if(!names[kind]||fields.some(field=>!Object.hasOwn(fieldSpecs[kind],field)))fail('Nightly 대응표를 읽지 못했습니다.');
-  rows[names[kind]].push({recordIndex:id,name,identity,editable:true,...values,nightlyEditableFields:fields});
+  rows[names[kind]].push({recordIndex:id,name,identity,editable:true,...values,nightlyEditableFields:fields,nightlyStock:stock});
  }
  const actual=base===src?baseSha:await hashNightlyBlob(src,signal);
  const sessionToken='nightly-linked:'+actual+':'+globalThis.crypto.randomUUID();

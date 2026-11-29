@@ -535,3 +535,29 @@ test('F source connection participates in dirty-state and navigation without put
  button.click();assert.equal(state.editorTab,'misc');
  state.editorFCampaign=null;assert.equal(hooks.countEditorChanges(),0);editorChanges.refresh();
 });
+
+test("Nightly JSON preserves prior supported changes without changing session undo", async () => {
+  const data = { hp:2997, nightlyStock:{hp:1001,armor:500}, nightlyEditableFields:["hp","armor"] };
+  const previous = state.editorProvenance;
+  try {
+    state.editorProvenance = "nightly-linked";
+    openSession(makeView({ unit:{1:data} }));
+    editorChanges.refresh();
+    const button = byId("editorPresetSaveButton");
+    assert.equal(button.disabled,false);
+    assert.equal(row("unit",1).original.hp,2997);
+    assert.deepEqual((await editorChanges.save()).units[0].fields,{hp:{from:1001,to:2997}});
+    type("unit",1,"armor",501);
+    const preset = await savedText();
+    assert.deepEqual(JSON.parse(preset).units[0].fields,{hp:{from:1001,to:2997},armor:{from:500,to:501}});
+    openSession(makeView({unit:{1:{...data,hp:1001}}}));
+    editorChanges.refresh();
+    assert.equal(button.disabled,true);
+    assert.equal(await editorChanges.loadFile(presetFile(preset)),true);
+    assert.equal(editorChanges.apply("matching").applied,2);
+    assert.equal(row("unit",1).hp,2997);
+    assert.equal(row("unit",1).armor,501);
+  } finally {
+    state.editorProvenance=previous;
+  }
+});

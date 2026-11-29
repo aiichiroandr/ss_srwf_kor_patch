@@ -50,7 +50,7 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null}={
  return {
   stem:profile.stem,
   baseSha256:profile.sha256,
-  rows:[...rows.values()].map(({kind,id,name,identity,values})=>({kind,id,name,identity,values:{...values}})),
+  rows:[...rows.values()].map(({kind,id,name,identity,fields,values})=>({kind,id,name,identity,stock:{...fields},values:{...values}})),
   async save(edits,{signal:saveSignal=signal}={}){
    if(!Array.isArray(edits)||edits.length>10000)throw Error('편집 항목 수가 올바르지 않습니다.');
    const working=new Map([...rows].map(([key,row])=>[key,{...row,values:{...row.values}}]));

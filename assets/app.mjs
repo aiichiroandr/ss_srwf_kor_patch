@@ -112,7 +112,7 @@ import {
 import { LOCKED_UNIT_ABILITY_IDS } from "./editor-locks.mjs?v=20261113-alicecopies1";
 import { canAddUnitAbilityAt, unitAbilityRemoval } from "./editor-unit-abilities.mjs?v=20261113-alicecopies1";
 import { sha256Hex, Sha256 } from "./sha256.mjs?v=20261113-alicecopies1";
-import { createEditorChanges } from "./editor-changes.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1";
+import { createEditorChanges } from "./editor-changes.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&json=1";
 import { createTerrainEditor } from "./editor-terrain-ui.mjs?v=20261113-alicecopies1";
 import { TERRAIN_FIELDS as MAP_TERRAIN_FIELDS, TERRAIN_LABELS as MAP_TERRAIN_LABELS } from "./editor-terrain.mjs?v=20261113-alicecopies1";
 import { createCostEditor } from "./editor-cost-ui.mjs?v=20261113-alicecopies1";
@@ -1239,6 +1239,7 @@ const editorChanges = createEditorChanges({
   releaseId: () => state.editorBaseReleaseId,
   releaseLabel: (releaseId) => state.releaseRows?.some((row) => row.id === releaseId && row.gameId === state.editorGameId) ? releaseTag(releaseId) : null,
   rows: (kind) => editorRowsFor(kind),
+  useStockForPreset: () => state.editorProvenance === "nightly-linked",
   aliases: () => state.editorPilotAliases,
   fields: (kind) => editorFieldsFor(kind),
   fieldLabel: (kind, field) => (kind === "pilot" && field === "hit" ? "명중" : editorFieldLabel(field)),
@@ -4919,7 +4920,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();

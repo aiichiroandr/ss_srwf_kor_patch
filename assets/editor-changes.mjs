@@ -198,6 +198,16 @@ function node(tag, className = "", text = null) {
 
 const byId = (id) => document.getElementById(id);
 
+// Portable Nightly JSON compares with the worker-authenticated clean disc,
+// not the values in the opened custom BIN. The change list and undo keep
+// using the session baseline. Include only fields the linked writer accepts.
+function stockPresetRows(rows) {
+  return (rows ?? []).flatMap(row => row.nightlyStock && row.nightlyEditableFields?.length
+    ? [{recordIndex:row.recordIndex,name:row.name,identity:row.identity,statsValid:row.statsValid,
+        original:row.nightlyStock,...Object.fromEntries(row.nightlyEditableFields.map(field=>[field,row[field]]))}]
+    : []);
+}
+
 // `host` (from the page): hasSession(), gameId(), releaseId(), releaseLabel(id), rows(kind), aliases(), fields(kind),
 // fieldLabel(kind, field), rowName(row), abilityName(id), changeCount(), jumpTo(kind, recordIndex, fields), afterApply(),
 // announce(text), canEdit().
@@ -552,9 +562,10 @@ export function createEditorChanges(host) {
       host.announce('적용되지 않은 입력을 수정하거나 복원한 뒤 편집값을 저장해 주세요.');
       return null;
     }
+    const fromStock = host.useStockForPreset?.() === true;
     const preset = buildPreset(
       { gameId: host.gameId(), releaseId: host.releaseId(), createdAt: new Date() },
-      Object.fromEntries(CHANGE_KINDS.map((kind) => [kind, (host.rows(kind) ?? [])])),
+      Object.fromEntries(CHANGE_KINDS.map((kind) => [kind, fromStock ? stockPresetRows(host.rows(kind)) : (host.rows(kind) ?? [])])),
     );
     if (presetChangeCount(preset) === 0) {
       say("저장할 바뀐 값이 없습니다.");
@@ -601,7 +612,11 @@ export function createEditorChanges(host) {
   function syncButtons(hasChanges = CHANGE_KINDS.some((kind) => diffEditorRows(kind, (host.rows(kind) ?? []), { fields: host.fields(kind),gameId:host.gameId() }).length > 0)) {
     ui.button.dataset.changeCount = String(host.changeCount?.() ?? 0);
     const editable = host.hasSession() && host.canEdit();
-    ui.save.disabled = !editable || !hasChanges;
+    const fromStock = host.useStockForPreset?.() === true;
+    ui.save.title = fromStock ? "이전에 바꾼 값까지 기본판과 비교해 JSON으로 저장" : "이번에 바꾼 값을 JSON 파일로 저장";
+    const canSave = fromStock ? ["unit", "pilot", "weapon"].some(kind => (host.rows(kind) ?? []).some(row =>
+      row.nightlyEditableFields?.some(field => row.nightlyStock && row[field] !== row.nightlyStock[field]))) : hasChanges;
+    ui.save.disabled = !editable || !canSave;
     ui.load.disabled = !editable;
     ui.applyAll.disabled = !editable || !pending || pending.plan.counts.apply + pending.plan.counts.conflict === 0;
     ui.applyMatching.disabled = !editable || !pending || pending.plan.counts.apply === 0;
