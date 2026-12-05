@@ -1793,13 +1793,15 @@ test("Final patch-note comparisons create six lazy images only when opened", asy
   assert.equal(findDescendants(list, (node) => node.tagName === "IMG").length, 0);
 });
 
-test("Nightly notes lead with linked play and separate bounded migration from unsupported carryover", async () => {
+test("Nightly notes lead with standalone editing and explain optional F, carryover and known controls", async () => {
   const { NIGHTLY } = await import("../assets/nightly-build.mjs");
   const summary = () => element("patchNotesSummary").children.map(node => node.textContent).join("");
   __testHooks.clearPatchNotes();
   __testHooks.renderPatchNotesForRelease(NIGHTLY.id);
   assert.match(summary(), /F부터 하기.+F완부터 하기/);
-  assert.match(summary(), /완결편 단독은 현재 v0.3/);
+  assert.match(summary(), /완결편 원본만으로 롬·세이브 에디터/);
+  assert.match(summary(), /기타 → F 연동하기/);
+  assert.match(summary(), /Y\+L·Y\+R/);
   assert.match(summary(), /이동 후 사용\(P\).*이관/);
   assert.match(summary(), /폰트나 모든 커스텀 기능을 옮기는 것은 아닙니다/);
   assert.doesNotMatch(summary(), /이전 버전 커스텀 이관은 별도 검수 중/);

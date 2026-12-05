@@ -17,9 +17,9 @@ from typing import Any, Callable
 from urllib.parse import unquote, urlsplit
 import zlib
 try:
-    from .nightly_gate import nightly_artifact
+    from .nightly_gate import nightly_artifact, standalone_nightly_artifact
 except ImportError:
-    from nightly_gate import nightly_artifact
+    from nightly_gate import nightly_artifact, standalone_nightly_artifact
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -2515,6 +2515,15 @@ def validate_index(files: list[Path]) -> None:
                 separate_nightly.add(night)
         except (ValueError, KeyError, OSError, TypeError, struct.error) as exc:
             complain(f"invalid Nightly asset: {exc}")
+    if "assets/nightly-solo-build.mjs" in present:
+        try:
+            solo = standalone_nightly_artifact(ROOT)
+            if solo in referenced_patches or solo in withdrawn_patches or solo in separate_nightly:
+                complain("Standalone Nightly must not reuse an existing or withdrawn release")
+            elif solo:
+                separate_nightly.add(solo)
+        except (ValueError, KeyError, OSError, TypeError, struct.error) as exc:
+            complain(f"invalid standalone Nightly asset: {exc}")
     for name in sorted(actual_patches - referenced_patches - withdrawn_patches - separate_nightly):
         complain(f"unaccepted or unindexed .srwfp payload is forbidden: {name}")
     for name in sorted(actual_receipts - referenced_receipts - withdrawn_receipts):

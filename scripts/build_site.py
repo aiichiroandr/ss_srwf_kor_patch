@@ -14,7 +14,7 @@ import stat
 import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
-def verify_nightly_asset(root):
+def verify_nightly_asset(root, *, standalone=False):
     # The test harness imports this script by filesystem path rather than
     # through a package. Anchor the helper to this file, not cwd/sys.path.
     spec = importlib.util.spec_from_file_location("srwf_nightly_gate", Path(__file__).with_name("nightly_gate.py"))
@@ -22,7 +22,7 @@ def verify_nightly_asset(root):
         raise ValueError("Missing Nightly asset verifier")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.nightly_artifact(root)
+    return module.standalone_nightly_artifact(root) if standalone else module.nightly_artifact(root)
 
 
 MAX_BYTES = 1_000_000_000
@@ -175,6 +175,14 @@ def check_dynamic(root, policy):
                     'Nightly requires its own pinned static asset outside accepted releases')
         except (ValueError, KeyError, OSError, TypeError) as exc:
             raise PackageError(f'Invalid Nightly bundle: {exc}') from exc
+    if 'assets/nightly-solo-build.mjs' in names:
+        try:
+            solo = verify_nightly_asset(root, standalone=True)
+            require(solo in names and solo in policy['pins'] and
+                    solo not in {f"patches/{r['id']}.srwfp" for r in releases},
+                    'Standalone Nightly requires its own pinned static asset')
+        except (ValueError, KeyError, OSError, TypeError) as exc:
+            raise PackageError(f'Invalid standalone Nightly bundle: {exc}') from exc
     retained = {(x['surface'], x['version']) for x in policy['runtimeSets']}
     for name, version in policy['runtimeManifests'].items():
         manifest = read_json(root, name, names)

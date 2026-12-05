@@ -448,12 +448,12 @@ function makeError(code, message) {
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
   let nightly;
-  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1').then(module=>nightly=module);
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1').then(module=>nightly=module);
   const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
   const unsupportedNightly=()=>{throw makeError('EDITOR_REQUEST_INVALID','이 Nightly에서 검증되지 않은 기능은 사용할 수 없습니다.');};
   createEditorWorker(self, {
     inspectPatchedImage:async (blob,descriptor,options)=>{
-      if(descriptor?.gameId==='srwf-final'&&blob?.size===644650272){
+      if(descriptor?.gameId==='srwf-final'&&(blob?.size===644650272||blob?.size===522435648)){
         const mod=await loadNightly();
         if(mod.acceptsNightlyMainEditor(blob,descriptor,options.nightlyBaseBlob))return mod.inspectNightlyMainEditor(blob,descriptor,options);
       }

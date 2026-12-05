@@ -65,3 +65,62 @@ def nightly_artifact(root: Path, *, metadata=META):
                 all(stored[k] == d[k] for k in ("sourceSize","sourceSha256","donorSize","donorSha256","targetSize","targetSha256"))
                 and stream.read(5) == bytes.fromhex("d6c3c40000"), "Nightly envelope mismatch")
     return expected
+
+SOLO_META = "assets/nightly-solo-build.mjs"
+SOLO_PATCH = "patches/srwf-final-20261206-v0-4-nightly-solo.srwfp"
+
+def standalone_nightly_artifact(root: Path):
+    if not (root / SOLO_META).is_file():
+        return None
+    text = (root / SOLO_META).read_text(encoding="utf-8")
+    match = re.fullmatch(r"export const SOLO = Object\.freeze\((\{[\s\S]*\})\);\n", text)
+    require(match, "Standalone Nightly metadata must be data-only")
+    s = json.loads(match[1])
+    require(s.get("nightly") is True and s.get("solo") is True and s.get("gameId") == "srwf-final"
+            and s.get("version") == "v0.4 Nightly" and ID.fullmatch(s.get("id", ""))
+            and s.get("movies") == [], "Standalone Nightly channel mismatch")
+    d, p, t = s["descriptor"], s["patch"], s["target"]
+    source = s["source"]
+    require(source["profileId"] == "saturn-jp-stock-track01-mode1-2352-ff7192ab"
+            and source["sha256"] == d["sourceSha256"] == d["donorSha256"]
+            == "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb"
+            and source["size"] == d["sourceSize"] == d["donorSize"] == 520408224
+            and d["standalone"] is True, "Solo must require only verified Final stock")
+    require(d["targetSize"] == t["size"] == 522435648 and HEX.fullmatch(d["targetSha256"])
+            and d["targetSha256"] == t["sha256"], "Standalone target mismatch")
+    require(p["url"] == SOLO_PATCH and p["format"] == d["format"] == FMT
+            and p["size"] == d["patchSize"] and 12 < p["size"] <= 80 * 1024 * 1024
+            and HEX.fullmatch(p["sha256"]) and p["sha256"] == d["patchSha256"],
+            "Standalone patch descriptor mismatch")
+    f = root / SOLO_PATCH
+    require(f.is_file() and not f.is_symlink() and f.stat().st_size == p["size"],
+            "Missing exact standalone patch")
+    with f.open("rb") as stream:
+        require(hashlib.file_digest(stream, "sha256").hexdigest() == p["sha256"],
+                "Standalone patch hash mismatch")
+        stream.seek(0)
+        prefix = stream.read(12)
+        require(prefix[:8] == b"SRWFKP3\x00", "Invalid standalone patch format")
+        n = struct.unpack(">I", prefix[8:])[0]
+        require(0 < n <= 131072, "Standalone patch header exceeds limit")
+        data = json.loads(stream.read(n))
+        require(all(data[k] == d[k] for k in ("format", "sourceSize", "sourceSha256", "donorSize",
+                    "donorSha256", "targetSize", "targetSha256")) and HEX.fullmatch(data["maskedSha256"])
+                and stream.read(5) == bytes.fromhex("d6c3c40000"), "Standalone patch envelope mismatch")
+        require(data["windowCount"] == (d["targetSize"]+2097151)//2097152, "Invalid solo window count")
+        require(isinstance(data["refs"], list) and 0 < len(data["refs"]) <= 4096, "Invalid solo references")
+        previous_end = 0
+        for r in sorted(data["refs"], key=lambda r: r["targetLba"]):
+            keys = {"targetLba", "originLba", "sectors", "bytesInSector", "targetInSector", "originInSector"}
+            require(set(r) == keys | {"disc"} and r["disc"] == "final"
+                    and all(type(r[k]) is int and r[k] >= 0 for k in keys),
+                    "Standalone may only reference the Final original")
+            end = r["targetLba"] + r["sectors"]
+            require(r["sectors"] > 0 and r["bytesInSector"] > 0 and r["targetLba"] >= previous_end
+                    and end * SECTOR <= d["targetSize"]
+                    and (r["originLba"] + r["sectors"]) * SECTOR <= d["sourceSize"]
+                    and r["targetInSector"] + r["bytesInSector"] <= SECTOR
+                    and r["originInSector"] + r["bytesInSector"] <= SECTOR,
+                    "Standalone reference outside verified stock or output")
+            previous_end = end
+    return SOLO_PATCH

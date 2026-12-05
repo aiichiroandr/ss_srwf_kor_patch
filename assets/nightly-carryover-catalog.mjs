@@ -28,11 +28,16 @@ async function shaBlob(blob){
  for(let p=0;p<blob.size;p+=1048576)h.update(new Uint8Array(await blob.slice(p,p+1048576).arrayBuffer()));
  return h.hex();
 }
-export async function readNightlyCarryoverCatalog(blob) {
+export async function readNightlyCarryoverCatalog(blob,{baseBlob}={}) {
  const gameId='srwf-final';
  assert.equal(blob.size,644650272,'Nightly size mismatch');
  const targetHash=await shaBlob(blob);
- assert(NIGHTLY_HASHES.has(targetHash),'Nightly SHA-256 mismatch');
+ if(!NIGHTLY_HASHES.has(targetHash)){
+  if(!(baseBlob instanceof Blob)||baseBlob.size!==blob.size)throw Error('편집한 Nightly BIN은 같은 차수의 미편집 F 연동 BIN도 선택해 주세요.');
+  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1');
+  const match=await openNightlyEditor(baseBlob,blob);
+  if(!NIGHTLY_HASHES.has(match.baseSha256))throw Error('승계에 사용할 F 연동 BIN 기준판이 아닙니다.');
+ }
  const header=new TextDecoder('latin1').decode(await blob.slice(16,112).arrayBuffer());
  assert(header.startsWith('SEGA SEGASATURN')&&header.includes('T-20612G'),'Unexpected Final header');
  const files=await locateIsoFiles(blob,undefined,['TSR.BIN','FACE.BIN','KOM.PAC']);

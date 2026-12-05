@@ -19,9 +19,16 @@ async function readCatalog(blob,gameId){
   // No original disc/blob, glyph buffers, or unrelated views retained here.
   return {gameId,targetHash,srw4Installed,units,weapons,partNames};
 }
+// An approved Nightly base and exact whole-output reconstruction are needed for
+// personalized linked targets. Size is only an optimization, not trust.
+async function readReceivingCatalog(blob,baseBlob){
+ if(blob.size!==644650272)return readCatalog(blob,'srwf-final');
+ const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=qa-optional-f&solo=20261206-1');
+ return readNightlyCarryoverCatalog(blob,{baseBlob});
+}
 // Shared with the private end-to-end runner, without relaxing the browser's
 // production disc verification or accepting an externally prepared catalog.
-export async function prepareSrw4Carryover({fDisc,finalDisc,save:saveFile},{onProgress=()=>{}}={}){
+export async function prepareSrw4Carryover({fDisc,finalDisc,finalBaseDisc,save:saveFile},{onProgress=()=>{}}={}){
   if(!looksLikeFile(fDisc,900*1024*1024)||!looksLikeFile(finalDisc,900*1024*1024)
     ||!looksLikeFile(saveFile,0x800000))throw Error('F BIN, 완결편 BIN, F 클리어 일반 저장 파일을 모두 선택하세요.');
   const save=await openSave(new Uint8Array(await saveFile.arrayBuffer()));
@@ -31,7 +38,7 @@ export async function prepareSrw4Carryover({fDisc,finalDisc,save:saveFile},{onPr
   onProgress('F의 제4차 연동 BIN 검증 중…');
   const source=await readCatalog(fDisc,'srwf-f');
   onProgress('완결편의 제4차 연동 BIN 검증 중…');
-  const target=await readCatalog(finalDisc,'srwf-final');
+  const target=await readReceivingCatalog(finalDisc,finalBaseDisc);
   const keys=new Set(slots.map(r=>r.key));
   return Object.freeze({slots,async build(key){
     if(!keys.has(key))throw Error('확인한 F 클리어 슬롯을 다시 선택하세요.');
@@ -42,7 +49,7 @@ export async function prepareSrw4Carryover({fDisc,finalDisc,save:saveFile},{onPr
 
 // Optional save companion for the existing BIN/CUE output, not a rewrite
 // of the selected save. General saves and unrelated slots are not exported.
-export async function prepareAutomaticCarryover({fDisc,finalDisc,save:saveFile},{onProgress=()=>{}}={}){
+export async function prepareAutomaticCarryover({fDisc,finalDisc,finalBaseDisc,save:saveFile},{onProgress=()=>{}}={}){
  if(!looksLikeFile(saveFile,0x800000)||!looksLikeFile(fDisc,900*1024*1024)||!looksLikeFile(finalDisc,900*1024*1024))
   throw Error('4차 연동된 F BIN과 F 클리어 세이브를 확인해 주세요.');
  const model=await openSave(new Uint8Array(await saveFile.arrayBuffer()));
@@ -54,9 +61,7 @@ export async function prepareAutomaticCarryover({fDisc,finalDisc,save:saveFile},
  const linked=clear.filter(r=>r.units.some(unit=>linkedIds.has(unit.id)));
  if(!linked.length)return Object.freeze({slots:[],build:null});
  onProgress('저장할 완결편 BIN에서 4차 기체 확인 중…');
- const target=finalDisc.size===644650272
-  ? await (await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4')).readNightlyCarryoverCatalog(finalDisc)
-  : await readCatalog(finalDisc,'srwf-final');
+ const target=await readReceivingCatalog(finalDisc,finalBaseDisc);
  const slots=Object.freeze(linked.map(({key,name,totalTurns})=>Object.freeze({key,name,totalTurns})));
  const keys=new Set(slots.map(row=>row.key));
  return Object.freeze({slots,async build(key){

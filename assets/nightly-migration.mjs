@@ -1,3 +1,12 @@
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1';
+import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&solo=20261206-1';
+export async function inspectSoloBase(blob,{signal}={}){
+ if(!(blob instanceof Blob)||blob.size!==SOLO.target.size||await hashNightlyBlob(blob,signal)!==SOLO.target.sha256)
+   throw Error('완결편 단독 검수본 해시가 맞지 않습니다.');
+ const files=await locateIsoFiles(blob,signal,['TSR.BIN']);
+ if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
+ return {files,sha256:SOLO.target.sha256,stem:SOLO.target.filename.slice(0,-4),solo:true};
+}
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&migrationux=20261128-1&caption=20261130-4';
 import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4';
 export {hashNightlyBlob};
@@ -163,7 +172,7 @@ export async function getNightlyPreset(source,stock,{signal}={}){
 export async function writeNightlyPreset(verifiedBase,preset,{signal}={}){
  if(MIGRATION_INDEX.sha256!==indexBasis)throw error('이 Nightly 대응표에는 검증된 기반 정보가 없습니다.');
  let prepared;
- try{prepared=await inspectLinkedNightlyBase(verifiedBase,{signal});}
+ try{prepared=verifiedBase?.size===SOLO.target.size?await inspectSoloBase(verifiedBase,{signal}):await inspectLinkedNightlyBase(verifiedBase,{signal});}
  catch(e){abort(signal);throw error(e.message);}
  if(preset.releaseId!==NIGHTLY.id&&(!/^[a-c]$/.test(preset.releaseId?.replace(releaseStem,'')??'')||!preset.releaseId.startsWith(releaseStem)))throw error('F 완결편 v0.3 a/b/c에서 만든 편집값만 지원합니다.');
  requireMigrationIdentities(preset,NIGHTLY.id);
@@ -177,7 +186,7 @@ export async function writeNightlyPreset(verifiedBase,preset,{signal}={}){
  for(const item of changes){
   abort(signal);
   const {kind,field,id,from,to,identity,spec:[seg,min,off,type]}=item;
-  const row=get(get(MIGRATION_INDEX.tables,kind)??{},id);
+  const row=get(get(prepared.solo?SOLO_TABLES:MIGRATION_INDEX.tables,kind)??{},id);
   const baseline=row?get(row[2],field):null;
   if(!identity||!row||row[0]!==identity||(baseline!==from&&baseline!==to))throw error(kind+' #'+id+' '+field+': 원래 값을 확인할 수 없습니다.');
   const start=root[seg].start, ptrSize=view.getUint32(start), cell=start+id*4;

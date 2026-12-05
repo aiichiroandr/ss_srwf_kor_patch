@@ -23,7 +23,7 @@ export async function findAutomaticCarryoverInputs(handles,{rememberedF,stale=()
  return {f:sources.length===1?sources[0]:null,save:saves.length===1?saves[0]:null,ambiguous:sources.length>1||saves.length>1};
 }
 export function createAutoCarryoverUI({root,status,details,fInput,saveInput,slot,download,filename,filenameValue,filenameFormat,createWorker}){
- let out=null,seq=0,worker=null,url=null,companion=null,pending=false,detected={};
+ let out=null,receivingBase=null,seq=0,worker=null,url=null,companion=null,pending=false,detected={};
  function resetView(){
   worker?.terminate();worker=null;
   if(url)URL.revokeObjectURL(url);
@@ -33,7 +33,7 @@ export function createAutoCarryoverUI({root,status,details,fInput,saveInput,slot
   slot.hidden=true;slot.replaceChildren?.();
  }
  function clear(){
-  seq++;resetView();out=null;detected={};
+  seq++;resetView();out=null;receivingBase=null;detected={};
   root.hidden=true;details.open=false;
   fInput.value='';saveInput.value='';
  }
@@ -79,7 +79,7 @@ export function createAutoCarryoverUI({root,status,details,fInput,saveInput,slot
      status.textContent=data.message??'4차 연동 세이브를 바꾸지 않았습니다. 두 게임의 연동 BIN과 저장을 다시 확인하세요.';
     }
    });
-   w.postMessage({type:'AUTO',fDisc:f,finalDisc:out,save});
+   w.postMessage({type:'AUTO',fDisc:f,finalDisc:out,finalBaseDisc:receivingBase,save});
   }catch{
    resetView();details.open=true;status.textContent='4차 연동 검사를 시작하지 못했습니다. 원본은 변경되지 않았습니다.';
   }
@@ -90,8 +90,8 @@ export function createAutoCarryoverUI({root,status,details,fInput,saveInput,slot
   pending=true;status.textContent='선택한 슬롯의 승계용 사본을 만드는 중입니다.';
   worker.postMessage({type:'EXPORT',key:Number(slot.value)});
  });
- return Object.freeze({clear, async start({bin,handles,rememberedF}){
-  clear();out=bin;
+ return Object.freeze({clear, async start({bin,handles,rememberedF,baseBlob}){
+  clear();out=bin;receivingBase=baseBlob instanceof Blob?baseBlob:null;
   if(!(bin instanceof Blob))return;
   const ticket=seq;
   root.hidden=false;pending=true;status.textContent='같은 폴더에 기존 F 클리어 세이브가 있는지 확인합니다.';

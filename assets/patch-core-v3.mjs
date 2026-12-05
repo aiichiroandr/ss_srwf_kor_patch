@@ -201,8 +201,10 @@ export function parsePatchV3(bytes,descriptor){
   check(r.targetLba>=end&&(r.targetLba+r.sectors)*RAW<=m.targetSize&&(r.originLba+r.sectors)*RAW<=(r.disc==='f'?m.donorSize:m.sourceSize));
   end=r.targetLba+r.sectors;
  }
- check(ordered.some(r=>r.disc==="f"));
- const body=b.take(b.remaining), plan=parseWindows(body,{...m,refs:ordered,patchSize:body.length,recordCount:m.windowCount,bodyUncompressedSize:m.targetSize});
+ const standalone=descriptor.standalone===true;
+ if(standalone)check(m.donorSize===m.sourceSize&&m.donorSha256===m.sourceSha256&&ordered.every(r=>r.disc==='final'));
+ else check(ordered.some(r=>r.disc==='f'));
+ const body=b.take(b.remaining), plan=parseWindows(body,{...m,standalone,refs:ordered,patchSize:body.length,recordCount:m.windowCount,bodyUncompressedSize:m.targetSize});
  trusted.set(plan,ordered);
  return plan;
 }
@@ -260,10 +262,13 @@ async function checkedApply(source,donor,plan,opts={}){
   check(refs);
   opts.onPhase?.('source-verify');
   await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
-  opts.onPhase?.('donor-verify');
-  if(donor?.size!==plan.donorSize&&Array.isArray(opts.moviePins)&&opts.moviePins.length===6)
-   donorMapper=await authenticateLinkedNightlyDonor(donor,opts.moviePins,{signal:opts.signal,onProgress:opts.onProgress});
-  else await authenticate(donor,plan.donorSize,plan.donorSha256,opts.signal,"DONOR",opts.onProgress);
+  if(plan.standalone)check(!donor);
+  else {
+   opts.onPhase?.('donor-verify');
+   if(donor?.size!==plan.donorSize&&Array.isArray(opts.moviePins)&&opts.moviePins.length===6)
+    donorMapper=await authenticateLinkedNightlyDonor(donor,opts.moviePins,{signal:opts.signal,onProgress:opts.onProgress});
+   else await authenticate(donor,plan.donorSize,plan.donorSha256,opts.signal,"DONOR",opts.onProgress);
+  }
  }catch(e){if(opts.writer)await opts.writer.abort(e).catch(()=>{});throw e;}
  opts.onPhase?.('source-apply');
  return execute(source,plan,{...opts,donor,donorMapper,refs});

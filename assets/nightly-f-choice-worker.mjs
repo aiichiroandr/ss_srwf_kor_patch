@@ -1,0 +1,56 @@
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1';
+import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1';
+let linked=null,linkedBaseBlob=null,controller=null;
+self.onmessage=async({data:m})=>{
+ if(m.type==='cancel'){controller?.abort();return;}
+ if(controller)return;
+ controller=new AbortController();
+ const {signal}=controller;
+ try{
+  if(m.type==='connect'){
+   if(!(m.source instanceof Blob)||!(m.donor instanceof Blob))throw Error('검증된 완결편 원본과 F 파일이 필요합니다.');
+   const d=NIGHTLY.descriptor;
+   const url=new URL('../'+NIGHTLY.patch.url,import.meta.url);
+   url.searchParams.set('build',d.patchSha256);
+   let phase='patch-download',last=0;
+   const notify=(p,percent)=>{
+    if(phase!==p){phase=p;last=0;}
+    self.postMessage({type:'progress',job:m.job,phase:p,percent});
+   };
+   notify(phase,0);
+   const r=await fetch(url,{signal,redirect:'error'});
+   if(!r.ok)throw Error('F 연동 패치를 읽을 수 없습니다.');
+   const patch=new Uint8Array(d.patchSize), reader=r.body.getReader();
+   let length=0;
+   try{
+    for(;;){
+     const {value,done}=await reader.read();
+     if(done)break;
+     if(length+value.length>patch.length)throw Error('F 연동 패치 크기가 다릅니다.');
+     patch.set(value,length);length+=value.length;
+     if(length-last>=1024*1024||length===patch.length){last=length;notify(phase,Math.floor(100*length/patch.length));}
+    }
+    if(length!==patch.length)throw Error('F 연동 패치가 완전하지 않습니다.');
+   }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+   notify('patch-parse',null);
+   const base=await buildV3Download(m.source,m.donor,parsePatchV3(patch,d),{
+    signal,moviePins:NIGHTLY.movies,onPhase:p=>notify(p,0),
+    onProgress:({processed,total})=>{const n=Math.floor(100*processed/total);if(n!==last){last=n;notify(phase,n);}},
+   });
+   notify('inspect',null);
+   if(base.targetSha256!==NIGHTLY.target.sha256)throw Error('F 연동 결과가 검증본과 다릅니다.');
+   const verified=await openNightlyEditor(base.blob,null,{signal});
+   signal.throwIfAborted();
+   linked=verified;linkedBaseBlob=base.blob;
+   self.postMessage({type:'connected',job:m.job,sha256:base.targetSha256});
+  }else if(m.type==='export'){
+   if(!linked)throw Error('검증된 F 연동 정보가 없습니다.');
+   const out=await linked.save(m.edits,{signal});
+   signal.throwIfAborted();
+   const size=out.outputBlob.size,sha256=out.targetSha256;
+   self.postMessage({type:'exported',job:m.job,result:{outputBlob:out.outputBlob,size,sha256,bytesChanged:out.bytesChanged??0,optionalF:true,linkedBaseBlob,receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:linked.baseSha256,sha256,size}}});
+  }
+ }catch(e){self.postMessage({type:'error',job:m.job,code:e.code??'',message:signal.aborted?'연동 작업을 취소했습니다.':e.message});}
+ finally{controller=null;}
+};
