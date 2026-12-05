@@ -1,5 +1,5 @@
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4';
-import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&nightly=20261128-1';
+import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&nightly=20261128-1&verify-progress=1';
 let prepared=null,active=null;
 const tell=(jobId,type,info={})=>postMessage({jobId,type,...info});
 self.addEventListener('message',async({data:m})=>{
@@ -40,8 +40,7 @@ self.addEventListener('message',async({data:m})=>{
   }else if(m.type==='BUILD_PATCH_DOWNLOAD'){
    if(prepared?.id!==id||!prepared?.token||prepared.token!==m.preparationToken)throw Error('Unprepared Nightly build');
    const p=prepared;prepared=null;
-   tell(id,'phase',{phase:'source-apply'});
-   const result=await buildV3Download(p.source,p.donor,p.plan,{signal,moviePins:NIGHTLY.movies,onProgress:info=>tell(id,'progress',info)});
+   const result=await buildV3Download(p.source,p.donor,p.plan,{signal,moviePins:NIGHTLY.movies,onPhase:phase=>tell(id,'phase',{phase}),onProgress:info=>tell(id,'progress',info)});
    if(signal.aborted)throw signal.reason??new DOMException("취소됨","AbortError");
    tell(id,'phase',{phase:'output-verify'});
    tell(id,'complete',{operation:'BUILD_PATCH_DOWNLOAD',result:{targetSha256:result.targetSha256,outputBlob:result.blob,imageName:NIGHTLY.target.filename,cueName:NIGHTLY.target.cueFilename}});

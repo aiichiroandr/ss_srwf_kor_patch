@@ -549,12 +549,12 @@
       "sha256": "33971b1e4d4bcbeee6c0dcbe756b62fbd3d62d2a14daa8f374355e5fd628ba4d"
     },
     "assets/patch-core-v3.mjs": {
-      "bytes": 11895,
-      "sha256": "b857743f46a26bc7d6981a9adb820c6d02ebc15ff53bac74e63039aae75a0802"
+      "bytes": 12737,
+      "sha256": "e7bdd56a35356d4fe091295b77cb9e15cff4cd2c8ae373147d1a412e7b0b40a4"
     },
     "assets/patch-worker-v3.mjs": {
-      "bytes": 3235,
-      "sha256": "b4f75aa7f55b3f4a2a4960ccf42bd1a247f05380cff37a45cea21d22fa1a7552"
+      "bytes": 3249,
+      "sha256": "bb832f29e86e18ba151ad06ac09840baabe84787de29202f42b5ae00697e1269"
     },
     "assets/save-auto-carryover-ui.mjs": {
       "bytes": 6039,

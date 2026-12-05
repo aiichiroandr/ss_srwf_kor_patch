@@ -3021,7 +3021,28 @@ function startEditorJob(stage, {keepSource = false} = {}) {
   updateControls();
 }
 
+// The Nightly build worker only reads originals and creates an in-memory output.
+let nightlyBuildTimeout = null;
+function clearNightlyBuildTimeout() {
+  clearTimeout(nightlyBuildTimeout);
+  nightlyBuildTimeout = null;
+}
+function keepNightlyBuildAlive(build) {
+  if (!build?.release?.nightly) return;
+  clearNightlyBuildTimeout();
+  nightlyBuildTimeout = setTimeout(() => {
+    if (state.editorBuild === build) stopNightlyBuild("파일 처리가 멈췄습니다", "파일 읽기나 패치 처리에 응답이 없어 중단했습니다. 파일은 유지됐으니 다시 시도해 주세요.");
+  }, 120_000);
+}
+function stopNightlyBuild(title, message) {
+  state.workflowDestination = null;
+  endEditorJob();
+  showEditorError(title, message);
+  updateControls();
+  announce(`${title}. ${message}`);
+}
 function terminateEditorBuildWorker() {
+  clearNightlyBuildTimeout();
   const worker = state.editorBuildWorker;
   state.editorBuildWorker = null;
   if (!worker) return;
@@ -3626,7 +3647,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -3650,6 +3671,7 @@ function beginEditorBuild({ release, selection, plan }) {
   }
   const jobId = createJobId();
   state.editorBuild = { jobId, step: "prepare", release, selection, plan, output: downloadPlan };
+  keepNightlyBuildAlive(state.editorBuild);
   showEditorProgress(EDITOR_STAGES.prepare);
   updateControls();
   try {
@@ -3671,6 +3693,10 @@ function beginEditorBuild({ release, selection, plan }) {
 function cancelEditorBuild() {
   const build = state.editorBuild;
   if (!build || !state.editorBuildWorker) return;
+  if (build.release.nightly) {
+    stopNightlyBuild("파일 처리를 중단했습니다", "선택한 파일과 기존 편집은 그대로 유지됩니다.");
+    return;
+  }
   elements.cancelButton.disabled = true;
   elements.cancelButton.textContent = "중단 중…";
   state.editorBuildWorker.postMessage({ type: "CANCEL", jobId: build.jobId });
@@ -3680,6 +3706,7 @@ function handleEditorBuildMessage(event) {
   const message = event.data;
   const build = state.editorBuild;
   if (!message || !build || message.jobId !== build.jobId) return;
+  keepNightlyBuildAlive(build);
   if (message.type === "phase") {
     const patchSize = build.release.patch?.size;
     const stages = {
@@ -3693,6 +3720,8 @@ function handleEditorBuildMessage(event) {
         title: "한글 패치 검사 중",
         detail: "패치 파일의 해시와 변경 항목을 확인합니다.",
       },
+      "source-verify": { title: "완결편 원본 검사 중", detail: "선택한 완결편 파일을 읽으며 전체 SHA-256을 확인합니다." },
+      "donor-verify": { title: "F 연동 파일 검사 중", detail: "F 원본 또는 기존 연동 BIN의 영상 데이터를 확인합니다." },
       "source-apply": EDITOR_STAGES.build,
       "output-verify": EDITOR_STAGES.verify,
     };

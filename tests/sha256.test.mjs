@@ -37,3 +37,15 @@ test('finalized digests remain immutable and reject additional stream data', () 
   assert.throws(() => hash.update(new Uint8Array()), /finalized/);
   assert.throws(() => new Sha256().update('abc'), TypeError);
 });
+
+test('forked incremental SHA can verify two distinct suffixes after an unaligned shared prefix', () => {
+  const prefix = new Uint8Array(87).fill(13);
+  const a = Uint8Array.of(1, 2, 3), b = Uint8Array.of(3, 2, 1);
+  const hash = new Sha256().update(prefix);
+  const fork = hash.fork();
+  hash.update(a);
+  fork.update(b);
+  assert.equal(hash.hex(), new Sha256().update(Uint8Array.from([...prefix, ...a])).hex());
+  assert.equal(fork.hex(), new Sha256().update(Uint8Array.from([...prefix, ...b])).hex());
+  assert.notEqual(hash.hex(), fork.hex());
+});

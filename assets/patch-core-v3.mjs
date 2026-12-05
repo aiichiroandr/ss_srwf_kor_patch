@@ -1,5 +1,5 @@
 import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
-import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&nightly=20261128-1';
+import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&nightly=20261128-1&fork=1';
 
 // Bounded subset of RFC 3284 VCDIFF: default table, no secondary codecs,
 // no external/previous target windows. xdelta's optional window checksum is
@@ -52,22 +52,29 @@ function parseWindows(bytes,d){
  const plan=Object.freeze({...d});plans.set(plan,windows);return plan;
 }
 function slabReader(source){
- const cache=new Map(),S=1024*1024;
+ // VCDIFF's small COPYs can jump across the entire original. A 1 MiB
+ // FIFO read on every miss did hundreds of MiB of I/O for some 2 MiB windows.
+ const cache=new Map(),S=64*1024,MAX_SLABS=128; // At most 8 MiB per input.
+ function get(i){
+  const bytes=cache.get(i);
+  if(bytes){cache.delete(i);cache.set(i,bytes);}
+  return bytes;
+ }
  function put(i,b){
-  if(cache.size===12)cache.delete(cache.keys().next().value);
+  if(cache.size===MAX_SLABS)cache.delete(cache.keys().next().value);
   cache.set(i,b);return b;
  }
+ const read=i=>source.slice(i*S,(i+1)*S).arrayBuffer().then(a=>put(i,new Uint8Array(a)));
  return (offset,n,out,pos)=>{
   const copy=(b,i,k)=>{if(i+k>b.length)throw err("SOURCE_READ_FAILED","Original read was short");out.set(b.subarray(i,i+k),pos);};
   let idx=Math.floor(offset/S), inside=offset%S;
   if(inside+n<=S){
-   const b=cache.get(idx);
+   const b=get(idx);
    if(b){copy(b,inside,n);return;}
-   return source.slice(idx*S,(idx+1)*S).arrayBuffer().then(a=>copy(put(idx,new Uint8Array(a)),inside,n));
+   return read(idx).then(b=>copy(b,inside,n));
   }
   return (async()=>{while(n){
-   let b=cache.get(idx);
-   if(!b)b=put(idx,new Uint8Array(await source.slice(idx*S,(idx+1)*S).arrayBuffer()));
+   const b=get(idx)??await read(idx);
    const k=Math.min(n,S-inside);copy(b,inside,k);pos+=k;n-=k;idx++;inside=0;
   }})();
  };
@@ -120,7 +127,9 @@ async function decode(w,source,copy,signal){
 }
 async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress}={}){
  const windows=plans.get(plan);
- const targetHash=new Sha256(),maskedHash=new Sha256(),copy=slabReader(source),parts=[];
+ const maskedHash=new Sha256(),copy=slabReader(source),parts=[];
+ let targetHash=null;
+ const firstRef=refs.length?refs[0].targetLba*2352+refs[0].targetInSector:Infinity;
  const donorSlab=donor?slabReader(donor):null;
  const copyDonor=donorMapper ? (p,n,b,i)=>donorMapper(p,n,b,i,donorSlab) : donorSlab;
  let written=0,capturedBytes=0,captureWindowCount=0;
@@ -131,9 +140,12 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
    const item=await decode(window,source,copy,signal);
    const bytes=item instanceof Blob?new Uint8Array(await item.arrayBuffer()):item;
    check(bytes.length===window.size);
+   // Up to the first reference both images are identical. Fork the SHA state
+   // before the first differing window to preserve both full hash checks.
+   if(!targetHash&&written+bytes.length>firstRef)targetHash=maskedHash.fork();
    maskedHash.update(bytes);
    const applied=await applyRefs(bytes,written,refs,copy,copyDonor);
-   targetHash.update(bytes);written+=bytes.length;
+   targetHash?.update(bytes);written+=bytes.length;
    if(writer)await writer.write(bytes);
    else {
     if(applied||!(item instanceof Blob)){capturedBytes+=bytes.length;captureWindowCount++;if(capturedBytes>256*1024*1024)throw err("DOWNLOAD_CAPTURE_TOO_LARGE","Nightly download exceeds capture limit");}
@@ -142,8 +154,9 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
    if(written<plan.targetSize)onProgress?.({processed:written,total:plan.targetSize});
   }
   live(signal);
-  if(maskedHash.hex()!==plan.maskedSha256)throw err('TARGET_HASH_MISMATCH','Nightly masked image hash mismatch');
-  const sha=targetHash.hex();
+  const maskedSha=maskedHash.hex();
+  if(maskedSha!==plan.maskedSha256)throw err('TARGET_HASH_MISMATCH','Nightly masked image hash mismatch');
+  const sha=targetHash?.hex()??maskedSha;
   if(sha!==plan.targetSha256||written!==plan.targetSize)throw err('TARGET_HASH_MISMATCH','Nightly output hash mismatch');
   if(writer)await writer.close();
   onProgress?.({processed:written,total:plan.targetSize});
@@ -219,16 +232,18 @@ function applyRefs(bytes,start,refs,copy,copyDonor){
   return didWrite;
  })();
 }
-async function authenticate(blob,expectedSize,expectedHash,signal,kind="SOURCE"){
+async function authenticate(blob,expectedSize,expectedHash,signal,kind="SOURCE",onProgress){
  if(!(blob instanceof Blob)||blob.size!==expectedSize)throw err(kind+'_SIZE_MISMATCH','Wrong original disc size');
  const digest=new Sha256(),reader=blob.stream().getReader();
- let n=0,done=false;
+ let n=0,last=0,done=false;
  try{
   for(;;){
    live(signal);
    const item=await reader.read();
    if(item.done){done=true;break;}
+   live(signal);
    digest.update(item.value);n+=item.value.byteLength;
+   if(n-last>=4*1024*1024||n===expectedSize){last=n;onProgress?.({processed:n,total:expectedSize});}
   }
  }finally{
   if(!done)await reader.cancel().catch(()=>{});
@@ -243,11 +258,13 @@ async function checkedApply(source,donor,plan,opts={}){
  try{
   live(opts.signal);
   check(refs);
-  await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal);
-  if(donor?.size===plan.donorSize)await authenticate(donor,plan.donorSize,plan.donorSha256,opts.signal,"DONOR");
-  else if(Array.isArray(opts.moviePins)&&opts.moviePins.length===6)
-   donorMapper=await authenticateLinkedNightlyDonor(donor,opts.moviePins,{signal:opts.signal});
-  else await authenticate(donor,plan.donorSize,plan.donorSha256,opts.signal,"DONOR");
+  opts.onPhase?.('source-verify');
+  await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
+  opts.onPhase?.('donor-verify');
+  if(donor?.size!==plan.donorSize&&Array.isArray(opts.moviePins)&&opts.moviePins.length===6)
+   donorMapper=await authenticateLinkedNightlyDonor(donor,opts.moviePins,{signal:opts.signal,onProgress:opts.onProgress});
+  else await authenticate(donor,plan.donorSize,plan.donorSha256,opts.signal,"DONOR",opts.onProgress);
  }catch(e){if(opts.writer)await opts.writer.abort(e).catch(()=>{});throw e;}
+ opts.onPhase?.('source-apply');
  return execute(source,plan,{...opts,donor,donorMapper,refs});
 }

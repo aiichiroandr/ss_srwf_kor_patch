@@ -106,6 +106,17 @@ export class Sha256 {
     return this;
   }
 
+  // Share a verified prefix without sharing mutable SHA state.
+  fork() {
+    if (this._finished) throw new Error('SHA-256 digest has already been finalized');
+    const copy = new Sha256();
+    copy._state.set(this._state);
+    copy._block.set(this._block);
+    copy._blockLength = this._blockLength;
+    copy._bytesHashed = this._bytesHashed;
+    return copy;
+  }
+
   digest() {
     if (this._finished) {
       return this._result.slice();

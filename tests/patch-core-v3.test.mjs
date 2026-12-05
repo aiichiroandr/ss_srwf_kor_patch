@@ -75,3 +75,9 @@ test('masked pre-reference intermediate hash and private extent map are enforced
  assert.throws(()=>{p.refs[0].disc='invalid';},TypeError);
  await assert.rejects(buildV3Download(f.source,f.donor,p),{code:'TARGET_HASH_MISMATCH'});
 });
+
+test('linked Nightly reports original and donor checks separately before applying', async()=>{
+ const f=fixture(),plan=parsePatchV3(f.patch,f.descriptor),events=[];
+ await buildV3Download(f.source,f.donor,plan,{onPhase:p=>events.push(p),onProgress:p=>events.push(p.processed)});
+ assert.deepEqual(events,['source-verify',RAW,'donor-verify',RAW,'source-apply',3*RAW]);
+});
