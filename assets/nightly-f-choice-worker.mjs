@@ -1,6 +1,6 @@
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1';
-import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1';
 let linked=null,linkedBaseBlob=null,controller=null;
 self.onmessage=async({data:m})=>{
  if(m.type==='cancel'){controller?.abort();return;}
@@ -21,7 +21,8 @@ self.onmessage=async({data:m})=>{
    notify(phase,0);
    const r=await fetch(url,{signal,redirect:'error'});
    if(!r.ok)throw Error('F 연동 패치를 읽을 수 없습니다.');
-   const patch=new Uint8Array(d.patchSize), reader=r.body.getReader();
+   let patch=new Uint8Array(d.patchSize);
+   const reader=r.body.getReader();
    let length=0;
    try{
     for(;;){
@@ -34,13 +35,15 @@ self.onmessage=async({data:m})=>{
     if(length!==patch.length)throw Error('F 연동 패치가 완전하지 않습니다.');
    }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
    notify('patch-parse',null);
-   const base=await buildV3Download(m.source,m.donor,parsePatchV3(patch,d),{
+   const plan=parsePatchV3(patch,d);
+   patch=null; // The plan owns its authenticated copy; release the download buffer.
+   const base=await buildV3Download(m.source,m.donor,plan,{
     signal,moviePins:NIGHTLY.movies,onPhase:p=>notify(p,0),
-    onProgress:({processed,total})=>{const n=Math.floor(100*processed/total);if(n!==last){last=n;notify(phase,n);}},
+    onProgress:({processed,total})=>{const n=Math.floor(1000*processed/total)/10;if(n!==last){last=n;notify(phase,n);}},
    });
    notify('inspect',null);
    if(base.targetSha256!==NIGHTLY.target.sha256)throw Error('F 연동 결과가 검증본과 다릅니다.');
-   const verified=await openNightlyEditor(base.blob,null,{signal});
+   const verified=await openNightlyEditor(base.blob,null,{signal,expectSha256:NIGHTLY.target.sha256,verifyBuiltBase:isVerifiedBuiltV3Blob});
    signal.throwIfAborted();
    linked=verified;linkedBaseBlob=base.blob;
    self.postMessage({type:'connected',job:m.job,sha256:base.targetSha256});

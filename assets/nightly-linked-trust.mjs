@@ -41,9 +41,12 @@ export async function hashNightlyBlob(blob,signal){
  try{while(true){signal?.throwIfAborted();const {done,value}=await reader.read();if(done)break;h.update(value);}return h.hex();}
  finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
 }
-export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null}={}){
+export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null,verifyBuiltBase}={}){
  if(!(blob instanceof Blob)||blob.size!==LINKED_NIGHTLY_SIZE)throw Error('지원하는 F 연동 Nightly BIN 크기가 아닙니다.');
- const sha256=await hashNightlyBlob(blob,signal);
+ // The caller may provide same-worker proof tied to an exact just-built
+ // Blob. Uploaded/reopened bases still always pass through the full hash.
+ const sha256=typeof verifyBuiltBase==='function'&&expectSha256!==null&&Object.hasOwn(LINKED_NIGHTLY_TARGETS,expectSha256)
+  &&verifyBuiltBase(blob,expectSha256)===true ? expectSha256 : await hashNightlyBlob(blob,signal);
  if(!Object.hasOwn(LINKED_NIGHTLY_TARGETS,sha256)||(expectSha256!==null&&expectSha256!==sha256))
   throw Error('검증된 미편집 Nightly BIN이 아닙니다. 이전판·단독판·편집본을 기준 BIN으로 사용할 수 없습니다.');
  const files=await locateIsoFiles(blob,signal,['TSR.BIN','FACE.BIN','KOM.PAC','ZZFCAMP.DAT']);

@@ -3,7 +3,7 @@ import {SOLO_CUE_TRACKS} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&so
 import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4';
 import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&solo=20261206-1&mobile28=1';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1&mobile28=1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1';
 
 const sha=NIGHTLY.target.sha256;
 const owners=new WeakMap();
@@ -67,5 +67,10 @@ export async function exportNightlyMainEditor(session,request,{signal}={}){
 export async function preflightNightlyMainEditor(session,request,{signal}={}){
  await exportNightlyMainEditor(session,request,{signal});
  return {schema:'srwf.editor-storage-budget.v1',canExport:true,rows:[],safetyWarnings:[]};
+}
+export function previewNightlyMainRecord(session,kind,id,options){
+ const data=owners.get(session);
+ if(!data)fail('검증된 Nightly 편집 세션을 찾을 수 없습니다.');
+ return data.bounded.preview(kind,id,options);
 }
 export function nightlyMainBase(session){return owners.get(session)?.base;}

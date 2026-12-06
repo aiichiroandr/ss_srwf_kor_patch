@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sha256Hex} from '../assets/sha256.mjs';
-import {PATCH_FORMAT_V3,parsePatchV3,buildV3Download,applyV3ToWritable} from '../assets/patch-core-v3.mjs';
+import {PATCH_FORMAT_V3,parsePatchV3,buildV3Download,applyV3ToWritable,isVerifiedBuiltV3Blob} from '../assets/patch-core-v3.mjs';
 const RAW=2352;
 const vi=n=>{const b=[n&127];while(n>=128){n=Math.floor(n/128);b.unshift((n&127)|128);}return b;};
 const fixture=({alter,bodyAlter,standalone=false}={})=>{
@@ -150,4 +150,40 @@ test('published native verification pins cover every ordered block of the review
  for(const [k,v] of Object.entries(p.maskedDifferences)){
   assert.match(k,/^\d+$/);assert.ok(+k<p.target.length);assert.notEqual(v,p.target[k]);
  }
+});
+
+
+test('linked acceleration fingerprints match the reviewed original, donor and result recipe',async()=>{
+ const {NIGHTLY}=await import('../assets/nightly-build.mjs');
+ const {SOLO_INTEGRITY:solo}=await import('../assets/nightly-solo-integrity.mjs');
+ const {LINKED_INTEGRITY:p}=await import('../assets/nightly-linked-integrity.mjs');
+ const {createHash}=await import('node:crypto');
+ const {readFile}=await import('node:fs/promises');
+ const patch=await readFile(new URL('../'+NIGHTLY.patch.url,import.meta.url));
+ const meta=JSON.parse(patch.subarray(12,12+patch.readUInt32BE(8)));
+ for(const k of ['sourceSize','donorSize','targetSize','sourceSha256','donorSha256','targetSha256','maskedSha256'])
+  assert.equal(p.image[k],meta[k]);
+ for(const k of ['sourceSize','sourceSha256'])assert.equal(p.image[k],solo.image[k]);
+ assert.equal(p.image.patchSha256,createHash('sha256').update(patch).digest('hex'));
+ assert.equal(p.image.patchSha256,NIGHTLY.descriptor.patchSha256);
+ assert.equal(p.donorBlockBytes,4*1024*1024);
+ assert.equal(p.targetBlockBytes,2*1024*1024);
+ assert.equal(p.donor.length,Math.ceil(p.image.donorSize/p.donorBlockBytes));
+ assert.equal(p.target.length,meta.windowCount);
+ assert.ok(Object.isFrozen(p.image)&&Object.isFrozen(p.donor)&&Object.isFrozen(p.target)&&Object.isFrozen(p.maskedDifferences));
+ for(const v of [...p.donor,...p.target,...Object.values(p.maskedDifferences)])assert.match(v,/^[a-f0-9]{64}$/);
+ assert.ok(Object.keys(p.maskedDifferences).length>0);
+ for(const [k,v] of Object.entries(p.maskedDifferences)){
+  assert.match(k,/^\d+$/);assert.ok(+k<p.target.length);assert.notEqual(v,p.target[k]);
+ }
+});
+
+test('a fresh build proof is bound to the exact immutable Blob and target digest',async()=>{
+ const {source,donor,patch,descriptor}=fixture();
+ const result=await buildV3Download(source,donor,parsePatchV3(patch,descriptor));
+ assert.equal(isVerifiedBuiltV3Blob(result.blob,descriptor.targetSha256),true);
+ assert.equal(isVerifiedBuiltV3Blob(result.blob,descriptor.donorSha256),false);
+ assert.equal(isVerifiedBuiltV3Blob(result.blob.slice(),descriptor.targetSha256),false);
+ assert.equal(isVerifiedBuiltV3Blob(new Blob([result.blob]),descriptor.targetSha256),false);
+ assert.equal(isVerifiedBuiltV3Blob(undefined,descriptor.targetSha256),false);
 });

@@ -1,3 +1,4 @@
+import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&flink=20261206-1';
 import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&best=20261206-1';
 import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&nightly=20261128-1&fork=1';
@@ -26,27 +27,32 @@ for(let m=0;m<9;m++)for(let i=0;i<=15;i++)table.push([[2,i?i+3:0,m]]);
 for(let m=0;m<9;m++)for(let a=1;a<=4;a++)for(let c=4;c<=(m<6?6:4);c++)table.push([[1,a,0],[2,c,m]]);
 for(let m=0;m<9;m++)table.push([[2,4,m],[1,1,0]]);
 const plans=new WeakMap();
-const pinnedSoloPlans=new WeakSet();
-function nativeSoloIntegrity(plan, enabled = true) {
+const pinnedPlans=new WeakMap(), verifiedOutputBlobs=new WeakMap();
+// Proof belongs to this exact immutable Blob instance and this module realm.
+// Nothing selected or transferred by the caller can acquire it implicitly.
+export function isVerifiedBuiltV3Blob(blob,sha256){
+ return typeof sha256==='string'&&verifiedOutputBlobs.get(blob)===sha256;
+}
+function nativePinnedIntegrity(plan, enabled = true) {
  const subtle=globalThis.crypto?.subtle;
- return enabled&&pinnedSoloPlans.has(plan)&&typeof subtle?.digest==='function'
-   ? {pins:SOLO_INTEGRITY,digest:subtle.digest.bind(subtle)} : null;
+ const pins=pinnedPlans.get(plan);
+ return enabled&&pins&&typeof subtle?.digest==='function'
+   ? {pins,digest:subtle.digest.bind(subtle)} : null;
 }
 async function matchesBlock(digest,bytes,expected) {
  if(typeof expected!=='string')return false;
  const actual=new Uint8Array(await digest('SHA-256',bytes));
  return actual.length===32&&Array.from(actual,b=>b.toString(16).padStart(2,'0')).join('')===expected;
 }
-async function authenticatePinnedOriginal(blob,native,signal,onProgress) {
- const {pins,digest}=native, {sourceBlockBytes:step,source:chunks,image}=pins;
- if(!(blob instanceof Blob)||blob.size!==image.sourceSize)throw err('SOURCE_SIZE_MISMATCH','Wrong original disc size');
+async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signal,kind,onProgress) {
+ if(!(blob instanceof Blob)||blob.size!==expectedSize)throw err(kind+'_SIZE_MISMATCH','Wrong original disc size');
  check(chunks.length===Math.ceil(blob.size/step));
  for(let i=0;i<chunks.length;i++){
   live(signal);
   const end=Math.min((i+1)*step,blob.size), bytes=await blob.slice(i*step,end).arrayBuffer();
   live(signal);
   if(bytes.byteLength!==end-i*step||!await matchesBlock(digest,bytes,chunks[i]))
-   throw err('SOURCE_HASH_MISMATCH','Wrong original disc SHA-256 block');
+   throw err(kind+'_HASH_MISMATCH','Wrong original disc SHA-256 block');
   live(signal);
   onProgress?.({processed:end,total:blob.size});
  }
@@ -178,7 +184,7 @@ async function decode(w,source,copy,signal,dry=false){
 }
 async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress,native}={}){
  const windows=plans.get(plan);
- const maskedHash=native?null:new Sha256(),copy=slabReader(source,{standalone:plan.standalone}),parts=[];
+ const maskedHash=native?null:new Sha256(),copy=slabReader(source,{standalone:plan.standalone||Boolean(native)}),parts=[];
  let targetHash=null;
  const firstRef=refs.length?refs[0].targetLba*2352+refs[0].targetInSector:Infinity;
  const donorSlab=donor?slabReader(donor):null;
@@ -189,7 +195,7 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
   if(native)check(native.pins.target.length===windows.length&&native.pins.targetBlockBytes===WINDOW);
   for(const window of windows){
    live(signal);
-   if(plan.standalone)await copy.prefetch(window,signal);
+   if(plan.standalone||native)await copy.prefetch(window,signal);
    const item=await decode(window,source,copy,signal);
    const bytes=item instanceof Blob?new Uint8Array(await item.arrayBuffer()):item;
    check(bytes.length===window.size);
@@ -227,8 +233,10 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
   if(native)check(idx===native.pins.target.length);
   if(writer)await writer.close();
   onProgress?.({processed:written,total:plan.targetSize});
+  const blob=writer?null:new Blob(parts,{type:'application/octet-stream'});
+  if(blob)verifiedOutputBlobs.set(blob,sha);
   return {bytesWritten:written,targetSha256:sha,sourceSha256:plan.sourceSha256,
-    capturedBytes,captureWindowCount,...(writer?{}:{blob:new Blob(parts,{type:'application/octet-stream'})})};
+    capturedBytes,captureWindowCount,...(blob?{blob}:{})};
  }catch(e){if(writer)await writer.abort(e).catch(()=>{});throw e;}
 }
 export function applyV3ToWritable(source,donor,writable,plan,opts){
@@ -273,9 +281,12 @@ export function parsePatchV3(bytes,descriptor){
  else check(ordered.some(r=>r.disc==='f'));
  const body=b.take(b.remaining), plan=parseWindows(body,{...m,standalone,refs:ordered,patchSize:body.length,recordCount:m.windowCount,bodyUncompressedSize:m.targetSize});
  trusted.set(plan,ordered);
- if(standalone&&descriptor.patchSha256===SOLO_INTEGRITY.image.patchSha256
-   &&['sourceSize','targetSize','sourceSha256','maskedSha256','targetSha256'].every(k=>m[k]===SOLO_INTEGRITY.image[k]))
-  pinnedSoloPlans.add(plan);
+ const pins=standalone?SOLO_INTEGRITY:LINKED_INTEGRITY;
+ if(descriptor.patchSha256===pins.image.patchSha256
+   &&['sourceSize','targetSize','sourceSha256','maskedSha256','targetSha256'].every(k=>m[k]===pins.image[k])
+   &&SOLO_INTEGRITY.image.sourceSize===m.sourceSize&&SOLO_INTEGRITY.image.sourceSha256===m.sourceSha256
+   &&(standalone||m.donorSize===pins.image.donorSize&&m.donorSha256===pins.image.donorSha256))
+  pinnedPlans.set(plan,pins);
  return plan;
 }
 
@@ -327,18 +338,19 @@ async function authenticate(blob,expectedSize,expectedHash,signal,kind="SOURCE",
 async function checkedApply(source,donor,plan,opts={}){
  const refs=trusted.get(plan);
  let donorMapper;
- const native=nativeSoloIntegrity(plan,opts.useNativeIntegrity!==false);
+ const native=nativePinnedIntegrity(plan,opts.useNativeIntegrity!==false);
  try{
   live(opts.signal);
   check(refs);
   opts.onPhase?.('source-verify');
-  if(native)await authenticatePinnedOriginal(source,native,opts.signal,opts.onProgress);
+  if(native)await authenticatePinnedDisc(source,plan.sourceSize,SOLO_INTEGRITY.sourceBlockBytes,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress);
   else await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
   if(plan.standalone)check(!donor);
   else {
    opts.onPhase?.('donor-verify');
    if(donor?.size!==plan.donorSize&&Array.isArray(opts.moviePins)&&opts.moviePins.length===6)
     donorMapper=await authenticateLinkedNightlyDonor(donor,opts.moviePins,{signal:opts.signal,onProgress:opts.onProgress});
+   else if(native)await authenticatePinnedDisc(donor,plan.donorSize,native.pins.donorBlockBytes,native.pins.donor,native.digest,opts.signal,"DONOR",opts.onProgress);
    else await authenticate(donor,plan.donorSize,plan.donorSha256,opts.signal,"DONOR",opts.onProgress);
   }
  }catch(e){if(opts.writer)await opts.writer.abort(e).catch(()=>{});throw e;}

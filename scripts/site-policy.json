@@ -279,6 +279,7 @@
     "assets/nightly-carryover-catalog.mjs",
     "assets/nightly-donor.mjs",
     "assets/nightly-f-choice-worker.mjs",
+    "assets/nightly-linked-integrity.mjs",
     "assets/nightly-linked-trust.mjs",
     "assets/nightly-main-editor.mjs",
     "assets/nightly-migration-index.mjs",
@@ -556,12 +557,12 @@
       "sha256": "33971b1e4d4bcbeee6c0dcbe756b62fbd3d62d2a14daa8f374355e5fd628ba4d"
     },
     "assets/patch-core-v3.mjs": {
-      "bytes": 16726,
-      "sha256": "5f2bd73917e8029a2999f9bdda94430058e2a43ac51e3fb681598e93766adf60"
+      "bytes": 17654,
+      "sha256": "595bfee0ac31e3d3fdb11b5502df84b008b9258a386f217b81bc674020fa22d8"
     },
     "assets/patch-worker-v3.mjs": {
-      "bytes": 3503,
-      "sha256": "2efce58abbcd70299d215cc59f4f9dfab3fbbed98f475a6f69c0b9499d2fbae4"
+      "bytes": 3520,
+      "sha256": "db8e9e7cf9fac6e26d70d753203fa2e77e1119972e59f1a4d0c9085915961df3"
     },
     "assets/save-auto-carryover-ui.mjs": {
       "bytes": 6167,
@@ -575,9 +576,13 @@
       "bytes": 1985,
       "sha256": "399036529d1676fa13eb9dc36f454c6d29fdaa0296ab758f8f57e293f289246b"
     },
+    "assets/nightly-linked-integrity.mjs": {
+      "bytes": 30752,
+      "sha256": "864024b7ce9324c9d45a8bbfb162146b524047cd36c178e140771a05c01602b5"
+    },
     "assets/nightly-linked-trust.mjs": {
-      "bytes": 3886,
-      "sha256": "fc0d14a948a3346518dd6fc485710b64804ba100943bb980214a6c918a8602fc"
+      "bytes": 4222,
+      "sha256": "1068f0ee6bb447c83ffce58fc20f69526d34e6302bdbf8b42f370231c4e9e84f"
     },
     "assets/nightly-migration-index.mjs": {
       "bytes": 339822,
@@ -588,12 +593,12 @@
       "sha256": "8d276f8d1165aa71cffe80da895f9065661b1781c0b7cf35dd20645dc9e3d24c"
     },
     "assets/nightly-reedit.mjs": {
-      "bytes": 5050,
-      "sha256": "2411df80b45fc72562cbf08fbdff83974d12cae549d016a79645a013bc275449"
+      "bytes": 6095,
+      "sha256": "5fc48b12ffcc0c8ad77dcdaefaa4d1d11682fcc4d6e878a8ff00e680f85737a4"
     },
     "assets/nightly-main-editor.mjs": {
-      "bytes": 5339,
-      "sha256": "6f5fe7f633923f105ecccd758bb5d66a74f223d68ea067973b4307e8c1bea33d"
+      "bytes": 5586,
+      "sha256": "061260409455bdf9d131d997cc9377dc6306e82433b1cfd981132a64f3c04c12"
     },
     "assets/nightly-solo-build.mjs": {
       "bytes": 1508,
@@ -616,8 +621,8 @@
       "sha256": "e90a9d53d1c757831812f5649c02819e35d3ccb9536171ef7bfe755f3b682657"
     },
     "assets/nightly-f-choice-worker.mjs": {
-      "bytes": 3135,
-      "sha256": "3ed845f23870a51bb23a5066237416210fa7162ac120e99f4dcc96c6c07cba15"
+      "bytes": 3380,
+      "sha256": "eb8f70845a5b862b131a6f810782982152a163e0def910c00a76df3128c6f7b4"
     },
     "patches/srwf-final-20261206-v0-4-nightly-solo.srwfp": {
       "bytes": 6322472,

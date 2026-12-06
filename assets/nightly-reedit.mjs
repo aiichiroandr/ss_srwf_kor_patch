@@ -3,9 +3,9 @@ import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&solo
 import {inspectSoloBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&reedit=20261129-1&caption=20261130-4';
 import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&solo=20261206-1&mobile28=1';
-import {decompressTsr,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&reedit=20261129-1';
+import {decompressTsr,locateIsoFiles,previewEditorRecord,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&reedit=20261129-1';
-import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4';
+import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&flink=20261206-1';
 import {WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 
 const kinds=['unit','pilot','weapon'];
@@ -21,8 +21,8 @@ function presetFor(rows){
  }
  return {releaseId:NIGHTLY.id,entries};
 }
-export async function openNightlyEditor(base,custom,{signal,expectSha256=null,verifiedBuiltSolo=false}={}){
- const profile=base?.size===SOLO.target.size?await (verifiedBuiltSolo&&custom===null?inspectVerifiedSoloLayout:inspectSoloBase)(base,{signal}):await inspectLinkedNightlyBase(base,{signal,expectSha256});
+export async function openNightlyEditor(base,custom,{signal,expectSha256=null,verifiedBuiltSolo=false,verifyBuiltBase}={}){
+ const profile=base?.size===SOLO.target.size?await (verifiedBuiltSolo&&custom===null?inspectVerifiedSoloLayout:inspectSoloBase)(base,{signal}):await inspectLinkedNightlyBase(base,{signal,expectSha256,verifyBuiltBase:custom===null?verifyBuiltBase:undefined});
  if(custom!==null&&(!(custom instanceof Blob)||custom.size!==base.size))throw Error('같은 Nightly 빌드의 편집 BIN만 열 수 있습니다.');
  const {files}=profile;
  const raw=await decoded(base,files.tsr,signal);
@@ -50,8 +50,25 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
   const rebuilt=changed?await writeNightlyPreset(base,before,{signal}):{targetSha256:profile.sha256};
   if(rebuilt.targetSha256!==expected) throw Object.assign(Error('기준 BIN과 차수가 다르거나 지원 범위 밖의 편집이 있습니다. 편집할 때 쓴 같은 날짜·차수의 미편집 BIN을 함께 골라 주세요. 기존 파일은 그대로입니다.'),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
  }
+ // Use only the locally verified base disc and its authentic record pointers.
+ // Media stays lazy and session-local; the stable decoder does not need a full
+ // stable-editor initialization or a second disc verification.
+ let previewSource;
+ async function preview(kind,id,options={}){
+  if((kind!=='unit'&&kind!=='pilot')||!rows.has(kind+':'+id)||!Number.isSafeInteger(id))
+   throw Object.assign(Error('검증된 기체·파일럿만 이미지를 볼 수 있습니다.'),{code:'EDITOR_PREVIEW_INVALID'});
+  if(!previewSource){
+   previewSource=locateIsoFiles(base,undefined,['FACE.BIN','C_ROBOT.BIN']).then(found=>({
+    sessionToken:'verified-nightly-preview',sourceBlob:base,root,
+    descriptor:{gameId:NIGHTLY.gameId},
+    mediaFiles:{face:found.face,robot:found.c_robot}
+   })).catch(error=>{previewSource=null;throw error;});
+  }
+  return previewEditorRecord(await previewSource,kind,id,options);
+ }
  return {
   stem:profile.stem,
+  preview,
   baseSha256:profile.sha256,
   rows:[...rows.values()].map(({kind,id,name,identity,fields,values})=>({kind,id,name,identity,stock:{...fields},values:{...values}})),
   async save(edits,{signal:saveSignal=signal}={}){

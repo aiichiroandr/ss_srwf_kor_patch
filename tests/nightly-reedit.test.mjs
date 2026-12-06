@@ -32,3 +32,9 @@ test('Nightly opener pairs by full hash, retaining the previous authentic base',
  assert.equal(generic.nightlyBaseBlob,latest);
  assert.equal(generic.nightlyAlternateBaseBlob,old);
 });
+
+test('Nightly image preview rejects a nonexistent or forged editor session',async()=>{
+ const {previewNightlyMainRecord}=await import('../assets/nightly-main-editor.mjs');
+ assert.throws(()=>previewNightlyMainRecord({},'unit',1),{code:'EDITOR_REQUEST_INVALID'});
+ assert.throws(()=>previewNightlyMainRecord({sessionToken:'verified-nightly-preview'},'pilot',2),{code:'EDITOR_REQUEST_INVALID'});
+});
