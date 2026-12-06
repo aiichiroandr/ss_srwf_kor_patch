@@ -828,7 +828,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -3777,7 +3777,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1&mobile28=1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1&mobile28=1&best=20261206-1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -3847,7 +3847,7 @@ function handleEditorBuildMessage(event) {
         title: "한글 패치 검사 중",
         detail: "패치 파일의 해시와 변경 항목을 확인합니다.",
       },
-      "source-verify": { title: "완결편 원본 검사 중", detail: "선택한 완결편 파일을 읽으며 전체 SHA-256을 확인합니다." },
+      "source-verify": { title: "완결편 원본 검사 중", detail: "선택한 완결편 파일의 모든 바이트가 공개 원본과 일치하는지 확인합니다." },
       "donor-verify": { title: "F 연동 파일 검사 중", detail: "F 원본 또는 기존 연동 BIN의 영상 데이터를 확인합니다." },
       "source-apply": build.release.solo
         ? { title: "완결편 한글 패치 적용 중", detail: "원본 검사를 마쳤습니다. 패치를 적용한 BIN을 만들면서 결과 해시도 확인합니다." }

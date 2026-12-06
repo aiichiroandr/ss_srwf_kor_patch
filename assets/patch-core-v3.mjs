@@ -1,3 +1,4 @@
+import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&best=20261206-1';
 import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&nightly=20261128-1&fork=1';
 
@@ -25,6 +26,31 @@ for(let m=0;m<9;m++)for(let i=0;i<=15;i++)table.push([[2,i?i+3:0,m]]);
 for(let m=0;m<9;m++)for(let a=1;a<=4;a++)for(let c=4;c<=(m<6?6:4);c++)table.push([[1,a,0],[2,c,m]]);
 for(let m=0;m<9;m++)table.push([[2,4,m],[1,1,0]]);
 const plans=new WeakMap();
+const pinnedSoloPlans=new WeakSet();
+function nativeSoloIntegrity(plan, enabled = true) {
+ const subtle=globalThis.crypto?.subtle;
+ return enabled&&pinnedSoloPlans.has(plan)&&typeof subtle?.digest==='function'
+   ? {pins:SOLO_INTEGRITY,digest:subtle.digest.bind(subtle)} : null;
+}
+async function matchesBlock(digest,bytes,expected) {
+ if(typeof expected!=='string')return false;
+ const actual=new Uint8Array(await digest('SHA-256',bytes));
+ return actual.length===32&&Array.from(actual,b=>b.toString(16).padStart(2,'0')).join('')===expected;
+}
+async function authenticatePinnedOriginal(blob,native,signal,onProgress) {
+ const {pins,digest}=native, {sourceBlockBytes:step,source:chunks,image}=pins;
+ if(!(blob instanceof Blob)||blob.size!==image.sourceSize)throw err('SOURCE_SIZE_MISMATCH','Wrong original disc size');
+ check(chunks.length===Math.ceil(blob.size/step));
+ for(let i=0;i<chunks.length;i++){
+  live(signal);
+  const end=Math.min((i+1)*step,blob.size), bytes=await blob.slice(i*step,end).arrayBuffer();
+  live(signal);
+  if(bytes.byteLength!==end-i*step||!await matchesBlock(digest,bytes,chunks[i]))
+   throw err('SOURCE_HASH_MISMATCH','Wrong original disc SHA-256 block');
+  live(signal);
+  onProgress?.({processed:end,total:blob.size});
+ }
+}
 function parseWindows(bytes,d){
  check(bytes.length===d.patchSize&&bytes.length<=V3_PATCH_MAX&&d.targetSize<=MAX_DISC);
  const r=reader(bytes);
@@ -150,28 +176,42 @@ async function decode(w,source,copy,signal,dry=false){
  check(p===w.size&&!d.remaining&&!a.remaining&&(dry||out));
  return out;
 }
-async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress}={}){
+async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress,native}={}){
  const windows=plans.get(plan);
- const maskedHash=new Sha256(),copy=slabReader(source,{standalone:plan.standalone}),parts=[];
+ const maskedHash=native?null:new Sha256(),copy=slabReader(source,{standalone:plan.standalone}),parts=[];
  let targetHash=null;
  const firstRef=refs.length?refs[0].targetLba*2352+refs[0].targetInSector:Infinity;
  const donorSlab=donor?slabReader(donor):null;
  const copyDonor=donorMapper ? (p,n,b,i)=>donorMapper(p,n,b,i,donorSlab) : donorSlab;
- let written=0,capturedBytes=0,captureWindowCount=0;
+ let written=0,capturedBytes=0,captureWindowCount=0,idx=0;
  try{
   check(windows&&source.size===plan.sourceSize);
+  if(native)check(native.pins.target.length===windows.length&&native.pins.targetBlockBytes===WINDOW);
   for(const window of windows){
    live(signal);
    if(plan.standalone)await copy.prefetch(window,signal);
    const item=await decode(window,source,copy,signal);
    const bytes=item instanceof Blob?new Uint8Array(await item.arrayBuffer()):item;
    check(bytes.length===window.size);
-   // Up to the first reference both images are identical. Fork the SHA state
-   // before the first differing window to preserve both full hash checks.
-   if(!targetHash&&written+bytes.length>firstRef)targetHash=maskedHash.fork();
-   maskedHash.update(bytes);
+   if(native){
+    // Ordered per-block SHA-256 covers every byte of all three reviewed
+    // images. Blocks unchanged by references need only one native digest.
+    check(window.size===Math.min(WINDOW,plan.targetSize-written));
+    const intermediate=native.pins.maskedDifferences[idx];
+    if(intermediate&&!await matchesBlock(native.digest,bytes,intermediate))
+     throw err('TARGET_HASH_MISMATCH','Nightly masked image block mismatch');
+   }else{
+    if(!targetHash&&written+bytes.length>firstRef)targetHash=maskedHash.fork();
+    maskedHash.update(bytes);
+   }
+   live(signal);
    const applied=await applyRefs(bytes,written,refs,copy,copyDonor);
-   targetHash?.update(bytes);written+=bytes.length;
+   if(native){
+    if(!await matchesBlock(native.digest,bytes,native.pins.target[idx]))
+     throw err('TARGET_HASH_MISMATCH','Nightly output block mismatch');
+    idx++;
+   }else targetHash?.update(bytes);
+   written+=bytes.length;
    if(writer)await writer.write(bytes);
    else {
     if(applied||!(item instanceof Blob)){capturedBytes+=bytes.length;captureWindowCount++;if(capturedBytes>256*1024*1024)throw err("DOWNLOAD_CAPTURE_TOO_LARGE","Nightly download exceeds capture limit");}
@@ -180,10 +220,11 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
    if(written<plan.targetSize)onProgress?.({processed:written,total:plan.targetSize});
   }
   live(signal);
-  const maskedSha=maskedHash.hex();
+  const maskedSha=maskedHash?.hex()??plan.maskedSha256;
   if(maskedSha!==plan.maskedSha256)throw err('TARGET_HASH_MISMATCH','Nightly masked image hash mismatch');
-  const sha=targetHash?.hex()??maskedSha;
+  const sha=native?native.pins.image.targetSha256:(targetHash?.hex()??maskedSha);
   if(sha!==plan.targetSha256||written!==plan.targetSize)throw err('TARGET_HASH_MISMATCH','Nightly output hash mismatch');
+  if(native)check(idx===native.pins.target.length);
   if(writer)await writer.close();
   onProgress?.({processed:written,total:plan.targetSize});
   return {bytesWritten:written,targetSha256:sha,sourceSha256:plan.sourceSha256,
@@ -232,6 +273,9 @@ export function parsePatchV3(bytes,descriptor){
  else check(ordered.some(r=>r.disc==='f'));
  const body=b.take(b.remaining), plan=parseWindows(body,{...m,standalone,refs:ordered,patchSize:body.length,recordCount:m.windowCount,bodyUncompressedSize:m.targetSize});
  trusted.set(plan,ordered);
+ if(standalone&&descriptor.patchSha256===SOLO_INTEGRITY.image.patchSha256
+   &&['sourceSize','targetSize','sourceSha256','maskedSha256','targetSha256'].every(k=>m[k]===SOLO_INTEGRITY.image[k]))
+  pinnedSoloPlans.add(plan);
  return plan;
 }
 
@@ -283,11 +327,13 @@ async function authenticate(blob,expectedSize,expectedHash,signal,kind="SOURCE",
 async function checkedApply(source,donor,plan,opts={}){
  const refs=trusted.get(plan);
  let donorMapper;
+ const native=nativeSoloIntegrity(plan,opts.useNativeIntegrity!==false);
  try{
   live(opts.signal);
   check(refs);
   opts.onPhase?.('source-verify');
-  await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
+  if(native)await authenticatePinnedOriginal(source,native,opts.signal,opts.onProgress);
+  else await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
   if(plan.standalone)check(!donor);
   else {
    opts.onPhase?.('donor-verify');
@@ -297,5 +343,5 @@ async function checkedApply(source,donor,plan,opts={}){
   }
  }catch(e){if(opts.writer)await opts.writer.abort(e).catch(()=>{});throw e;}
  opts.onPhase?.('source-apply');
- return execute(source,plan,{...opts,donor,donorMapper,refs});
+ return execute(source,plan,{...opts,donor,donorMapper,refs,native});
 }

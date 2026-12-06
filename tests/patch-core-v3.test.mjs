@@ -129,3 +129,25 @@ test('standalone batches nearby COPY reads and keeps the exact output and source
  await assert.rejects(buildV3Download(new CountedSource([src]),null,plan,{signal:controller.signal,
   onPhase:phase=>{if(phase==='source-apply')controller.abort();}}),{name:'AbortError'});
 });
+
+test('published native verification pins cover every ordered block of the reviewed solo disc',async()=>{
+ const {SOLO}=await import('../assets/nightly-solo-build.mjs');
+ const {SOLO_INTEGRITY:p}=await import('../assets/nightly-solo-integrity.mjs');
+ const {createHash}=await import('node:crypto');
+ const {readFile}=await import('node:fs/promises');
+ const patch=await readFile(new URL('../'+SOLO.patch.url,import.meta.url));
+ const patchSha256=createHash('sha256').update(patch).digest('hex');
+ const meta=JSON.parse(patch.subarray(12,12+patch.readUInt32BE(8)));
+ for(const k of ['sourceSize','targetSize','sourceSha256','targetSha256','maskedSha256'])assert.equal(p.image[k],meta[k]);
+ assert.equal(p.image.patchSha256,patchSha256);
+ assert.equal(p.image.patchSha256,SOLO.descriptor.patchSha256);
+ assert.equal(p.sourceBlockBytes,4*1024*1024);
+ assert.equal(p.targetBlockBytes,2*1024*1024);
+ assert.equal(p.source.length,Math.ceil(p.image.sourceSize/p.sourceBlockBytes));
+ assert.equal(p.target.length,meta.windowCount);
+ assert.ok(Object.isFrozen(p.image)&&Object.isFrozen(p.source)&&Object.isFrozen(p.target)&&Object.isFrozen(p.maskedDifferences));
+ for(const v of [...p.source,...p.target,...Object.values(p.maskedDifferences)])assert.match(v,/^[a-f0-9]{64}$/);
+ for(const [k,v] of Object.entries(p.maskedDifferences)){
+  assert.match(k,/^\d+$/);assert.ok(+k<p.target.length);assert.notEqual(v,p.target[k]);
+ }
+});
