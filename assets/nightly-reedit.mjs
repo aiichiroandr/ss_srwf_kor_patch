@@ -1,8 +1,8 @@
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1';
 import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&solo=20261206-1';
-import {inspectSoloBase} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1';
+import {inspectSoloBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&reedit=20261129-1&caption=20261130-4';
-import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&solo=20261206-1';
+import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&solo=20261206-1&mobile28=1';
 import {decompressTsr,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&reedit=20261129-1';
 import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4';
@@ -21,8 +21,8 @@ function presetFor(rows){
  }
  return {releaseId:NIGHTLY.id,entries};
 }
-export async function openNightlyEditor(base,custom,{signal,expectSha256=null}={}){
- const profile=base?.size===SOLO.target.size?await inspectSoloBase(base,{signal}):await inspectLinkedNightlyBase(base,{signal,expectSha256});
+export async function openNightlyEditor(base,custom,{signal,expectSha256=null,verifiedBuiltSolo=false}={}){
+ const profile=base?.size===SOLO.target.size?await (verifiedBuiltSolo&&custom===null?inspectVerifiedSoloLayout:inspectSoloBase)(base,{signal}):await inspectLinkedNightlyBase(base,{signal,expectSha256});
  if(custom!==null&&(!(custom instanceof Blob)||custom.size!==base.size))throw Error('같은 Nightly 빌드의 편집 BIN만 열 수 있습니다.');
  const {files}=profile;
  const raw=await decoded(base,files.tsr,signal);

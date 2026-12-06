@@ -1,4 +1,4 @@
-import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1';
+import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1';
 import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&solo=20261206-1';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1';
 import {SOLO_CUE_TRACKS} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1';
@@ -3147,6 +3147,7 @@ function startEditorJob(stage, {keepSource = false} = {}) {
 
 // The Nightly build worker only reads originals and creates an in-memory output.
 let nightlyBuildTimeout = null;
+const freshlyVerifiedSoloImages = new WeakSet();
 function clearNightlyBuildTimeout() {
   clearTimeout(nightlyBuildTimeout);
   nightlyBuildTimeout = null;
@@ -3705,7 +3706,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1&mobile28=1',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -3776,7 +3777,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1&mobile28=1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -3848,7 +3849,9 @@ function handleEditorBuildMessage(event) {
       },
       "source-verify": { title: "완결편 원본 검사 중", detail: "선택한 완결편 파일을 읽으며 전체 SHA-256을 확인합니다." },
       "donor-verify": { title: "F 연동 파일 검사 중", detail: "F 원본 또는 기존 연동 BIN의 영상 데이터를 확인합니다." },
-      "source-apply": EDITOR_STAGES.build,
+      "source-apply": build.release.solo
+        ? { title: "완결편 한글 패치 적용 중", detail: "원본 검사를 마쳤습니다. 패치를 적용한 BIN을 만들면서 결과 해시도 확인합니다." }
+        : EDITOR_STAGES.build,
       "output-verify": EDITOR_STAGES.verify,
     };
     if (Object.hasOwn(stages, message.phase)) showEditorProgress(stages[message.phase]);
@@ -3894,6 +3897,7 @@ function handleEditorBuildMessage(event) {
     failEditorBuild("DOWNLOAD_RESULT_INVALID", release);
     return;
   }
+  if (release.solo) freshlyVerifiedSoloImages.add(result.outputBlob);
   if (state.workflowDestination === "save" && (release.nightly || !selectedReleaseEditable())) {
     let cueBlob;
     let binUrl = null;
@@ -3960,7 +3964,7 @@ const SOURCE_MISMATCH_CODES = new Set([
 ]);
 
 function failEditorBuild(code, release) {
-  if(release?.nightly && (SOURCE_MISMATCH_CODES.has(code)||code==="DONOR_HASH_MISMATCH"||code==="DONOR_SIZE_MISMATCH")){
+  if(release?.nightly && !release.solo && (SOURCE_MISMATCH_CODES.has(code)||code==="DONOR_HASH_MISMATCH"||code==="DONOR_SIZE_MISMATCH")){
     nightlyDonor=null;nightlyDonorLabel="";byId("nightlyFTrack").value="";
     if(state.workflowStage==="save" && !state.workflowDirectOutput) {
       state.workflowStage="setup";
@@ -5137,7 +5141,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -5276,7 +5280,9 @@ function beginEditorInspection(imageBlob, {
     return;
   }
   const canReusePatchVerification = verifiedTargetSha256 === release.target.sha256
-    && imageBlob.size === release.target.size;
+    && imageBlob.size === release.target.size
+    && (!release.solo || (!localImage && origin === "stock" && nightlyBaseBlob == null
+      && freshlyVerifiedSoloImages.has(imageBlob)));
   pendingTailReference = null;
   EDITOR_TAIL_REFERENCE.picker.hidden = true;
   state.editorInspectContext = { origin, release, localImage, cueTracks, plan, inputSize: imageBlob.size, webPortInput:imageBlob, tailReferenceBlob,

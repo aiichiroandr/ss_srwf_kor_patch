@@ -3,6 +3,10 @@ import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&solo
 export async function inspectSoloBase(blob,{signal}={}){
  if(!(blob instanceof Blob)||blob.size!==SOLO.target.size||await hashNightlyBlob(blob,signal)!==SOLO.target.sha256)
    throw Error('완결편 단독 검수본 해시가 맞지 않습니다.');
+ return inspectVerifiedSoloLayout(blob,{signal});
+}
+export async function inspectVerifiedSoloLayout(blob,{signal}={}){
+ if(!(blob instanceof Blob)||blob.size!==SOLO.target.size)throw Error('완결편 단독 검수본 크기가 맞지 않습니다.');
  const files=await locateIsoFiles(blob,signal,['TSR.BIN']);
  if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
  return {files,sha256:SOLO.target.sha256,stem:SOLO.target.filename.slice(0,-4),solo:true};

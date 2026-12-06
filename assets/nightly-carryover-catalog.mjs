@@ -34,7 +34,7 @@ export async function readNightlyCarryoverCatalog(blob,{baseBlob}={}) {
  const targetHash=await shaBlob(blob);
  if(!NIGHTLY_HASHES.has(targetHash)){
   if(!(baseBlob instanceof Blob)||baseBlob.size!==blob.size)throw Error('편집한 Nightly BIN은 같은 차수의 미편집 F 연동 BIN도 선택해 주세요.');
-  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1');
+  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1');
   const match=await openNightlyEditor(baseBlob,blob);
   if(!NIGHTLY_HASHES.has(match.baseSha256))throw Error('승계에 사용할 F 연동 BIN 기준판이 아닙니다.');
  }

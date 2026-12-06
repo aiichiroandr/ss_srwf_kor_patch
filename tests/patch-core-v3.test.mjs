@@ -98,3 +98,34 @@ test('standalone descriptor cannot smuggle a donor reference from F',()=>{
  const f=fixture({standalone:true,alter:m=>{m.refs[0].disc='f';}});
  assert.throws(()=>parsePatchV3(f.patch,f.descriptor),/Invalid Nightly/);
 });
+
+test('standalone batches nearby COPY reads and keeps the exact output and source checks',async()=>{
+ const src=new Uint8Array(RAW*250).map((_,i)=>(i%2351+i/251|0)&255);
+ // Five separate non-adjacent slabs in decode order, but within one bounded read.
+ const offsets=[6,0,2,8,4].map(x=>x*65536+7);
+ const masked=new Uint8Array(251*RAW);
+ const op=[],addr=[];
+ let at=0;
+ for(const n of offsets){op.push(19,...vi(32));addr.push(...vi(n));masked.set(src.subarray(n,n+32),at);at+=32;}
+ op.push(0,...vi(masked.length-at));
+ const data=[0],header=[...vi(masked.length),0,...vi(data.length),...vi(op.length),...vi(addr.length)];
+ const vcd=Uint8Array.from([214,195,196,0,0,1,...vi(src.length),0,...vi(header.length+data.length+op.length+addr.length),...header,...data,...op,...addr]);
+ const expected=masked.slice();expected.set(src.subarray(16,80),RAW+24);
+ const meta={sourceSize:src.length,sourceSha256:sha256Hex(src),donorSize:src.length,donorSha256:sha256Hex(src),
+  targetSize:expected.length,targetSha256:sha256Hex(expected),format:PATCH_FORMAT_V3,windowCount:1,maskedSha256:sha256Hex(masked),
+  refs:[{disc:'final',targetLba:1,originLba:0,sectors:1,bytesInSector:64,targetInSector:24,originInSector:16}]};
+ const h=new TextEncoder().encode(JSON.stringify(meta)),patch=new Uint8Array(12+h.length+vcd.length);
+ patch.set(new TextEncoder().encode('SRWFKP3\0'));new DataView(patch.buffer).setUint32(8,h.length);patch.set(h,12);patch.set(vcd,12+h.length);
+ const {format,sourceSize,sourceSha256,donorSize,donorSha256,targetSize,targetSha256}=meta;
+ const descriptor={format,sourceSize,sourceSha256,donorSize,donorSha256,targetSize,targetSha256,patchSize:patch.length,patchSha256:sha256Hex(patch),standalone:true};
+ const reads=[];
+ class CountedSource extends Blob{
+  slice(begin,end){const b=super.slice(begin,end);const read=b.arrayBuffer.bind(b);b.arrayBuffer=()=>{reads.push([begin,end]);return read();};return b;}
+ }
+ const controller=new AbortController(),plan=parsePatchV3(patch,descriptor);
+ const result=await buildV3Download(new CountedSource([src]),null,plan);
+ assert.deepEqual(new Uint8Array(await result.blob.arrayBuffer()),expected);
+ assert.deepEqual(reads,[[0,7*65536],[8*65536,9*65536]]);
+ await assert.rejects(buildV3Download(new CountedSource([src]),null,plan,{signal:controller.signal,
+  onPhase:phase=>{if(phase==='source-apply')controller.abort();}}),{name:'AbortError'});
+});

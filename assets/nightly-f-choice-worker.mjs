@@ -1,6 +1,6 @@
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1';
-import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1';
+import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1';
 let linked=null,linkedBaseBlob=null,controller=null;
 self.onmessage=async({data:m})=>{
  if(m.type==='cancel'){controller?.abort();return;}

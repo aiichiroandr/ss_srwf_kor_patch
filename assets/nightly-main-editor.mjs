@@ -2,8 +2,8 @@ import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=202612
 import {SOLO_CUE_TRACKS} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1';
 import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4';
-import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&solo=20261206-1';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1';
+import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&solo=20261206-1&mobile28=1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1&mobile28=1';
 
 const sha=NIGHTLY.target.sha256;
 const owners=new WeakMap();
@@ -17,7 +17,12 @@ export function isNightlyMainSession(session){return owners.has(session);}
 export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBaseBlob,nightlyAlternateBaseBlob}={}){
  let base=nightlyBaseBlob??src;
  let bounded;
- try{bounded=await openNightlyEditor(base,base===src?null:src,{signal});}
+ // Same trusted local patch-worker handoff as the stable editor; selected
+ // files and custom images still get full identity verification.
+ const verifiedBuiltSolo=nightlyBaseBlob==null&&descriptor.imageKind==null
+   &&descriptor.verifiedPatchTargetSha256===SOLO.target.sha256&&descriptor.targetSha256===SOLO.target.sha256
+   &&descriptor.targetSize===SOLO.target.size&&src.size===SOLO.target.size;
+ try{bounded=await openNightlyEditor(base,base===src?null:src,{signal,verifiedBuiltSolo});}
  catch(error){
   if(error?.code!=='NIGHTLY_RECONSTRUCTION_MISMATCH'||!(nightlyAlternateBaseBlob instanceof Blob)||base===src)throw error;
   signal?.throwIfAborted();

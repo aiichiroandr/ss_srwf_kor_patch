@@ -51,10 +51,10 @@ function parseWindows(bytes,d){
  check(windows.length===d.recordCount&&total===d.bodyUncompressedSize&&total===d.targetSize);
  const plan=Object.freeze({...d});plans.set(plan,windows);return plan;
 }
-function slabReader(source){
+function slabReader(source,{standalone=false}={}){
  // VCDIFF's small COPYs can jump across the entire original. A 1 MiB
  // FIFO read on every miss did hundreds of MiB of I/O for some 2 MiB windows.
- const cache=new Map(),S=64*1024,MAX_SLABS=128; // At most 8 MiB per input.
+ const cache=new Map(),S=64*1024,MAX_SLABS=standalone?192:128; // 12 MiB for standalone; 8 MiB per linked input.
  function get(i){
   const bytes=cache.get(i);
   if(bytes){cache.delete(i);cache.set(i,bytes);}
@@ -65,7 +65,7 @@ function slabReader(source){
   cache.set(i,b);return b;
  }
  const read=i=>source.slice(i*S,(i+1)*S).arrayBuffer().then(a=>put(i,new Uint8Array(a)));
- return (offset,n,out,pos)=>{
+ const copy=(offset,n,out,pos)=>{
   const copy=(b,i,k)=>{if(i+k>b.length)throw err("SOURCE_READ_FAILED","Original read was short");out.set(b.subarray(i,i+k),pos);};
   let idx=Math.floor(offset/S), inside=offset%S;
   if(inside+n<=S){
@@ -78,8 +78,33 @@ function slabReader(source){
    const k=Math.min(n,S-inside);copy(b,inside,k);pos+=k;n-=k;idx++;inside=0;
   }})();
  };
+ copy.prefetch=async(window,signal)=>{
+  const wanted=new Set();
+  await decode(window,source,(offset,n)=>{
+   for(let i=Math.floor(offset/S),last=Math.floor((offset+n-1)/S);i<=last;i++)wanted.add(i);
+  },signal,true);
+  if(wanted.size<4||wanted.size>MAX_SLABS)return;
+  // Protect the window's existing slabs from eviction by moving them to the LRU tail.
+  const misses=[...wanted].sort((a,b)=>a-b).filter(i=>!get(i));
+  // Bounded batches avoid awaiting every small read on the device.
+  const groups=[];
+  for(const i of misses){
+   const prev=groups.at(-1);
+   if(prev&&i<=prev.at(-1)+2&&i-prev[0]<8)prev.push(i);
+   else groups.push([i]);
+  }
+  for(let first=0;first<groups.length;first+=4){
+   live(signal);
+   const results=await Promise.all(groups.slice(first,first+4).map(async g=>[g,new Uint8Array(await source.slice(g[0]*S,(g.at(-1)+1)*S).arrayBuffer())]));
+   live(signal);
+   for(const [g,b] of results)for(const i of g){
+    const off=(i-g[0])*S;put(i,g.length===1?b:b.slice(off,off+S));
+   }
+  }
+ };
+ return copy;
 }
-async function decode(w,source,copy,signal){
+async function decode(w,source,copy,signal,dry=false){
  const c=reader(w.codes),a=reader(w.addresses),d=reader(w.data);
  const near=new Int32Array(4),same=new Int32Array(768);
  let p=0,slot=0;
@@ -103,9 +128,9 @@ async function decode(w,source,copy,signal){
       check(!d.remaining&&!a.remaining);
       return source.slice(w.base+from,w.base+from+n);
      }
-     out??=new Uint8Array(w.size);
+     if(!dry)out??=new Uint8Array(w.size);
      const wait=copy(w.base+from,n,out,p);if(wait)await wait;
-    }else{
+    }else if(!dry){
      out??=new Uint8Array(w.size);
      const start=from-w.baseSize;
      if(start+n<=p)out.copyWithin(p,start,start+n);
@@ -116,18 +141,18 @@ async function decode(w,source,copy,signal){
      }
     }
    }else{
-    out??=new Uint8Array(w.size);
-    if(op===1)out.set(d.take(n),p);else out.fill(d.byte(),p,p+n);
+    const opData=op===1?d.take(n):d.byte();
+    if(!dry){out??=new Uint8Array(w.size);if(op===1)out.set(opData,p);else out.fill(opData,p,p+n);}
    }
    p+=n;
   }
  }
- check(p===w.size&&!d.remaining&&!a.remaining&&out);
+ check(p===w.size&&!d.remaining&&!a.remaining&&(dry||out));
  return out;
 }
 async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress}={}){
  const windows=plans.get(plan);
- const maskedHash=new Sha256(),copy=slabReader(source),parts=[];
+ const maskedHash=new Sha256(),copy=slabReader(source,{standalone:plan.standalone}),parts=[];
  let targetHash=null;
  const firstRef=refs.length?refs[0].targetLba*2352+refs[0].targetInSector:Infinity;
  const donorSlab=donor?slabReader(donor):null;
@@ -137,6 +162,7 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
   check(windows&&source.size===plan.sourceSize);
   for(const window of windows){
    live(signal);
+   if(plan.standalone)await copy.prefetch(window,signal);
    const item=await decode(window,source,copy,signal);
    const bytes=item instanceof Blob?new Uint8Array(await item.arrayBuffer()):item;
    check(bytes.length===window.size);
