@@ -16,8 +16,8 @@ async function inspectSoloLayout(blob,sha256,signal){
  if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&migrationux=20261128-1&caption=20261130-4';
-import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&migrationux=20261128-1&caption=20261130-4&hpen=20261207-1';
+import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&hpen=20261207-1';
 export {hashNightlyBlob};
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
 import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&migrationux=20261128-1';

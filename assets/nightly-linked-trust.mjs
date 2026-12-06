@@ -2,17 +2,18 @@ import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&linked=2
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
-// Full BIN hashes are the only entry point. Same-size media, older linked
-// releases, standalone images and locally changed images are not bases.
+// Each supported linked base is identified by its full BIN hash.
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  '77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991':'SRWFIN-KOR-v0.4-nightly-20261129',
  '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61':'SRWFIN-KOR-v0.4-nightly-20261130',
  'fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544':'SRWFIN-KOR-v0.4-nightly-20261130-r2',
+ '528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658':'SRWFIN-KOR-v0.4-nightly-20261207-r3',
 });
-// Only the two builds offered by the shared editor are supported for reopening.
+// Keep exact previously supported linked bases available for reopening.
 export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
  '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61',
  'fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544',
+ '528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658',
 ]);
 export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlob,currentSha}={}){
  if(files.length===1)return {file:files[0],tracks:null};
