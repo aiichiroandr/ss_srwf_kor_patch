@@ -1,7 +1,7 @@
-import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1';
-import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&solo=20261206-1';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1';
-import {SOLO_CUE_TRACKS} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1';
+import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=1';
+import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&carryfilename=20261128-1&solo=20261206-1';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4';
@@ -805,7 +805,7 @@ function watchOptionalF(){
  optionalFDeadline=setTimeout(()=>stopOptionalF(`이 단계에서 ${seconds}초 동안 파일 처리 응답이 없어 중단했습니다. 완결편 편집은 그대로 유지됩니다.`),seconds*1000);
 }
 function optionalFSource(){return state.workflowStockSelection?.blob??optionalFOriginal;}
-function mountedSoloEditor(){return state.editorBaseTargetHash===SOLO.target.sha256&&state.editorProvenance==="nightly-linked";}
+function mountedSoloEditor(){return Boolean(soloTargetStem(state.editorBaseTargetHash))&&state.editorProvenance==="nightly-linked";}
 function refreshOptionalF(){
   const node=byId('nightlyFChoice');
   const enabled=mountedSoloEditor();
@@ -831,7 +831,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=1',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -1378,7 +1378,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryformat=20261130-1&caption=20261130-4&solo=20261206-1",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryformat=20261130-1&caption=20261130-4&solo=20261206-1&solohud=1",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin,baseBlob){
  void autoCarryover.start({bin,baseBlob,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -2999,7 +2999,7 @@ function showIdleSourceCopy() {
 // 에디터에서 쓰는 파일 상태 문구. 정확히 공개 해시와 같은 파일만 "일치"라고 하고,
 // 개인 수정본은 어떤 공개 버전에서 파생됐는지만 알려 준다.
 function nightlyRevisionLabel(hash) {
-  if(hash===SOLO.target.sha256)return "v0.4 Nightly · 완결편 단독";
+  if(soloTargetStem(hash))return hash===SOLO.target.sha256?"v0.4 Nightly · 완결편 단독 HUD 수정판":"v0.4 Nightly · 이전 완결편 단독";
   if (hash === NIGHTLY.target.sha256) {
     const revision = /-(r\d+)\.bin$/i.exec(NIGHTLY.target.filename)?.[1];
     return revision ? `${NIGHTLY.version} · ${revision}` : NIGHTLY.version;
@@ -3014,7 +3014,7 @@ function editorDiscDescription(disc = state.editorDisc) {
   const tag = releaseTag(disc.baseReleaseId);
   const parts = releaseVersionParts(disc.baseReleaseId);
   const base = parts ? `${parts.version}${parts.font ? ` 폰트 ${parts.font}` : ""}` : tag;
-  if(disc.kind==="nightly")return {chip:"한글 패치본으로 확인",chipClass:"zone-state is-complete",check:"✓",checkClass:"file-check",meta:`${state.editorBaseTargetHash===SOLO.target.sha256?"":"공개 "}${nightlyRevisionLabel(state.editorBaseTargetHash)} · 전체 SHA-256 일치`};
+  if(disc.kind==="nightly")return {chip:"한글 패치본으로 확인",chipClass:"zone-state is-complete",check:"✓",checkClass:"file-check",meta:`${soloTargetStem(state.editorBaseTargetHash)?"":"공개 "}${nightlyRevisionLabel(state.editorBaseTargetHash)} · 전체 SHA-256 일치`};
   if (disc.kind === "personal") {
     return {
       chip: "수치 조정된 BIN으로 확인",
@@ -3768,7 +3768,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1&mobile28=1&preview=20261206-1',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -3839,7 +3839,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&solohud=1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -4981,7 +4981,7 @@ function buildPatchedImageCue(imageName, targetSha256, sessionTracks = null) {
   if (!BIN_FILENAME_PATTERN.test(imageName)) {
     throw new PatcherError("CUE_IMAGE_INVALID", "CUE image filename must be a safe BIN basename");
   }
-  const tracks = sessionTracks ?? (targetSha256===SOLO.target.sha256 ? SOLO_CUE_TRACKS : targetSha256===NIGHTLY.target.sha256 ? NIGHTLY_CUE_TRACKS : PATCHED_IMAGE_CUE_TRACKS.get(targetSha256));
+  const tracks = sessionTracks ?? (soloTargetStem(targetSha256) ? SOLO_CUE_TRACKS : targetSha256===NIGHTLY.target.sha256 ? NIGHTLY_CUE_TRACKS : PATCHED_IMAGE_CUE_TRACKS.get(targetSha256));
   if (!tracks) {
     throw new PatcherError("CUE_LAYOUT_MISSING", "The accepted target image has no pinned CUE track layout");
   }
@@ -5203,7 +5203,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -5557,7 +5557,7 @@ function handleEditorWorkerMessage(event) {
     const isPublic = view?.provenanceMode === "accepted";
     const isNightly = view?.provenanceMode==="nightly-linked" && release?.nightly
       && (fromStock ? view?.baseTargetSha256===release.target.sha256
-        : context.localImage && (view?.baseTargetSha256===SOLO.target.sha256||SHARED_NIGHTLY_REOPEN_HASHES.includes(view?.baseTargetSha256)));
+        : context.localImage && (soloTargetStem(view?.baseTargetSha256)||SHARED_NIGHTLY_REOPEN_HASHES.includes(view?.baseTargetSha256)));
     const isCleanNightly = isNightly && view.acceptedReleaseMatch && view.targetHash === view.baseTargetSha256;
     const isReview = localEditorSupport?.isTarget(view?.baseTargetSha256) && view?.provenanceMode === "private-candidate";
     if (!view
@@ -5850,7 +5850,7 @@ function installEditorRows(view) {
   state.editorCollectionUnlock=state.editorCollectionUnlockOriginal=view.collectionUnlock===true;
   state.editorCollectionRows=view.gameId==='srwf-final'?(view.collections??[collectionEditorRow(state.editorCollectionUnlock)]).map(row=>({...row,original:{...row.original}})):[];
   byId('collectionUnlock').checked=state.editorCollectionUnlock;
-  byId('collectionUnlockSettings').hidden=view.gameId!=='srwf-final'||view.baseTargetSha256===SOLO.target.sha256;
+  byId('collectionUnlockSettings').hidden=view.gameId!=='srwf-final'||Boolean(soloTargetStem(view.baseTargetSha256));
   for(const key of OUTPUT_SWITCH_KEYS){
    const source=view.gameId==='srwf-final'&&view[key]?.available===true?view[key]:null;
    state.editorOutputSwitches[key]=source?{enabled:source.enabled===true,original:source.enabled===true}:null;
@@ -5870,7 +5870,7 @@ function installEditorRows(view) {
   byId('debugEntry').disabled=!state.editorSessionToken||state.editorBusy||!state.editorDebugRows.length;
   byId('debugEntryReset').disabled=!state.editorSessionToken||state.editorBusy||!state.editorDebugRows.length;
   elements.miscTabButton.hidden=false;
-  elements.miscTabButton.disabled=view.provenanceMode==="nightly-linked"&&view.baseTargetSha256!==SOLO.target.sha256;
+  elements.miscTabButton.disabled=view.provenanceMode==="nightly-linked"&&!soloTargetStem(view.baseTargetSha256);
   elements.miscTabButton.title=elements.miscTabButton.disabled?"현재 버전은 기체·파일럿·무기 수치와 P만 편집할 수 있습니다.":"";
 
   unitWeaponEditor.reset();
@@ -5953,7 +5953,7 @@ function stockEditorCueTracks(gameId) {
 }
 
 function resolveEditorCueTracks(view, folderTracks) {
-  if(view.provenanceMode==="nightly-linked")return view.baseTargetSha256===SOLO.target.sha256?SOLO_CUE_TRACKS:NIGHTLY_CUE_TRACKS;
+  if(view.provenanceMode==="nightly-linked")return soloTargetStem(view.baseTargetSha256)?SOLO_CUE_TRACKS:NIGHTLY_CUE_TRACKS;
   if(view.ingame)return ingameCanonicalTracks(view);
   if(view.fCampaign)return campaignCanonicalTracks(view);
   if (view.baseImageKind === "stock" || view.provenanceMode === "stock") return stockEditorCueTracks(view.gameId);

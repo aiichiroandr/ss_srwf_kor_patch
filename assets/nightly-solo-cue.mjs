@@ -1,1 +1,10 @@
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
+
+const previousSoloSha = '79f52987d7a1f98ecc7c0f6c46430c28d142d48033c5e96d48991b7ea3f39a82';
+export function soloTargetStem(sha) {
+  if (sha === SOLO.target.sha256) return SOLO.target.filename.slice(0, -4);
+  if (sha === previousSoloSha) return 'SRWFIN-KOR-v0.4-nightly-20261206-solo';
+  return null;
+}
+
 export const SOLO_CUE_TRACKS = Object.freeze(["TRACK 01 MODE1/2352","INDEX 01 00:00:00","TRACK 02 MODE2/2352","INDEX 00 17:03:64","INDEX 01 17:06:64","TRACK 03 AUDIO","INDEX 00 48:55:28","INDEX 01 48:57:28","TRACK 04 MODE1/2352","INDEX 01 49:17:28"]);

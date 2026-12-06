@@ -1,15 +1,20 @@
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
 import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&solo=20261206-1';
 export async function inspectSoloBase(blob,{signal}={}){
- if(!(blob instanceof Blob)||blob.size!==SOLO.target.size||await hashNightlyBlob(blob,signal)!==SOLO.target.sha256)
-   throw Error('완결편 단독 검수본 해시가 맞지 않습니다.');
- return inspectVerifiedSoloLayout(blob,{signal});
+ if(!(blob instanceof Blob)||blob.size!==SOLO.target.size)throw Error('완결편 단독 검수본 크기가 맞지 않습니다.');
+ const sha256=await hashNightlyBlob(blob,signal);
+ if(!soloTargetStem(sha256))throw Error('완결편 단독 검수본 해시가 맞지 않습니다.');
+ return inspectSoloLayout(blob,sha256,signal);
 }
 export async function inspectVerifiedSoloLayout(blob,{signal}={}){
+ return inspectSoloLayout(blob,SOLO.target.sha256,signal);
+}
+async function inspectSoloLayout(blob,sha256,signal){
  if(!(blob instanceof Blob)||blob.size!==SOLO.target.size)throw Error('완결편 단독 검수본 크기가 맞지 않습니다.');
  const files=await locateIsoFiles(blob,signal,['TSR.BIN']);
  if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
- return {files,sha256:SOLO.target.sha256,stem:SOLO.target.filename.slice(0,-4),solo:true};
+ return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&migrationux=20261128-1&caption=20261130-4';
 import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4';
