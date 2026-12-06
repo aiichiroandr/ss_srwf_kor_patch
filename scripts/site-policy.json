@@ -557,8 +557,8 @@
       "sha256": "33971b1e4d4bcbeee6c0dcbe756b62fbd3d62d2a14daa8f374355e5fd628ba4d"
     },
     "assets/patch-core-v3.mjs": {
-      "bytes": 17654,
-      "sha256": "595bfee0ac31e3d3fdb11b5502df84b008b9258a386f217b81bc674020fa22d8"
+      "bytes": 20498,
+      "sha256": "018dadd05a91858586e9ad7e6a769a8954c21c4aec8a2cda061fd2b6a5d4e305"
     },
     "assets/patch-worker-v3.mjs": {
       "bytes": 3520,
@@ -621,8 +621,8 @@
       "sha256": "e90a9d53d1c757831812f5649c02819e35d3ccb9536171ef7bfe755f3b682657"
     },
     "assets/nightly-f-choice-worker.mjs": {
-      "bytes": 3380,
-      "sha256": "eb8f70845a5b862b131a6f810782982152a163e0def910c00a76df3128c6f7b4"
+      "bytes": 3413,
+      "sha256": "dd418d37860f68adfcdcdfe0ca8551ba764aa02ed09179de1aed57ab1e6ebc7b"
     },
     "patches/srwf-final-20261206-v0-4-nightly-solo.srwfp": {
       "bytes": 6322472,

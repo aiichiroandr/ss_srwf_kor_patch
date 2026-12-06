@@ -1800,7 +1800,7 @@ test("Nightly notes lead with standalone editing and explain optional F, carryov
   __testHooks.renderPatchNotesForRelease(NIGHTLY.id);
   assert.match(summary(), /F부터 하기.+F완부터 하기/);
   assert.match(summary(), /완결편 원본만으로 롬·세이브 에디터/);
-  assert.match(summary(), /기타 → F 연동하기/);
+  assert.match(summary(), /기타 → F 롬 선택/);
   assert.match(summary(), /Y\+L·Y\+R/);
   assert.match(summary(), /이동 후 사용\(P\).*이관/);
   assert.match(summary(), /폰트나 모든 커스텀 기능을 옮기는 것은 아닙니다/);
@@ -4446,4 +4446,19 @@ test("choosing the source again permits replacing the previous BIN and CUE", asy
     harness.reply({ type: "complete", result: {} }); await settle();
     assert.equal(element("patchButton").classList.contains("is-complete"), true);
   } finally { harness.restore(); }
+});
+
+
+test("Nightly F panel presents just one selection button, keeping the folder and fallback inputs hidden", async () => {
+  const {readFile}=await import("node:fs/promises");
+  const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
+  const panel=html.match(/<section[^>]*id="nightlyFChoice"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  assert.ok(panel);
+  assert.equal((panel.match(/<button[^>]*id="nightlyFChoiceOpen"/g)??[]).length,1);
+  assert.match(panel,/<button[^>]*id="nightlyFChoiceOpen"[^>]*>F 롬 선택<\/button>/);
+  for (const id of ["nightlyFChoiceFolder","nightlyFChoiceFile","nightlyFChoiceStock"]) {
+    assert.match(panel,new RegExp(`<input[^>]*id="${id}"[^>]*hidden>`));
+  }
+  const active=panel.match(/<button(?![^>]*\bhidden\b)[^>]*>/g)??[];
+  assert.equal(active.length,1);
 });

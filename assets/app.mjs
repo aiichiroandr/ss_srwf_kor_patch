@@ -785,7 +785,7 @@ const fCampaignSourcePanel=createFCampaignSourcePanel(byId('fCampaignSourcePanel
  connect:connectEditorFCampaignSource,cancel:cancelEditorOperation,
 });
 let optionalFWorker=null, optionalFState=null, optionalFJob=null, optionalFOriginal=null, optionalFDeadline=null;
-let optionalFSelecting=false;
+let optionalFSelecting=false, optionalFFileFallback=false;
 const optionalFFullSize=578512032;
 const optionalPhases={
  'patch-download':'F 연동 패치 받는 중','patch-parse':'F 연동 패치 검사 중',
@@ -801,7 +801,8 @@ function stopOptionalF(message){
 }
 function watchOptionalF(){
  clearTimeout(optionalFDeadline);
- optionalFDeadline=setTimeout(()=>stopOptionalF('파일 처리 응답이 없어 중단했습니다. 완결편 편집은 그대로 유지됩니다.'),120000);
+ const seconds=optionalFJob?.exporting?120:40;
+ optionalFDeadline=setTimeout(()=>stopOptionalF(`이 단계에서 ${seconds}초 동안 파일 처리 응답이 없어 중단했습니다. 완결편 편집은 그대로 유지됩니다.`),seconds*1000);
 }
 function optionalFSource(){return state.workflowStockSelection?.blob??optionalFOriginal;}
 function mountedSoloEditor(){return state.editorBaseTargetHash===SOLO.target.sha256&&state.editorProvenance==="nightly-linked";}
@@ -810,7 +811,6 @@ function refreshOptionalF(){
   const enabled=mountedSoloEditor();
   node.hidden=!enabled;
   byId('nightlyFChoiceOpen').disabled=!enabled||anyJobBusy()||optionalFSelecting;
-  byId('nightlyFChoicePickFile').disabled=!enabled||anyJobBusy()||optionalFSelecting;
   byId('nightlyFChoiceClear').hidden=!optionalFState;
   byId('nightlyFChoiceClear').disabled=anyJobBusy();
   byId('nightlyFChoiceCancel').hidden=!optionalFJob;
@@ -819,7 +819,7 @@ function optionalFStatus(message){byId('nightlyFChoiceStatus').textContent=messa
 function resetOptionalF(){
   clearTimeout(optionalFDeadline);
   optionalFWorker?.terminate();optionalFWorker=null;
-  optionalFState=null;optionalFJob=null;optionalFOriginal=null;
+  optionalFState=null;optionalFJob=null;optionalFOriginal=null;optionalFFileFallback=false;
   optionalFStatus('완결편 단독');
 }
 function finishOptionalF(){
@@ -831,7 +831,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -893,7 +893,7 @@ async function acceptOptionalFStock(source){
   if(token!==state.editorSessionToken)return;
   if(!ok){optionalFStatus('완결편 원본 BIN이 아닙니다. 편집 내용은 그대로 유지됩니다.');return;}
   optionalFOriginal=source;
-  optionalFStatus('완결편 원본 확인 완료. F 연동하기를 다시 눌러 F 본편 폴더를 골라 주세요.');
+  optionalFStatus('완결편 원본 확인 완료. F 롬 선택을 다시 눌러 F 본편 폴더를 골라 주세요.');
  }catch{if(token===state.editorSessionToken)optionalFStatus('완결편 원본을 읽지 못했습니다. 편집 내용은 그대로 유지됩니다.');}
  finally{if(token===state.editorSessionToken){state.editorBusy=false;updateControls();}}
 }
@@ -916,7 +916,10 @@ async function acceptOptionalFFolder(selection, needsSource, token){
   });
   if(!selected)throw Error(needsSource?'이 폴더에 완결편 원본 BIN이 없습니다.':'이 폴더에 F 본편 Track 1이나 합본 BIN/IMG가 없습니다.');
  }catch(error){
-  if(token===state.editorSessionToken)optionalFStatus(error.message??'폴더를 읽지 못했습니다.');
+  if(token===state.editorSessionToken){
+   optionalFFileFallback=/후보가 여러/.test(error.message??'');
+   optionalFStatus((error.message??'폴더를 읽지 못했습니다.')+(optionalFFileFallback?' F 롬 선택을 다시 누르면 파일 선택 창이 열립니다.':''));
+  }
  }finally{optionalFSelecting=false;refreshOptionalF();}
  if(!selected||token!==state.editorSessionToken||!mountedSoloEditor()||anyJobBusy())return;
  if(needsSource)await acceptOptionalFStock(selected);
@@ -927,16 +930,18 @@ let optionalFFolderChoice=null;
 byId('nightlyFChoiceOpen').addEventListener('click',async()=>{
  if(!mountedSoloEditor()||anyJobBusy()||optionalFSelecting)return;
  const needsSource=optionalFNeedsSource(),token=state.editorSessionToken;
+ if(optionalFFileFallback||!state.fileSystemSupported&&!('webkitdirectory' in optionalFFolderInput)){
+  optionalFFileFallback=false;
+  if(needsSource)optionalFStockInstruction(false);
+  byId(needsSource?'nightlyFChoiceStock':'nightlyFChoiceFile').click();
+  return;
+ }
  if(needsSource)optionalFStockInstruction(true);
  if(state.fileSystemSupported){
   let directory;
   try{directory=await pickWorkflowDirectory({id:needsSource?'srwf-final-optional-original':'srwf-f-optional-folder',mode:'read'});}
-  catch(error){if(!isPickerCancellation(error)&&token===state.editorSessionToken)optionalFStatus('폴더를 열지 못했습니다. 다시 시도하거나 파일을 직접 골라 주세요.');return;}
+  catch(error){if(!isPickerCancellation(error)&&token===state.editorSessionToken){optionalFFileFallback=true;optionalFStatus('폴더를 열지 못했습니다. F 롬 선택을 다시 누르면 파일 선택 창이 열립니다.');}return;}
   if(directory)await acceptOptionalFFolder(directory,needsSource,token);
-  return;
- }
- if(!('webkitdirectory' in optionalFFolderInput)){
-  optionalFStatus('이 브라우저에서는 폴더를 열 수 없습니다. 파일을 직접 골라 주세요.');
   return;
  }
  optionalFFolderChoice={needsSource,token};
@@ -946,12 +951,6 @@ optionalFFolderInput.addEventListener('change',async()=>{
  const choice=optionalFFolderChoice,files=Array.from(optionalFFolderInput.files??[]);
  optionalFFolderChoice=null;optionalFFolderInput.value='';
  if(choice&&files.length)await acceptOptionalFFolder(files,choice.needsSource,choice.token);
-});
-byId('nightlyFChoicePickFile').addEventListener('click',()=>{
- if(!mountedSoloEditor()||anyJobBusy()||optionalFSelecting)return;
- if(!optionalFNeedsSource()){byId('nightlyFChoiceFile').click();return;}
- optionalFStockInstruction(false);
- byId('nightlyFChoiceStock').click();
 });
 byId('nightlyFChoiceStock').addEventListener('change',async e=>{
  const source=e.target.files?.[0];e.target.value='';
@@ -10432,7 +10431,7 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "",
     "1. F부터 또는 완결편부터 시작",
     "- 완결편 원본만으로 롬·세이브 에디터를 열고 단독 BIN/CUE를 저장할 수 있습니다. 단독판은 보라색 로고에서 완결편으로 시작합니다.",
-    "- F부터 플레이하려면 롬 에디터 → 기타 → F 연동하기에서 F 본편 원본이 든 폴더를 선택한 뒤 저장하세요. 연동판은 빨간 로고에서 ‘F부터 하기’ / ‘F완부터 하기’를 선택할 수 있습니다. 파일은 기기 밖으로 나가지 않습니다.",
+    "- F부터 플레이하려면 롬 에디터 → 기타 → F 롬 선택에서 F 본편 원본이 든 폴더를 선택한 뒤 저장하세요. 연동판은 빨간 로고에서 ‘F부터 하기’ / ‘F완부터 하기’를 선택할 수 있습니다. 파일은 기기 밖으로 나가지 않습니다.",
     "- 단독 Nightly에서 맵 HP/EN·기체색 단축키(Y+L·Y+R)와 기본 기체색은 아직 연동판과 동일하지 않습니다.",
     "",
     "2. 편집과 이전 버전 이관",

@@ -44,7 +44,7 @@ async function matchesBlock(digest,bytes,expected) {
  const actual=new Uint8Array(await digest('SHA-256',bytes));
  return actual.length===32&&Array.from(actual,b=>b.toString(16).padStart(2,'0')).join('')===expected;
 }
-async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signal,kind,onProgress) {
+async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signal,kind,onProgress,onBlock) {
  if(!(blob instanceof Blob)||blob.size!==expectedSize)throw err(kind+'_SIZE_MISMATCH','Wrong original disc size');
  check(chunks.length===Math.ceil(blob.size/step));
  for(let i=0;i<chunks.length;i++){
@@ -54,6 +54,7 @@ async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signa
   if(bytes.byteLength!==end-i*step||!await matchesBlock(digest,bytes,chunks[i]))
    throw err(kind+'_HASH_MISMATCH','Wrong original disc SHA-256 block');
   live(signal);
+  onBlock?.(i,new Uint8Array(bytes));
   onProgress?.({processed:end,total:blob.size});
  }
 }
@@ -182,7 +183,66 @@ async function decode(w,source,copy,signal,dry=false){
  check(p===w.size&&!d.remaining&&!a.remaining&&(dry||out));
  return out;
 }
-async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress,native}={}){
+// Some linked windows pull hundreds of tiny source fragments spread over
+// the whole disc. Android document providers can be much slower at reopening
+// scattered slices than reading the same bytes during the verification pass.
+// Pack only the union of COPY ranges, not whole windows or a ROM copy.
+async function planLinkedPackedReads(source, plan, step, signal) {
+ const LIMIT_BYTES=56*1024*1024, LIMIT_RANGES=350000, SLAB=65536;
+ const candidates=[], windows=plans.get(plan);
+ for(let index=0;index<windows.length;index++){
+  live(signal);
+  const ranges=[],slabs=new Set();
+  let skipped=false;
+  await decode(windows[index],source,(offset,n)=>{
+   if(skipped)return;
+   if(ranges.length>=100000){skipped=true;return;}
+   ranges.push([offset,offset+n]);
+   const last=Math.floor((offset+n-1)/SLAB);
+   for(let i=Math.floor(offset/SLAB);i<=last;i++)slabs.add(i);
+  },signal,true);
+  if(!skipped&&slabs.size>=24&&ranges.length)candidates.push({index,ranges,slabs:slabs.size});
+ }
+ // Take the union: late windows request many of the same scattered bytes.
+ // Increasing the cutoff lowers the footprint without dropping early windows.
+ let chosen, spans, used;
+ for(const cutoff of [24,48,96,160,192,256,Infinity]){
+  live(signal);
+  chosen=candidates.filter(w=>w.index<12||w.slabs>=cutoff);
+  const ranges=chosen.flatMap(w=>w.ranges);
+  if(ranges.length>LIMIT_RANGES)continue;
+  ranges.sort((a,b)=>a[0]-b[0]);
+  const merged=[];
+  for(const [start,end] of ranges){
+   const last=merged.at(-1);
+   if(last&&start<=last.end+8)last.end=Math.max(last.end,end);
+   else merged.push({start,end,at:0});
+  }
+  used=0;
+  for(const entry of merged){entry.at=used;used+=entry.end-entry.start;}
+  if(used<=LIMIT_BYTES){spans=merged;break;}
+ }
+ if(!spans?.length)return null;
+ const packed=new Uint8Array(used),selected=new Set(chosen.map(w=>windows[w.index]));
+ let next=0;
+ return {selected,onBlock(index,bytes){
+  const start=index*step,end=start+bytes.length;
+  while(next<spans.length&&spans[next].start<end){
+   const r=spans[next],lo=Math.max(start,r.start),hi=Math.min(end,r.end);
+   if(hi>lo)packed.set(bytes.subarray(lo-start,hi-start),r.at+lo-r.start);
+   if(r.end>end)break;
+   next++;
+  }
+ }, copy(offset,n,out,pos){
+  let lo=0,hi=spans.length;
+  while(lo<hi){const mid=(lo+hi)>>>1;if(spans[mid].start<=offset)lo=mid+1;else hi=mid;}
+  const entry=spans[lo-1];
+  check(entry&&offset+n<=entry.end);
+  const from=entry.at+offset-entry.start;
+  out.set(packed.subarray(from,from+n),pos);
+ }};
+}
+async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress,native,packed}={}){
  const windows=plans.get(plan);
  const maskedHash=native?null:new Sha256(),copy=slabReader(source,{standalone:plan.standalone||Boolean(native)}),parts=[];
  let targetHash=null;
@@ -195,8 +255,9 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
   if(native)check(native.pins.target.length===windows.length&&native.pins.targetBlockBytes===WINDOW);
   for(const window of windows){
    live(signal);
-   if(plan.standalone||native)await copy.prefetch(window,signal);
-   const item=await decode(window,source,copy,signal);
+   const cached=packed?.selected.has(window);
+   if(!cached&&(plan.standalone||native))await copy.prefetch(window,signal);
+   const item=await decode(window,source,cached?packed.copy:copy,signal);
    const bytes=item instanceof Blob?new Uint8Array(await item.arrayBuffer()):item;
    check(bytes.length===window.size);
    if(native){
@@ -337,13 +398,15 @@ async function authenticate(blob,expectedSize,expectedHash,signal,kind="SOURCE",
 }
 async function checkedApply(source,donor,plan,opts={}){
  const refs=trusted.get(plan);
- let donorMapper;
+ let donorMapper,packedReads;
  const native=nativePinnedIntegrity(plan,opts.useNativeIntegrity!==false);
  try{
   live(opts.signal);
   check(refs);
   opts.onPhase?.('source-verify');
-  if(native)await authenticatePinnedDisc(source,plan.sourceSize,SOLO_INTEGRITY.sourceBlockBytes,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress);
+  if(native&&!plan.standalone&&opts.packLinkedSourceReads===true)
+   packedReads=await planLinkedPackedReads(source,plan,SOLO_INTEGRITY.sourceBlockBytes,opts.signal);
+  if(native)await authenticatePinnedDisc(source,plan.sourceSize,SOLO_INTEGRITY.sourceBlockBytes,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress,packedReads?.onBlock);
   else await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
   if(plan.standalone)check(!donor);
   else {
@@ -355,5 +418,5 @@ async function checkedApply(source,donor,plan,opts={}){
   }
  }catch(e){if(opts.writer)await opts.writer.abort(e).catch(()=>{});throw e;}
  opts.onPhase?.('source-apply');
- return execute(source,plan,{...opts,donor,donorMapper,refs,native});
+ return execute(source,plan,{...opts,donor,donorMapper,refs,native,packed:packedReads});
 }

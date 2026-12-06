@@ -1,5 +1,5 @@
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1';
 import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1';
 let linked=null,linkedBaseBlob=null,controller=null;
 self.onmessage=async({data:m})=>{
@@ -38,7 +38,7 @@ self.onmessage=async({data:m})=>{
    const plan=parsePatchV3(patch,d);
    patch=null; // The plan owns its authenticated copy; release the download buffer.
    const base=await buildV3Download(m.source,m.donor,plan,{
-    signal,moviePins:NIGHTLY.movies,onPhase:p=>notify(p,0),
+    signal,packLinkedSourceReads:true,moviePins:NIGHTLY.movies,onPhase:p=>notify(p,0),
     onProgress:({processed,total})=>{const n=Math.floor(1000*processed/total)/10;if(n!==last){last=n;notify(phase,n);}},
    });
    notify('inspect',null);
