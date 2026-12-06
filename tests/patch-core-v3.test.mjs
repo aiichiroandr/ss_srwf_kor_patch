@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sha256Hex} from '../assets/sha256.mjs';
-import {PATCH_FORMAT_V3,parsePatchV3,buildV3Download,applyV3ToWritable,isVerifiedBuiltV3Blob} from '../assets/patch-core-v3.mjs';
+import {PATCH_FORMAT_V3,parsePatchV3,buildV3Download,applyV3ToWritable,isVerifiedBuiltV3Blob,slabReader} from '../assets/patch-core-v3.mjs';
 const RAW=2352;
 const vi=n=>{const b=[n&127];while(n>=128){n=Math.floor(n/128);b.unshift((n&127)|128);}return b;};
 const fixture=({alter,bodyAlter,standalone=false}={})=>{
@@ -186,4 +186,39 @@ test('a fresh build proof is bound to the exact immutable Blob and target digest
  assert.equal(isVerifiedBuiltV3Blob(result.blob.slice(),descriptor.targetSha256),false);
  assert.equal(isVerifiedBuiltV3Blob(new Blob([result.blob]),descriptor.targetSha256),false);
  assert.equal(isVerifiedBuiltV3Blob(undefined,descriptor.targetSha256),false);
+});
+
+// Construction reads: a source that counts slice reads and returns deterministic bytes.
+const SLAB=64*1024;
+const countingSource=size=>{
+ const bytes=new Uint8Array(size);for(let i=0;i<size;i++)bytes[i]=(i*2654435761)>>>24;
+ const reads=[];
+ return {bytes,reads,source:{size,slice(a,b){return {arrayBuffer:async()=>{reads.push([a,Math.min(b,size)]);return bytes.slice(a,Math.min(b,size)).buffer;}};}}};
+};
+const copyAll=async(copy,requests,out)=>{for(const [offset,n,pos] of requests){const wait=copy(offset,n,out,pos);if(wait)await wait;}};
+
+test('sequential sector reads are coalesced into bounded runs without changing a byte',async()=>{
+ const size=40*SLAB+1000,{bytes,reads,source}=countingSource(size);
+ const copy=slabReader(source);
+ const sectors=Math.floor((size-16)/RAW),requests=[],out=new Uint8Array(sectors*2048);
+ for(let i=0;i<sectors;i++)requests.push([i*RAW+16,2048,i*2048]);
+ await copyAll(copy,requests,out);
+ for(let i=0;i<sectors;i++)assert.deepEqual(out.subarray(i*2048,i*2048+2048),bytes.subarray(i*RAW+16,i*RAW+16+2048));
+ // 41 slabs (the last one partial): one single read, then runs of at most 16 slabs.
+ assert.ok(reads.length<=5,`expected coalesced reads, got ${reads.length}`);
+ assert.ok(reads.every(([a,b])=>b-a<=16*SLAB));
+ assert.equal(reads.at(-1)[1],size,'the run is clamped to the end of the source');
+});
+
+test('scattered misses still read exactly one slab each and cached slabs end a run',async()=>{
+ const {bytes,reads,source}=countingSource(64*SLAB);
+ const copy=slabReader(source),out=new Uint8Array(100);
+ const scattered=[50,3,31,9,60,17];
+ await copyAll(copy,scattered.map(slab=>[slab*SLAB+7,100,0]),out);
+ assert.deepEqual(reads.map(([a,b])=>[a/SLAB,(b-a)/SLAB]),scattered.map(slab=>[slab,1]));
+ assert.deepEqual(out,bytes.subarray(17*SLAB+7,17*SLAB+107));
+ reads.length=0;
+ // 18 continues 17 and runs ahead until the slab already cached at 31.
+ await copyAll(copy,[[18*SLAB,10,0]],out);
+ assert.deepEqual(reads.map(([a,b])=>[a/SLAB,b/SLAB]),[[18,31]]);
 });

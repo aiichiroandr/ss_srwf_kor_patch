@@ -84,10 +84,15 @@ function parseWindows(bytes,d){
  check(windows.length===d.recordCount&&total===d.bodyUncompressedSize&&total===d.targetSize);
  const plan=Object.freeze({...d});plans.set(plan,windows);return plan;
 }
-function slabReader(source,{standalone=false}={}){
+export function slabReader(source,{standalone=false}={}){
  // VCDIFF's small COPYs can jump across the entire original. A 1 MiB
  // FIFO read on every miss did hundreds of MiB of I/O for some 2 MiB windows.
  const cache=new Map(),S=64*1024,MAX_SLABS=standalone?192:128; // 12 MiB for standalone; 8 MiB per linked input.
+ // A miss that continues the previous miss (sector refs, long COPYs) reads one
+ // bounded run of up to 16 uncached slabs in a single slice instead of 16 slices.
+ // Scattered misses still read exactly one slab, so random I/O is not inflated.
+ const RUN=16,lastSlab=Math.ceil(source.size/S);
+ let sequential=-1;
  function get(i){
   const bytes=cache.get(i);
   if(bytes){cache.delete(i);cache.set(i,bytes);}
@@ -97,7 +102,19 @@ function slabReader(source,{standalone=false}={}){
   if(cache.size===MAX_SLABS)cache.delete(cache.keys().next().value);
   cache.set(i,b);return b;
  }
- const read=i=>source.slice(i*S,(i+1)*S).arrayBuffer().then(a=>put(i,new Uint8Array(a)));
+ const read=i=>{
+  let end=i+1;
+  if(i===sequential)while(end<lastSlab&&end-i<RUN&&!cache.has(end))end++;
+  sequential=end;
+  return source.slice(i*S,end*S).arrayBuffer().then(a=>{
+   const bytes=new Uint8Array(a);
+   if(end===i+1)return put(i,bytes);
+   // Copy each slab so one cached slab never pins the whole run buffer.
+   let first;
+   for(let k=i;k<end;k++){const b=bytes.slice((k-i)*S,(k-i+1)*S);if(k===i)first=b;put(k,b);}
+   return first;
+  });
+ };
  const copy=(offset,n,out,pos)=>{
   const copy=(b,i,k)=>{if(i+k>b.length)throw err("SOURCE_READ_FAILED","Original read was short");out.set(b.subarray(i,i+k),pos);};
   let idx=Math.floor(offset/S), inside=offset%S;
