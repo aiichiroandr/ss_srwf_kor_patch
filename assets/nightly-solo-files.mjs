@@ -1,6 +1,6 @@
 import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
-import {hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-1';
+import {hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-2';
 export async function chooseSoloFiles(files,{signal}={}){
  const text='편집한 단독 BIN 하나와 같은 차수의 미편집 단독 BIN을 함께 골라 주세요.';
  if(files.length>2)throw Error(text);
