@@ -831,7 +831,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -3839,7 +3839,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&solohud=1&nightlyread=20261206-1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&solohud=1&nightlyread=20261206-1&soloread=1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });

@@ -54,7 +54,7 @@ async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signa
   if(bytes.byteLength!==end-i*step||!await matchesBlock(digest,bytes,chunks[i]))
    throw err(kind+'_HASH_MISMATCH','Wrong original disc SHA-256 block');
   live(signal);
-  onBlock?.(i,new Uint8Array(bytes));
+  if(onBlock)await onBlock(i,new Uint8Array(bytes));
   onProgress?.({processed:end,total:blob.size});
  }
 }
@@ -176,7 +176,8 @@ async function decode(w,source,copy,signal,dry=false){
      check(from+n<=w.baseSize);
      if(!p&&n===w.size&&ops.length===1&&!c.remaining){
       check(!d.remaining&&!a.remaining);
-      return source.slice(w.base+from,w.base+from+n);
+      const offset=w.base+from;
+      return dry?offset:source.slice(offset,offset+n);
      }
      if(!dry)out??=new Uint8Array(w.size);
      const wait=copy(w.base+from,n,out,p);if(wait)await wait;
@@ -204,7 +205,7 @@ async function decode(w,source,copy,signal,dry=false){
 // the whole disc. Android document providers can be much slower at reopening
 // scattered slices than reading the same bytes during the verification pass.
 // Pack only the union of COPY ranges, not whole windows or a ROM copy.
-async function planLinkedPackedReads(source, plan, step, signal) {
+async function planPackedReads(source, plan, step, signal) {
  const LIMIT_BYTES=56*1024*1024, LIMIT_RANGES=350000, SLAB=65536;
  const candidates=[], windows=plans.get(plan);
  for(let index=0;index<windows.length;index++){
@@ -218,12 +219,12 @@ async function planLinkedPackedReads(source, plan, step, signal) {
    const last=Math.floor((offset+n-1)/SLAB);
    for(let i=Math.floor(offset/SLAB);i<=last;i++)slabs.add(i);
   },signal,true);
-  if(!skipped&&slabs.size>=24&&ranges.length)candidates.push({index,ranges,slabs:slabs.size});
+  if(!skipped&&slabs.size>=(plan.standalone?4:24)&&ranges.length)candidates.push({index,ranges,slabs:slabs.size});
  }
  // Take the union: late windows request many of the same scattered bytes.
  // Increasing the cutoff lowers the footprint without dropping early windows.
  let chosen, spans, used;
- for(const cutoff of [24,48,96,160,192,256,Infinity]){
+ for(const cutoff of [plan.standalone?4:24,24,48,96,160,192,256,Infinity]){
   live(signal);
   chosen=candidates.filter(w=>w.index<12||w.slabs>=cutoff);
   const ranges=chosen.flatMap(w=>w.ranges);
@@ -259,7 +260,37 @@ async function planLinkedPackedReads(source, plan, step, signal) {
   out.set(packed.subarray(from,from+n),pos);
  }};
 }
-async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress,native,packed}={}){
+async function planVerifiedCopies(source,plan,refs,native,step,signal){
+ const copies=new Map(),bySourceBlock=new Map();
+ const windows=plans.get(plan);
+ for(let i=0,written=0;i<windows.length;i++){
+  live(signal);
+  const window=windows[i],end=written+window.size;
+  const hasRef=refs.some(ref=>ref.targetLba*RAW<end&&(ref.targetLba+ref.sectors)*RAW>written);
+  if(!hasRef&&!Object.hasOwn(native.pins.maskedDifferences,i)){
+   const offset=await decode(window,source,()=>{},signal,true);
+   if(Number.isSafeInteger(offset)&&offset%step+window.size<=step){
+    const block=Math.floor(offset/step);
+    if(!bySourceBlock.has(block))bySourceBlock.set(block,[]);
+    bySourceBlock.get(block).push({window,index:i,offset});
+   }
+  }
+  written=end;
+ }
+ return {copies,async onBlock(index,bytes){
+  for(const {window,index:targetIndex,offset} of bySourceBlock.get(index)??[]){
+   live(signal);
+   const start=offset%step,end=start+window.size;
+   if(end>bytes.length||!await matchesBlock(native.digest,bytes.subarray(start,end),native.pins.target[targetIndex]))
+    throw err('TARGET_HASH_MISMATCH','Nightly copied output block mismatch');
+   live(signal);
+   // Both the original block and its exact output slice passed the published
+   // SHA-256 pins. Preserve the immutable File slice for the download.
+   copies.set(window,source.slice(offset,offset+window.size));
+  }
+ }};
+}
+async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress,native,packed,verifiedCopies}={}){
  const windows=plans.get(plan);
  const maskedHash=native?null:new Sha256(),copy=slabReader(source,{standalone:plan.standalone||Boolean(native)}),parts=[];
  let targetHash=null;
@@ -272,6 +303,15 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
   if(native)check(native.pins.target.length===windows.length&&native.pins.targetBlockBytes===WINDOW);
   for(const window of windows){
    live(signal);
+   const verifiedCopy=verifiedCopies?.get(window);
+   if(verifiedCopy){
+    check(!writer&&verifiedCopy.size===window.size&&window.size===Math.min(WINDOW,plan.targetSize-written));
+    parts.push(verifiedCopy);
+    written+=verifiedCopy.size;
+    idx++;
+    if(written<plan.targetSize)onProgress?.({processed:written,total:plan.targetSize});
+    continue;
+   }
    const cached=packed?.selected.has(window);
    if(!cached&&(plan.standalone||native))await copy.prefetch(window,signal);
    const item=await decode(window,source,cached?packed.copy:copy,signal);
@@ -415,15 +455,21 @@ async function authenticate(blob,expectedSize,expectedHash,signal,kind="SOURCE",
 }
 async function checkedApply(source,donor,plan,opts={}){
  const refs=trusted.get(plan);
- let donorMapper,packedReads;
+ let donorMapper,packedReads,verifiedCopies;
  const native=nativePinnedIntegrity(plan,opts.useNativeIntegrity!==false);
  try{
   live(opts.signal);
   check(refs);
   opts.onPhase?.('source-verify');
-  if(native&&!plan.standalone&&opts.packLinkedSourceReads===true)
-   packedReads=await planLinkedPackedReads(source,plan,SOLO_INTEGRITY.sourceBlockBytes,opts.signal);
-  if(native)await authenticatePinnedDisc(source,plan.sourceSize,SOLO_INTEGRITY.sourceBlockBytes,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress,packedReads?.onBlock);
+  const step=SOLO_INTEGRITY.sourceBlockBytes;
+  if(native&&(plan.standalone||opts.packLinkedSourceReads===true))
+   packedReads=await planPackedReads(source,plan,step,opts.signal);
+  if(native&&plan.standalone&&!opts.writer)verifiedCopies=await planVerifiedCopies(source,plan,refs,native,step,opts.signal);
+  const onBlock=packedReads||verifiedCopies?async(i,bytes)=>{
+   packedReads?.onBlock(i,bytes);
+   await verifiedCopies?.onBlock(i,bytes);
+  }:undefined;
+  if(native)await authenticatePinnedDisc(source,plan.sourceSize,step,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress,onBlock);
   else await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
   if(plan.standalone)check(!donor);
   else {
@@ -435,5 +481,5 @@ async function checkedApply(source,donor,plan,opts={}){
   }
  }catch(e){if(opts.writer)await opts.writer.abort(e).catch(()=>{});throw e;}
  opts.onPhase?.('source-apply');
- return execute(source,plan,{...opts,donor,donorMapper,refs,native,packed:packedReads});
+ return execute(source,plan,{...opts,donor,donorMapper,refs,native,packed:packedReads,verifiedCopies:verifiedCopies?.copies});
 }
