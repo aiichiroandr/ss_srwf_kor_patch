@@ -54,3 +54,43 @@ export function editorDirectoryFromFiles(files) {
     },
   });
 }
+
+// Native and mobile pickers both expose only the selected folder's top-level
+// disc files. Do not inspect nested folders or read unrelated file contents.
+export async function directDiscFiles(selection) {
+  const files = [];
+  const add = file => {
+    if (file instanceof Blob && /\.(bin|img)$/i.test(file.name)) {
+      if (files.length >= 32) throw Error("디스크 이미지가 너무 많습니다. 필요한 폴더나 파일을 직접 골라 주세요.");
+      files.push(file);
+    }
+  };
+  if (typeof selection?.values === "function" && selection.kind === "directory") {
+    for await (const handle of selection.values()) {
+      if (handle.kind === "file" && /\.(bin|img)$/i.test(handle.name)) add(await handle.getFile());
+    }
+  } else {
+    for (const file of selection ?? []) {
+      const parts = file.webkitRelativePath?.split("/");
+      if (parts?.length === 2 && parts[1] === file.name) add(file);
+    }
+  }
+  return files;
+}
+
+export async function selectFolderDisc(files, {trackSize, fullSize, isAlternate} = {}) {
+  const one = candidates => {
+    if (candidates.length > 1) throw Error("이 폴더에 후보가 여러 개 있습니다. 파일을 직접 골라 주세요.");
+    return candidates[0] ?? null;
+  };
+  const track = one(files.filter(file => file.size === trackSize));
+  if (track) return track;
+  const full = fullSize && one(files.filter(file => file.size === fullSize));
+  if (full) return full.slice(0, trackSize);
+  if (!isAlternate) return null;
+  const alternates = [];
+  for (const file of files) {
+    if (await isAlternate(file)) alternates.push(file);
+  }
+  return one(alternates);
+}

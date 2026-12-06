@@ -44,7 +44,7 @@ import { unitsOfWeapon, weaponOwnership } from './editor-weapon-links.mjs?v=2026
 import { CRITERIA_FIELDS } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1';
 import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1';
 import { EVENT_PHASE_FIELDS } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1';
-import { directoryForGame, editorDirectoryFromFiles } from "./mixed-game-folder.mjs?v=20261113-alicecopies1&files=20261130-1";
+import { directoryForGame, editorDirectoryFromFiles, directDiscFiles, selectFolderDisc } from "./mixed-game-folder.mjs?v=20261113-alicecopies1&ffolder=20261206-1";
 import { createEditorLayout } from "./editor-layout.mjs?v=20261113-alicecopies1";
 import { createEntityArtwork } from './editor-entity-art.mjs?v=20261113-alicecopies1';
 import { createSkillPagination } from "./editor-skill-pagination.mjs?v=20261113-alicecopies1";
@@ -785,6 +785,8 @@ const fCampaignSourcePanel=createFCampaignSourcePanel(byId('fCampaignSourcePanel
  connect:connectEditorFCampaignSource,cancel:cancelEditorOperation,
 });
 let optionalFWorker=null, optionalFState=null, optionalFJob=null, optionalFOriginal=null, optionalFDeadline=null;
+let optionalFSelecting=false;
+const optionalFFullSize=578512032;
 const optionalPhases={
  'patch-download':'F 연동 패치 받는 중','patch-parse':'F 연동 패치 검사 중',
  'source-verify':'완결편 원본 검사 중','donor-verify':'F 연동 파일 검사 중',
@@ -807,7 +809,8 @@ function refreshOptionalF(){
   const node=byId('nightlyFChoice');
   const enabled=mountedSoloEditor();
   node.hidden=!enabled;
-  byId('nightlyFChoiceOpen').disabled=!enabled||anyJobBusy();
+  byId('nightlyFChoiceOpen').disabled=!enabled||anyJobBusy()||optionalFSelecting;
+  byId('nightlyFChoicePickFile').disabled=!enabled||anyJobBusy()||optionalFSelecting;
   byId('nightlyFChoiceClear').hidden=!optionalFState;
   byId('nightlyFChoiceClear').disabled=anyJobBusy();
   byId('nightlyFChoiceCancel').hidden=!optionalFJob;
@@ -870,14 +873,17 @@ function runOptionalF(type,payload){
  try{worker.postMessage({type,job:id,...payload});}
  catch(e){finishOptionalF();optionalFStatus(e.message);}
 }
-byId('nightlyFChoiceOpen').addEventListener('click',()=>{
- if(!mountedSoloEditor()||anyJobBusy())return;
- if(optionalFSource() instanceof Blob){byId('nightlyFChoiceFile').click();return;}
- optionalFStatus('F를 연동하려면 먼저 편집하기 전의 완결편 원본 BIN을 골라 주세요. 단독 저장과 편집에는 필요 없습니다.');
- byId('nightlyFChoiceStock').click();
-});
-byId('nightlyFChoiceStock').addEventListener('change',async e=>{
- const source=e.target.files?.[0];e.target.value='';
+function optionalFNeedsSource(){return !(optionalFSource() instanceof Blob);}
+function trimOptionalFDonor(file){
+ return file.size===optionalFFullSize?file.slice(0,NIGHTLY.descriptor.donorSize):file;
+}
+function connectOptionalF(donor){
+ const source=optionalFSource();
+ if(!donor||!mountedSoloEditor()||anyJobBusy()||!(source instanceof Blob))return;
+ optionalFStatus('F 파일을 검증하고 있습니다.');
+ runOptionalF('connect',{source,donor:trimOptionalFDonor(donor)});
+}
+async function acceptOptionalFStock(source){
  if(!source||!mountedSoloEditor()||anyJobBusy())return;
  const token=state.editorSessionToken;
  state.editorBusy=true;updateControls();
@@ -887,16 +893,73 @@ byId('nightlyFChoiceStock').addEventListener('change',async e=>{
   if(token!==state.editorSessionToken)return;
   if(!ok){optionalFStatus('완결편 원본 BIN이 아닙니다. 편집 내용은 그대로 유지됩니다.');return;}
   optionalFOriginal=source;
-  optionalFStatus('완결편 원본 확인 완료. F 연동하기를 다시 눌러 F 본편 BIN을 선택해 주세요.');
+  optionalFStatus('완결편 원본 확인 완료. F 연동하기를 다시 눌러 F 본편 폴더를 골라 주세요.');
  }catch{if(token===state.editorSessionToken)optionalFStatus('완결편 원본을 읽지 못했습니다. 편집 내용은 그대로 유지됩니다.');}
  finally{if(token===state.editorSessionToken){state.editorBusy=false;updateControls();}}
+}
+function optionalFStockInstruction(useFolder){
+ optionalFStatus(`F를 연동하려면 먼저 편집하기 전의 완결편 원본 ${useFolder?'폴더를':'BIN을'} 골라 주세요. 단독 저장과 편집에는 필요 없습니다.`);
+}
+async function acceptOptionalFFolder(selection, needsSource, token){
+ if(!mountedSoloEditor()||anyJobBusy()||token!==state.editorSessionToken)return;
+ optionalFSelecting=true;refreshOptionalF();
+ let selected;
+ try{
+  optionalFStatus(needsSource?'폴더에서 완결편 원본을 찾고 있습니다.':'폴더에서 F 본편 파일을 찾고 있습니다.');
+  const files=await directDiscFiles(selection);
+  selected=await selectFolderDisc(files,needsSource?{trackSize:SOLO.descriptor.sourceSize}:{
+   trackSize:NIGHTLY.descriptor.donorSize,fullSize:optionalFFullSize,
+   isAlternate:async file=>{
+    if(file.size<=NIGHTLY.source.size||file.size%2352!==0)return false;
+    try{await probeLinkedNightlyDonor(file,NIGHTLY.movies);return true;}catch{return false;}
+   }
+  });
+  if(!selected)throw Error(needsSource?'이 폴더에 완결편 원본 BIN이 없습니다.':'이 폴더에 F 본편 Track 1이나 합본 BIN/IMG가 없습니다.');
+ }catch(error){
+  if(token===state.editorSessionToken)optionalFStatus(error.message??'폴더를 읽지 못했습니다.');
+ }finally{optionalFSelecting=false;refreshOptionalF();}
+ if(!selected||token!==state.editorSessionToken||!mountedSoloEditor()||anyJobBusy())return;
+ if(needsSource)await acceptOptionalFStock(selected);
+ else connectOptionalF(selected);
+}
+const optionalFFolderInput=byId('nightlyFChoiceFolder');
+let optionalFFolderChoice=null;
+byId('nightlyFChoiceOpen').addEventListener('click',async()=>{
+ if(!mountedSoloEditor()||anyJobBusy()||optionalFSelecting)return;
+ const needsSource=optionalFNeedsSource(),token=state.editorSessionToken;
+ if(needsSource)optionalFStockInstruction(true);
+ if(state.fileSystemSupported){
+  let directory;
+  try{directory=await pickWorkflowDirectory({id:needsSource?'srwf-final-optional-original':'srwf-f-optional-folder',mode:'read'});}
+  catch(error){if(!isPickerCancellation(error)&&token===state.editorSessionToken)optionalFStatus('폴더를 열지 못했습니다. 다시 시도하거나 파일을 직접 골라 주세요.');return;}
+  if(directory)await acceptOptionalFFolder(directory,needsSource,token);
+  return;
+ }
+ if(!('webkitdirectory' in optionalFFolderInput)){
+  optionalFStatus('이 브라우저에서는 폴더를 열 수 없습니다. 파일을 직접 골라 주세요.');
+  return;
+ }
+ optionalFFolderChoice={needsSource,token};
+ optionalFFolderInput.click();
+});
+optionalFFolderInput.addEventListener('change',async()=>{
+ const choice=optionalFFolderChoice,files=Array.from(optionalFFolderInput.files??[]);
+ optionalFFolderChoice=null;optionalFFolderInput.value='';
+ if(choice&&files.length)await acceptOptionalFFolder(files,choice.needsSource,choice.token);
+});
+byId('nightlyFChoicePickFile').addEventListener('click',()=>{
+ if(!mountedSoloEditor()||anyJobBusy()||optionalFSelecting)return;
+ if(!optionalFNeedsSource()){byId('nightlyFChoiceFile').click();return;}
+ optionalFStockInstruction(false);
+ byId('nightlyFChoiceStock').click();
+});
+byId('nightlyFChoiceStock').addEventListener('change',async e=>{
+ const source=e.target.files?.[0];e.target.value='';
+ await acceptOptionalFStock(source);
 });
 byId('nightlyFChoiceFile').addEventListener('change',e=>{
  const donor=e.target.files?.[0];e.target.value='';
- const source=optionalFSource();
- if(!donor||!mountedSoloEditor()||anyJobBusy()||!(source instanceof Blob))return;
- optionalFStatus('F 파일을 검증하고 있습니다.');
- runOptionalF('connect',{source,donor});
+ connectOptionalF(donor);
 });
 byId('nightlyFChoiceClear').addEventListener('click',()=>{
  if(anyJobBusy())return;
@@ -10369,7 +10432,7 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "",
     "1. F부터 또는 완결편부터 시작",
     "- 완결편 원본만으로 롬·세이브 에디터를 열고 단독 BIN/CUE를 저장할 수 있습니다. 단독판은 보라색 로고에서 완결편으로 시작합니다.",
-    "- F부터 플레이하려면 롬 에디터 → 기타 → F 연동하기에서 F 본편 원본을 선택한 뒤 저장하세요. 연동판은 빨간 로고에서 ‘F부터 하기’ / ‘F완부터 하기’를 선택할 수 있습니다. 파일은 기기 밖으로 나가지 않습니다.",
+    "- F부터 플레이하려면 롬 에디터 → 기타 → F 연동하기에서 F 본편 원본이 든 폴더를 선택한 뒤 저장하세요. 연동판은 빨간 로고에서 ‘F부터 하기’ / ‘F완부터 하기’를 선택할 수 있습니다. 파일은 기기 밖으로 나가지 않습니다.",
     "- 단독 Nightly에서 맵 HP/EN·기체색 단축키(Y+L·Y+R)와 기본 기체색은 아직 연동판과 동일하지 않습니다.",
     "",
     "2. 편집과 이전 버전 이관",
