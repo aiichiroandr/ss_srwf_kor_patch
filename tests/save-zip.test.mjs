@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildSaveZip } from '../assets/save-zip.mjs';
+import { buildGameZip, buildSaveZip } from '../assets/save-zip.mjs';
 
 const files=[{name:'상대.bin',blob:new Blob(['123456789'])},{name:'상대.cue',blob:new Blob(['FILE "상대.bin" BINARY'])},{name:'원본-edited.bcr',blob:new Blob([Uint8Array.of(0,1,255)])}];
 test('three STORE members have UTF-8 names, matching local/central metadata and canonical CRC',async()=>{
@@ -26,4 +26,19 @@ test('zip refuses unsafe/duplicate names and cancels before publishing bytes',as
  await assert.rejects(buildSaveZip([files[0],{...files[1],name:'상대.BIN'},files[2]]),/ZIP/);
  const c=new AbortController();
  await assert.rejects(buildSaveZip(files,{signal:c.signal,onProgress:()=>c.abort()}),{name:'AbortError'});
+});
+test('the game download is a ZIP with just the BIN and matching CUE', async () => {
+ const pair = files.slice(0, 2);
+ const raw = new Uint8Array(await (await buildGameZip(pair)).arrayBuffer());
+ const end = raw.length - 22;
+ const view = new DataView(raw.buffer);
+ assert.equal(view.getUint16(end + 10, true), 2);
+ let at = view.getUint32(end + 16, true);
+ for (const { name } of pair) {
+  const length = view.getUint16(at + 28, true);
+  assert.equal(new TextDecoder().decode(raw.slice(at + 46, at + 46 + length)), name);
+  at += 46 + length;
+ }
+ assert.equal(at, end);
+ await assert.rejects(buildGameZip(files), /ZIP/);
 });

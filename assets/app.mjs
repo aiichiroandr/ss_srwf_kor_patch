@@ -4,6 +4,7 @@ import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1&srw4=20261207-1';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&carryfilename=20261128-1&solo=20261206-1';
+import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&gamezip=20261207-1';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&hpen=20261207-4';
 import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&hpen=20261207-4&srw4=20261207-1';
@@ -451,6 +452,8 @@ const elements = {
   editorDownloadActions: byId("editorDownloadActions"),
   editorDownloadBinLink: byId("editorDownloadBinLink"),
   editorDownloadCueLink: byId("editorDownloadCueLink"),
+  editorDownloadZipLink: byId("editorDownloadZipLink"),
+  workflowOutputMethods: byId("workflowOutputMethods"),
   editorDownloadSummary: byId("editorDownloadSummary"),
   workflowCopyHash: byId("workflowCopyHash"),
   unitPreviewImage: byId("unitPreviewImage"),
@@ -566,6 +569,7 @@ const state = {
   workflowBaseKind: "korean",
   workflowDirectOutput: false,
   workflowOutput: null,
+  workflowZipController: null,
   workflowSourceHandles: [],
   workflowCompanionHandles: [],
   editorSourceFallback: null,
@@ -767,11 +771,13 @@ elements.patchImageDialog.addEventListener("click", (event) => {
 elements.sourceButton.addEventListener("click", () => chooseSource());
 elements.patchButton.addEventListener("click", applyPatch);
 elements.redownloadButton.addEventListener("click", startFolderSafeDownload);
-elements.editorDownloadBinLink.addEventListener("click", event => {
+function markEditorDownloadRequested(event) {
   if (!event.defaultPrevented && state.editorSessionToken && !state.workflowDirectOutput && state.workflowOutput && state.editorDownloadUrls.length) {
     state.editorExportedRevision = state.editorEditRevision;
   }
-});
+}
+elements.editorDownloadBinLink.addEventListener("click", markEditorDownloadRequested);
+elements.editorDownloadZipLink.addEventListener("click", markEditorDownloadRequested);
 elements.cancelButton.addEventListener("click", cancelActiveJob);
 elements.cueButton.addEventListener("click", saveCueFile);
 elements.modePatchButton.addEventListener("click", () => setMode("patch"));
@@ -826,26 +832,31 @@ function resetOptionalF(){
 function finishOptionalF(){
   clearTimeout(optionalFDeadline);
   optionalFJob=null;
-  state.editorBusy=false;
   elements.editorProgressPanel.hidden=true;
-  updateControls();
+  finishEditorOperation();
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261207-4&srw4=20261207-1',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261207-4&srw4=20261207-1&savefeedback=20261207-1',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
   if(m.type==='progress'){
+   if(job.cancelRequested)return;
    watchOptionalF();
-   optionalFStatus((optionalPhases[m.phase]??'F 연동 처리 중')+(Number.isFinite(m.percent)?` · ${m.percent}%`:''));
+   if(job.exporting)updateEditorProgress(m);
+   else optionalFStatus((optionalPhases[m.phase]??'F 연동 처리 중')+(Number.isFinite(m.percent)?` · ${m.percent}%`:''));
    return;
   }
   finishOptionalF();
+  if(job.cancelRequested||m.type==='cancelled'){
+   announce('BIN/CUE 생성을 중단했습니다.');
+   return;
+  }
   if(m.type==='error'){
    const message=m.code==='DONOR_SIZE_MISMATCH'||m.code==='DONOR_HASH_MISMATCH'?'F 원본이나 연동 BIN을 확인하지 못했습니다. 기존 편집 내용은 유지됩니다.':m.message;
-   optionalFStatus(message);
    if(job.exporting)showEditorError('F 연동본을 저장하지 못했습니다',message);
+   else optionalFStatus(message);
    return;
   }
   if(m.type==='connected'&&m.sha256===NIGHTLY.target.sha256){
@@ -856,7 +867,6 @@ function getOptionalFWorker(){
    if(job.revision!==state.editorEditRevision||optionalFState?.token!==job.token)return;
    try{
     installEditorDownload(m.result);
-    state.editorExportedRevision=state.editorEditRevision;
    }catch(e){showEditorError('F 연동본을 저장하지 못했습니다',e.message);}
   }
   updateControls();
@@ -870,9 +880,19 @@ function getOptionalFWorker(){
 function runOptionalF(type,payload){
  const worker=getOptionalFWorker(),id=globalThis.crypto.randomUUID();
  optionalFJob={id,token:state.editorSessionToken,revision:state.editorEditRevision,exporting:type==='export'};
- state.editorBusy=true;updateControls();watchOptionalF();
+ state.editorBusy=true;
+ if(optionalFJob.exporting){
+  elements.editorError.hidden=true;
+  showEditorOutputProgress("BIN/CUE를 만들고 있습니다", "F 연동 BIN을 준비합니다.");
+ }
+ updateControls();
+ watchOptionalF();
  try{worker.postMessage({type,job:id,...payload});}
- catch(e){finishOptionalF();optionalFStatus(e.message);}
+ catch(error){
+  finishOptionalF();
+  if(type==='export')showEditorError('F 연동본을 저장하지 못했습니다',koreanMessage(error,'파일 생성 작업을 시작하지 못했습니다.'));
+  else optionalFStatus(error.message);
+ }
 }
 function optionalFNeedsSource(){return !(optionalFSource() instanceof Blob);}
 function trimOptionalFDonor(file){
@@ -1374,7 +1394,7 @@ elements.weaponOwnerList.addEventListener("click", (event) => handleJumpClick(ev
 elements.pilotHeroTargets.addEventListener("click", handleHeroEditorLink);
 elements.pilotHeroReturnButton.addEventListener("click", handleHeroEditorLink);
 document.addEventListener("keydown", handleEditorNavigationKey);
-elements.editorExportButton.addEventListener("click", () => navigateWorkflow("save"));
+elements.editorExportButton.addEventListener("click", () => enterWorkflowSave());
 let rememberedLinkedF=null;
 const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
@@ -2496,7 +2516,7 @@ function patchSideBusy() {
 }
 
 function editorSideBusy() {
-  return state.editorBusy || state.editorActive;
+  return state.editorBusy || state.editorActive || Boolean(state.workflowZipController);
 }
 
 function anyJobBusy() {
@@ -2698,7 +2718,7 @@ function focusWorkflowStage(stage, { returnTarget = null } = {}) {
     const target = !elements.workflowSaveButton.hidden && !elements.workflowSaveButton.disabled
       ? elements.workflowSaveButton
       : !elements.editorDownloadActions.hidden
-        ? elements.editorDownloadBinLink
+        ? state.workflowOutput?.zip ? elements.editorDownloadZipLink : elements.editorDownloadBinLink
         : elements.workflowSaveRegion;
     target?.focus?.({ preventScroll: true });
     return;
@@ -2789,6 +2809,15 @@ function pendingNightlyBuild() {
     && (state.workflowBaseKind === "stock" || state.editorBaseReleaseId !== state.release.id));
 }
 
+function enterWorkflowSave({ setupReturnTarget = null } = {}) {
+  navigateWorkflow("save", { setupReturnTarget });
+  if (state.workflowStage !== "save" || elements.workflowSaveButton.disabled) return;
+  if (pendingNightlyBuild() || state.editorProvenance === "nightly-linked") {
+    void exportEditorImage();
+    if (editorSideBusy()) elements.workflowSaveRegion.focus?.({ preventScroll: true });
+  }
+}
+
 async function prepareWorkflow(destination) {
   if (anyJobBusy() || !state.editorSessionToken || elements.editorWorkspace.hidden || !state.release || state.availability !== "ready") return;
   if (destination === 'editor' && !await requestEditorNotice()) return;
@@ -2802,7 +2831,7 @@ async function prepareWorkflow(destination) {
     if (!confirmReplaceEditorSession()) return;
     if (action === "rebuild" && destination === "save" && state.release.nightly) {
       if (!state.release.solo && !activeNightlyDonor()) return;
-      navigateWorkflow("save", { setupReturnTarget });
+      enterWorkflowSave({ setupReturnTarget });
       return;
     }
     const result = action === "rebuild" && destination === "editor" && state.workflowDirectOutput
@@ -2818,7 +2847,8 @@ async function prepareWorkflow(destination) {
     else beginEditorInspection(selection.blob, {localImage: true, origin: "native", release: state.release, plan: {stock: selection}});
     return;
   }
-  navigateWorkflow(destination, { setupReturnTarget });
+  if (destination === "save") enterWorkflowSave({ setupReturnTarget });
+  else navigateWorkflow(destination, { setupReturnTarget });
 }
 
 function syncModeUi() {
@@ -2962,25 +2992,33 @@ function syncModeUi() {
   }
   elements.workflowSkipEditor.disabled = !loaded || busy || (nightly && !state.release.solo && !donorMatchesSize);
   elements.workflowSkipEditor.textContent = keepsCurrentEdits ? "현재 편집 포함 저장" : "편집 없이 저장";
+  const makesNightlyOutput = nightly || state.editorProvenance === "nightly-linked";
+  const saveDestination = makesNightlyOutput ? "BIN/CUE를 만들어 ZIP으로 내려받습니다." : "BIN/CUE 저장 단계로 이동합니다.";
   elements.workflowSkipEditorDesc.textContent = loaded && !editable
     ? "선택한 이전 버전 한글 패치의 BIN/CUE 저장 단계로 이동합니다."
     : keepsCurrentEdits
-      ? `현재 편집한 변경 ${state.editorChangeCount.toLocaleString()}건을 포함한 BIN/CUE 저장 단계로 이동합니다.`
-      : "바로 저장하지 않고 BIN/CUE 저장 단계로 이동합니다.";
+      ? `현재 편집한 변경 ${state.editorChangeCount.toLocaleString()}건을 포함한 ${saveDestination}`
+      : makesNightlyOutput ? saveDestination : "바로 저장하지 않고 BIN/CUE 저장 단계로 이동합니다.";
   const preparingNightly = pendingNightlyBuild();
   elements.workflowSaveButton.disabled = !loaded || busy || (preparingNightly && !state.release.solo && !donorMatchesSize) || state.editorDownloadUrls.length > 0;
-  elements.workflowSaveButton.hidden = state.editorDownloadUrls.length > 0;
+  const creatingOutput = state.editorBusy && (state.editorOperation === "EXPORT" || optionalFJob?.exporting)
+    || preparingNightly && state.workflowDestination === "save" && state.editorActive || state.workflowZipController;
+  elements.workflowSaveButton.hidden = state.editorDownloadUrls.length > 0 || Boolean(creatingOutput);
+  elements.workflowSaveButton.textContent = state.workflowOutput?.zip ? "BIN/CUE ZIP 다시 만들기" : "BIN/CUE 만들기";
   elements.editorStorageBudget.hidden=!loaded||state.workflowDirectOutput||preparingNightly;
   elements.editorStorageCheck.disabled=!loaded||busy;
-  elements.workflowFolderSave.hidden = !state.workflowOutput || !state.fileSystemSupported;
+  elements.workflowFolderSave.hidden = !state.workflowOutput || state.workflowOutput.zip || !state.fileSystemSupported;
   elements.workflowFolderSave.disabled = busy;
   elements.workflowBackEditor.disabled = busy || (state.workflowDirectOutput && !state.release?.nightly) || (preparingNightly && !state.release.solo && !donorMatchesSize);
   elements.workflowBackSetup.disabled = busy;
   const saveLanguage = preparingNightly ? (state.release.solo?"v0.4 Nightly 한글 패치 · 완결편 단독":"v0.4 Nightly 한글 패치 · F 연동 예정") : editorOutputBaseText() + (
     (!mountedSoloEditor()&&state.editorProvenance === "nightly-linked") || state.workflowDirectOutput && state.release?.nightly && !state.release.solo ? " · F 연동" : ""
   );
-  elements.workflowSaveSummary.textContent = loaded ? `${saveLanguage} · 변경 ${state.editorChangeCount.toLocaleString()}건` : "파일 대기";
-  elements.workflowSaveSummary.title = loaded ? `${editorGameLabel(state.editorGameId)} · ${saveLanguage} · 이번 변경 ${state.editorChangeCount.toLocaleString()}건` : "";
+  const srw4 = state.editorProvenance === "nightly-linked" && (state.editorSrw4Connected
+    || [SOLO_SRW4_HASH, LINKED_SRW4_HASH].includes(state.editorBaseTargetHash));
+  const saveMode = srw4 ? saveLanguage + " · 제4차 연동" : saveLanguage;
+  elements.workflowSaveSummary.textContent = loaded ? `${saveMode} · 변경 ${state.editorChangeCount.toLocaleString()}건` : "파일 대기";
+  elements.workflowSaveSummary.title = loaded ? `${editorGameLabel(state.editorGameId)} · ${saveMode} · 이번 변경 ${state.editorChangeCount.toLocaleString()}건` : "";
   renderEditorFallbackNotice();
   renderReleaseDetected(loaded && !stock);
   renderEditorSource();
@@ -3965,16 +4003,13 @@ function handleEditorBuildMessage(event) {
   }
   if (release.solo) freshlyVerifiedSoloImages.add(result.outputBlob);
   if (state.workflowDestination === "save" && (release.nightly || !selectedReleaseEditable())) {
-    let cueBlob;
-    let binUrl = null;
-    let cueUrl = null;
     try {
-      cueBlob = new Blob([buildPatchedImageCue(release.target.filename, release.target.sha256)], {type:"application/x-cue;charset=utf-8"});
-      binUrl = globalThis.URL.createObjectURL(result.outputBlob);
-      cueUrl = globalThis.URL.createObjectURL(cueBlob);
+      const cue = new Blob([buildPatchedImageCue(release.target.filename, release.target.sha256)], {type:"application/x-cue;charset=utf-8"});
+      installWorkflowOutput({
+        bin: result.outputBlob, cue, imageName: release.target.filename,
+        cueName: release.target.cueFilename, sha256: result.targetSha256,
+      }, { zip: release.nightly === true });
     } catch {
-      if (binUrl) globalThis.URL.revokeObjectURL(binUrl);
-      if (cueUrl) globalThis.URL.revokeObjectURL(cueUrl);
       failEditorBuild("DOWNLOAD_LINK_FAILED", release);
       return;
     }
@@ -3993,22 +4028,15 @@ function handleEditorBuildMessage(event) {
     } else {
       state.editorSource = idleEditorSource();
     }
-    clearEditorDownloads();
-    state.editorDownloadUrls = [binUrl, cueUrl];
-    elements.editorDownloadBinLink.href = binUrl;
-    elements.editorDownloadBinLink.download = release.target.filename;
-    elements.editorDownloadCueLink.href = cueUrl;
-    elements.editorDownloadCueLink.download = release.target.cueFilename;
     elements.editorDownloadSummary.textContent = `${formatBytes(result.outputBlob.size)} · 전체 검증 완료`;
     elements.editorDownloadSummary.title = `${releaseTag(release.id)} · 패치 결과 전체 SHA-256 일치 · ${result.targetSha256}`;
-    elements.editorDownloadActions.hidden = false;
-    state.workflowOutput = {bin: result.outputBlob, cue: cueBlob, imageName:release.target.filename, cueName:release.target.cueFilename, sha256:result.targetSha256};
     if(release.nightly&&!release.solo)startAutoCarryover(result.outputBlob);
     state.workflowDirectOutput = true;
     state.workflowStage = "save";
     state.workflowSetupReturnTarget = "skip-editor";
     state.workflowDestination = null;
     state.editorSetupOpen = true;
+    if (state.workflowOutput.zip) void prepareNightlyZip(state.workflowOutput);
     updateControls();
     return;
   }
@@ -4534,6 +4562,11 @@ function clearDownloadArtifacts() {
 }
 
 function clearEditorDownloads() {
+  if (state.workflowZipController) {
+    state.workflowZipController.abort();
+    state.workflowZipController = null;
+    hideWorkflowZipProgress();
+  }
   autoCarryover.clear();
   for (const url of state.editorDownloadUrls) {
     try {
@@ -4553,6 +4586,9 @@ function clearEditorDownloads() {
   elements.editorDownloadCueLink.removeAttribute("href");
   elements.editorDownloadCueLink.removeAttribute("download");
   elements.editorDownloadCueLink.removeAttribute("title");
+  elements.editorDownloadZipLink.removeAttribute("href");
+  elements.editorDownloadZipLink.removeAttribute("download");
+  elements.editorDownloadZipLink.hidden = true;
   elements.editorDownloadActions.hidden = true;
   elements.editorDownloadSummary.textContent = "";
   elements.editorDownloadSummary.title = "";
@@ -5207,7 +5243,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4&srw4=20261207-1`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4&srw4=20261207-1&savefeedback=20261207-1`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -5992,17 +6028,39 @@ function updateEditorProgress(message) {
     showEditorProgress({ ...stage, percent: message.indeterminate === true ? null : percent });
     return;
   }
-  elements.editorProgressPercent.textContent = `${percent}%`;
-  elements.editorProgressBar.value = percent;
+  setEditorOutputProgressValue(message.indeterminate === true ? null : percent);
   const phases = {
     compress: ["수정한 게임 데이터를 다시 압축하고 있습니다", "새 게임 데이터가 원래 파일 자리에 들어가는지 확인합니다."],
     "output-hash": ["개인 수정 BIN을 확인하고 있습니다", "수정한 결과 전체의 SHA-256을 계산합니다."],
+    "srw4-source": ["제4차 ROM을 확인하고 있습니다", "연결한 ROM과 적용할 기체 자료를 검사합니다."],
+    "srw4-roster": ["제4차 기체 편성을 적용하고 있습니다", "새 게임과 F 1화 클리어 뒤의 초기 편성을 저장합니다."],
+    "nightly-edits": ["BIN/CUE를 만들고 있습니다", "검증된 F 연동 BIN에 편집값을 반영합니다."],
   };
   const [title, detail] = Object.hasOwn(phases, message.phase)
     ? phases[message.phase]
     : ["수정 데이터를 반영하고 있습니다", "기기 안에서 데이터를 처리합니다."];
   elements.editorProgressTitle.textContent = title;
   elements.editorProgressDetail.textContent = detail;
+}
+
+function setEditorOutputProgressValue(percent) {
+  if (percent === null) {
+    elements.editorProgressBar.removeAttribute("value");
+    elements.editorProgressPercent.textContent = "진행 중";
+  } else {
+    elements.editorProgressBar.value = percent;
+    elements.editorProgressPercent.textContent = `${percent}%`;
+  }
+}
+
+function showEditorOutputProgress(title, detail, percent = null) {
+  elements.editorProgressTitle.textContent = title;
+  elements.editorProgressDetail.textContent = detail;
+  setEditorOutputProgressValue(percent);
+  elements.editorProgressPanel.hidden = false;
+  elements.editorProgressPanel.setAttribute("aria-busy", "true");
+  elements.editorCancelButton.hidden = false;
+  elements.editorCancelButton.disabled = false;
 }
 
 function finishEditorOperation() {
@@ -6016,6 +6074,19 @@ function finishEditorOperation() {
 }
 
 function cancelEditorOperation() {
+  if (state.workflowZipController) {
+    elements.editorCancelButton.disabled = true;
+    state.workflowZipController.abort();
+    return;
+  }
+  if (optionalFJob?.exporting) {
+    if (optionalFJob.cancelRequested) return;
+    optionalFJob.cancelRequested = true;
+    elements.editorCancelButton.disabled = true;
+    elements.editorProgressDetail.textContent = "생성을 중단하고 있습니다.";
+    optionalFWorker.postMessage({ type: "cancel" });
+    return;
+  }
   if (!state.editorBusy || !state.editorWorker || !state.editorJobId) return;
   elements.editorCancelButton.disabled = true;
   elements.cancelButton.disabled = true;
@@ -9658,7 +9729,7 @@ function updateEditorRowFromForm(type) {
 
 // 값을 고치면 이미 만든 수정본은 더 이상 현재 편집 내용이 아니므로 받기 링크를 치운다.
 function invalidateEditorDownloads() {
-  if (state.editorDownloadUrls.length === 0) return;
+  if (!state.workflowOutput && state.editorDownloadUrls.length === 0) return;
   clearEditorDownloads();
   updateControls();
 }
@@ -9937,6 +10008,9 @@ function buildEditorExportRequest() {
 
 function checkEditorStorage(){return startEditorOutputJob('PREFLIGHT');}
 function exportEditorImage(){
+  if (state.workflowOutput?.zip && state.editorDownloadUrls.length === 0) {
+    return prepareNightlyZip(state.workflowOutput);
+  }
   if (pendingNightlyBuild()) {
     if (anyJobBusy() || elements.workflowSaveButton.disabled) return;
     state.workflowDestination = "save";
@@ -9992,14 +10066,8 @@ async function startEditorOutputJob(type) {
   elements.editorError.hidden = true;
   if(type==='PREFLIGHT')editorStorageUI.pending();
   setEditorStatus(type==='PREFLIGHT'?'저장 공간을 계산하고 있습니다.':"개인 수정 BIN/CUE를 만들고 있습니다.");
-  elements.editorProgressTitle.textContent = type==='PREFLIGHT'?'저장 공간을 계산하고 있습니다':"수정 데이터를 반영하고 있습니다";
-  elements.editorProgressDetail.textContent = "압축·디스크 무결성 확인 중";
-  elements.editorProgressPercent.textContent = "0%";
-  elements.editorProgressBar.value = 0;
-  elements.editorProgressPanel.hidden = false;
-  elements.editorProgressPanel.setAttribute("aria-busy", "true");
-  elements.editorCancelButton.hidden = false;
-  elements.editorCancelButton.disabled = false;
+  showEditorOutputProgress(type==='PREFLIGHT'?'저장 공간을 계산하고 있습니다':"수정 데이터를 반영하고 있습니다",
+    "압축·디스크 무결성 확인 중", 0);
   updateControls();
   try {
     getEditorWorker().postMessage({
@@ -10031,6 +10099,82 @@ function makeEditorDownloadPair(result){
   return {imageName,cueName,bin:result.outputBlob,cueBlob};
 }
 
+function installWorkflowOutput(output, { zip = false } = {}) {
+  const urls = [];
+  if (!zip) {
+    try {
+      urls.push(globalThis.URL.createObjectURL(output.bin));
+      urls.push(globalThis.URL.createObjectURL(output.cue));
+    } catch (error) {
+      for (const url of urls) globalThis.URL.revokeObjectURL(url);
+      throw new PatcherError("EDITOR_DOWNLOAD_FAILED", koreanMessage(error, "다운로드 링크를 만들지 못했습니다."));
+    }
+  }
+  clearEditorDownloads();
+  state.workflowOutput = zip ? { ...output, zip: true } : output;
+  state.editorDownloadUrls = urls;
+  elements.editorDownloadBinLink.hidden = zip;
+  elements.editorDownloadCueLink.hidden = zip;
+  if (!zip) {
+    elements.editorDownloadBinLink.href = urls[0];
+    elements.editorDownloadBinLink.download = output.imageName;
+    elements.editorDownloadCueLink.href = urls[1];
+    elements.editorDownloadCueLink.download = output.cueName;
+  }
+  elements.workflowOutputMethods.textContent = zip
+    ? "받은 ZIP을 풀면 같은 폴더에 BIN과 CUE가 들어 있습니다."
+    : "‘폴더에 저장’은 두 파일을 함께 저장합니다. 다운로드로 받으려면 BIN과 CUE를 모두 받아 이름을 바꾸지 말고 같은 폴더에 두세요.";
+  elements.editorDownloadActions.hidden = zip;
+}
+
+function hideWorkflowZipProgress() {
+  elements.editorProgressPanel.hidden = true;
+  elements.editorProgressPanel.setAttribute("aria-busy", "false");
+  elements.editorCancelButton.hidden = true;
+  elements.editorCancelButton.disabled = true;
+}
+
+async function prepareNightlyZip(output) {
+  if (anyJobBusy() || output !== state.workflowOutput || state.editorDownloadUrls.length) return;
+  const controller = new AbortController();
+  const { signal } = controller;
+  state.workflowZipController = controller;
+  elements.editorError.hidden = true;
+  showEditorOutputProgress("BIN과 CUE를 ZIP으로 묶고 있습니다", "완료되면 ZIP 다운로드를 시작합니다.", 0);
+  updateControls();
+  try {
+    let lastPercent = 0;
+    const archive = await buildGameZip(
+      [{ name: output.imageName, blob: output.bin }, { name: output.cueName, blob: output.cue }],
+      { signal, onProgress: (processed, total) => {
+        const percent = Math.floor(100 * processed / total);
+        if (percent !== lastPercent) {
+          lastPercent = percent;
+          setEditorOutputProgressValue(percent);
+        }
+      } },
+    );
+    if (signal.aborted || state.workflowOutput !== output) return;
+    const link = elements.editorDownloadZipLink;
+    const url = globalThis.URL.createObjectURL(archive);
+    state.editorDownloadUrls = [url];
+    link.href = url;
+    link.download = output.imageName.replace(/\.bin$/i, ".zip");
+    link.hidden = false;
+    elements.editorDownloadActions.hidden = false;
+    link.click();
+    announce("BIN과 CUE가 들어 있는 ZIP을 준비했습니다.");
+  } catch (error) {
+    if (!signal.aborted) showEditorError("ZIP을 준비하지 못했습니다", koreanMessage(error, "BIN/CUE ZIP을 다시 만들어 주세요."));
+  } finally {
+    if (state.workflowZipController === controller) {
+      state.workflowZipController = null;
+      hideWorkflowZipProgress();
+      updateControls();
+    }
+  }
+}
+
 function installEditorDownload(result) {
   if (!result
     || !(result.outputBlob instanceof Blob)
@@ -10051,36 +10195,18 @@ function installEditorDownload(result) {
     throw new PatcherError("EDITOR_DOWNLOAD_UNAVAILABLE", "이 브라우저에서는 수정 BIN 다운로드를 만들 수 없습니다.");
   }
   const {imageName,cueName,bin,cueBlob}=makeEditorDownloadPair(result);
-
-  let binUrl = null;
-  let cueUrl = null;
-  try {
-    binUrl = globalThis.URL.createObjectURL(bin);
-    cueUrl = globalThis.URL.createObjectURL(cueBlob);
-  } catch (error) {
-    if (binUrl) globalThis.URL.revokeObjectURL(binUrl);
-    if (cueUrl) globalThis.URL.revokeObjectURL(cueUrl);
-    throw new PatcherError("EDITOR_DOWNLOAD_FAILED", error?.message ?? "다운로드 링크를 만들지 못했습니다.");
-  }
-  // URLs for the new authenticated result exist before the old result is
-  // revoked, so a failed allocation above leaves the prior download intact.
-  clearEditorDownloads();
-  state.workflowOutput = {bin: result.outputBlob, cue: cueBlob, imageName, cueName, sha256: result.sha256};
+  const zip = state.editorProvenance === "nightly-linked";
+  installWorkflowOutput({bin, cue: cueBlob, imageName, cueName, sha256: result.sha256}, { zip });
   const hasLinkedUnits=state.editorUnits.some(row=>row.srw4Native===true);
   if(state.editorGameId==="srwf-final"&&(hasLinkedUnits||result.optionalF===true))startAutoCarryover(result.outputBlob,result.linkedBaseBlob);
   if(state.editorGameId==="srwf-f" && hasLinkedUnits)rememberedLinkedF=result.outputBlob;
   rememberEditorOutputReceipt(result.receipt);
-  state.editorDownloadUrls = [binUrl, cueUrl];
-  elements.editorDownloadBinLink.href = binUrl;
-  elements.editorDownloadBinLink.download = imageName;
-  elements.editorDownloadCueLink.href = cueUrl;
-  elements.editorDownloadCueLink.download = cueName;
   const summary = `${formatBytes(result.size)} · SHA-256 ${result.sha256} · ${state.workflowBaseKind === "stock" ? "원본 언어 유지" : releaseTag(state.editorBaseReleaseId) + " 기반"} · 개인용 BIN · 공개 릴리스가 아닙니다.`;
   elements.editorDownloadSummary.textContent = `${formatBytes(result.size)} · 구조·무결성 검사 완료`;
   elements.editorDownloadSummary.title = summary;
   elements.editorDownloadBinLink.title = summary;
   elements.editorDownloadCueLink.title = summary;
-  elements.editorDownloadActions.hidden = false;
+  if (zip) void prepareNightlyZip(state.workflowOutput);
 }
 
 function handleOperationComplete(message) {
@@ -10455,7 +10581,7 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "- 단독 Nightly에서 맵 HP/EN·기체색 단축키(Y+L·Y+R)와 기본 기체색은 아직 연동판과 동일하지 않습니다.",
     "",
     "2. 편집과 이전 버전 이관",
-    "- v0.3·F v0.5와 같은 메뉴에서 저장·롬 편집·세이브 편집을 엽니다. ‘편집 없이 저장’ 다음에 ‘BIN/CUE 만들기’를 누릅니다.",
+    "- ‘편집 없이 저장’ 또는 롬 에디터의 ‘BIN/CUE 저장’을 한 번 누르면 BIN과 CUE가 들어 있는 ZIP을 내려받습니다.",
     "- v0.3 커스텀본에서 내보낸 JSON으로 지원되는 기체·파일럿·무기 수치와 무기의 이동 후 사용(P)을 이관할 수 있습니다. 폰트나 모든 커스텀 기능을 옮기는 것은 아닙니다. v0.4 폰트는 Mona12(c) 고정입니다.",
     "- 롬 에디터 → 기타 → 제4차 ROM 연동에서 일본판 Rev 1 SFC·SMC·ZIP을 연결한 뒤 BIN/CUE를 저장하세요. F부터 시작하면 1화 클리어 뒤, F완결편부터 새로 시작하면 처음 열린 인터미션에서 기본 기체 5대를 사용할 수 있습니다. G크루저 2종은 변형으로 들어갑니다.",
     "- 세이브 에디터는 일반 저장의 자금·총 턴 수·파일럿 레벨·경험치를 편집합니다. 4차 연동 클리어 세이브는 그대로 불러오지 말고, 지원되는 F 연동 BIN과 함께 완결편 전용 변환 사본을 사용하세요.",
@@ -11004,7 +11130,8 @@ function updateControls() {
   // 받을 수 있는 결과가 있는 동안에는 그 결과가 현재 편집 내용이다. 값을 고치면 결과를 치우고 버튼이 돌아온다.
   elements.editorExportButton.hidden = false;
   elements.editorExportButton.textContent = state.editorDownloadUrls.length > 0 ? "BIN/CUE 결과" : "BIN/CUE 저장";
-  elements.editorCancelButton.disabled = !state.editorBusy;
+  elements.editorCancelButton.disabled = state.workflowZipController
+    ? state.workflowZipController.signal.aborted : !state.editorBusy;
   byId('debugEntry').disabled=!state.editorSessionToken||controlsLocked||!state.editorDebugRows.length;
   byId('debugEntryReset').disabled=!state.editorSessionToken||controlsLocked||!state.editorDebugRows.length;
   syncOutputSwitchControls(controlsLocked);

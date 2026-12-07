@@ -19,8 +19,14 @@ async function crc32(blob,{signal,onRead}){
  signal?.throwIfAborted();
  return (c^ZIP32_LIMIT)>>>0;
 }
-export async function buildSaveZip(files,{signal,onProgress}={}){
- if(!Array.isArray(files)||files.length!==3)throw zipError();
+export function buildSaveZip(files,options={}){
+ return buildStoreZip(files,3,options);
+}
+export function buildGameZip(files,options={}){
+ return buildStoreZip(files,2,options);
+}
+async function buildStoreZip(files,count,{signal,onProgress}){
+ if(!Array.isArray(files)||files.length!==count)throw zipError();
  const encoder=new TextEncoder(),seen=new Set();
  let payload=0,overhead=22;
  const entries=files.map(({name,blob})=>{

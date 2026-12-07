@@ -406,6 +406,79 @@ test("stock can skip editing and export unchanged without adding Korean patch by
  assert.equal(state.editorInputSize,FINAL_STOCK);
 });
 
+test("Nightly linked save starts one ZIP download and ignores the cancelled result", async () => {
+ reset();
+ const { SOLO } = await import("../assets/nightly-solo-build.mjs");
+ const { NIGHTLY } = await import("../assets/nightly-build.mjs");
+ const { SOLO_SRW4_HASH, LINKED_SRW4_HASH } = await import("../assets/nightly-srw4-profile.mjs");
+ await openSession("stock", nativeView());
+ Object.assign(state, {
+  release: SOLO, editorBaseReleaseId: SOLO.id, editorBaseTargetHash: SOLO_SRW4_HASH,
+  editorProvenance: "nightly-linked", workflowBaseKind: "korean",
+ });
+ hooks.navigateWorkflow("editor");
+ const donorInput = byId("nightlyFChoiceFile");
+ donorInput.files = [new SizedBlob(NIGHTLY.descriptor.donorSize, "F Track 1.bin")];
+ donorInput.dispatchEvent({ type: "change", target: donorInput });
+ const worker = workers.at(-1);
+ const connect = worker.last("connect");
+ worker.emit({ type: "connected", job: connect.job, sha256: NIGHTLY.target.sha256 });
+ const zipLink = byId("editorDownloadZipLink");
+ let downloadClicks = 0;
+ const clickZip = zipLink.click;
+ zipLink.click = () => { downloadClicks++; clickZip.call(zipLink); };
+ try {
+  byId("editorExportButton").click();
+  const first = worker.last("export");
+  assert.equal(state.workflowStage, "save");
+  assert.equal(first.srw4Installed, true);
+  assert.equal(byId("workflowSaveButton").hidden, true);
+  assert.equal(byId("editorProgressPanel").hidden, false);
+  worker.emit({ type: "progress", job: first.job, phase: "srw4-roster", indeterminate: true });
+  assert.match(byId("editorProgressTitle").textContent, /제4차 기체 편성/);
+  assert.equal(byId("editorProgressPercent").textContent, "진행 중");
+  const result = {
+   outputBlob: new SizedBlob(NIGHTLY.target.size, "linked.bin"),
+   size: NIGHTLY.target.size, bytesChanged: 2352, sha256: LINKED_SRW4_HASH, optionalF: true,
+   receipt: { schema: "srwf.editor-output-receipt.v1", gameId: NIGHTLY.gameId,
+    baseTargetSha256: NIGHTLY.target.sha256, size: NIGHTLY.target.size, sha256: LINKED_SRW4_HASH },
+  };
+  byId("editorCancelButton").click();
+  assert.deepEqual(worker.last("cancel"), { type: "cancel" });
+  worker.emit({ type: "exported", job: first.job, result });
+  assert.equal(byId("workflowSaveButton").hidden, false);
+  assert.equal(byId("editorDownloadActions").hidden, true);
+  assert.equal(byId("nightlyFChoiceOpen").textContent, "F 연동 해제");
+  assert.equal(downloadClicks, 0);
+  byId("workflowSaveButton").click();
+  // Real Blob length for the CRC loop, backed by references to one 2 MiB chunk.
+  const chunk = new Blob([new Uint8Array(2 * 1024 * 1024)]);
+  const outputBlob = new Blob([
+   ...Array(Math.floor(NIGHTLY.target.size / chunk.size)).fill(chunk),
+   chunk.slice(0, NIGHTLY.target.size % chunk.size),
+  ]);
+  worker.emit({ type: "exported", job: worker.last("export").job, result: { ...result, outputBlob } });
+  assert.match(byId("editorProgressTitle").textContent, /ZIP/);
+  for (let end = Date.now() + 10000; !downloadClicks && Date.now() < end;) await settle(20);
+  assert.equal(downloadClicks, 1);
+  assert.equal(byId("editorProgressPanel").hidden, true);
+  assert.equal(byId("editorDownloadActions").hidden, false);
+  assert.equal(byId("editorDownloadBinLink").hidden, true);
+  assert.equal(byId("editorDownloadCueLink").hidden, true);
+  assert.match(zipLink.download, /\.zip$/);
+  const exportCount = worker.messages.filter(message => message.type === "export").length;
+  byId("workflowBackEditor").click();
+  byId("editorExportButton").click();
+  assert.equal(worker.messages.filter(message => message.type === "export").length, exportCount);
+  assert.equal(byId("editorDownloadActions").hidden, false);
+  assert.equal(downloadClicks, 1);
+ } finally {
+  zipLink.click = clickZip;
+  byId("nightlyFChoiceOpen").click();
+  reset();
+ }
+});
+
 test("a refused new image preserves the existing session and rows",async()=>{
  reset(); await openSession("patched",viewFor()); const token=state.editorSessionToken;
  picks.next.push(patchedFolder()); await hooks.chooseSource();

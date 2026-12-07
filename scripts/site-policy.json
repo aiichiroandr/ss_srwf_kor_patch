@@ -601,8 +601,8 @@
       "sha256": "6874acbede1651dd5f7fb76247c32f95f67c1b0f27888df7ce53cea555112785"
     },
     "assets/nightly-main-editor.mjs": {
-      "bytes": 7760,
-      "sha256": "4defee45117b0670c8d2a172e6e76d2201a1c0a8650327ad97fcdea300bb605a"
+      "bytes": 7784,
+      "sha256": "13f42314c9d5d4173f96ab341cc6dcb514946c5fe0f0cc754579426c080c8da5"
     },
     "assets/nightly-solo-build.mjs": {
       "bytes": 1522,
@@ -625,8 +625,8 @@
       "sha256": "9d8d112117cc4ffd3d7b391c02f20f83eb50f1c0c92aec4c2eab0f7bb860a68a"
     },
     "assets/nightly-f-choice-worker.mjs": {
-      "bytes": 4612,
-      "sha256": "9f8d3a0dc48a386f84f553dc9fd09359f310fc96bb0bf7cff4fb2e71f8fe431e"
+      "bytes": 5070,
+      "sha256": "8e2ee9bb7cd3bc8d1f1f5486950363b2026aca226860b637e78f43993f5e9d0f"
     },
     "patches/srwf-final-20261206-v0-4-nightly-solo.srwfp": {
       "bytes": 6292847,

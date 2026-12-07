@@ -80,12 +80,14 @@ export async function writeNightlySrw4Image(base,connection,{signal,onProgress}=
  const {session,request,roster}=connection;
  if(session&&base.outputBlob!==session.sourceBlob)fail('연결할 때 확인한 완결편 BIN이 달라졌습니다.');
  const written=session?await exportEditedImage(session,request,{signal,onProgress}):base;
+ onProgress?.({phase:'srw4-roster',indeterminate:true});
  const writtenRoster=await changeSrw4StartImage(written.outputBlob,{gameId,config:roster,signal});
  const writtenF=session?null:await changeNightlyFFirstClearImage(writtenRoster.outputBlob,roster,{signal});
  const outputBlob=writtenF?.outputBlob??writtenRoster.outputBlob;
  if(outputBlob.size!==base.outputBlob.size||!writtenRoster.changedSectors.length)
   fail('제4차 초기 편성을 새 BIN에 저장하지 못했습니다.');
  const rosterSectors=new Set([...writtenRoster.changedSectors,...(writtenF?.changedSectors??[])]);
+ onProgress?.({phase:'output-hash',indeterminate:true});
  return {
   outputBlob,
   targetSha256:await hashNightlyBlob(outputBlob,signal),
