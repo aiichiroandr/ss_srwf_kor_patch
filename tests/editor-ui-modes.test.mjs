@@ -431,7 +431,8 @@ test("Nightly linked save starts one ZIP download and ignores the cancelled resu
   byId("editorExportButton").click();
   const first = worker.last("export");
   assert.equal(state.workflowStage, "save");
-  assert.equal(first.srw4Installed, true);
+  assert.equal(first.srw4Enabled, true);
+  assert.equal(Object.hasOwn(first, "srw4Source"), false);
   assert.equal(byId("workflowSaveButton").hidden, true);
   assert.equal(byId("editorProgressPanel").hidden, false);
   worker.emit({ type: "progress", job: first.job, phase: "srw4-roster", indeterminate: true });

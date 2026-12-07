@@ -69,7 +69,7 @@ import {WEAPON_VOICE_PROFILES} from './editor-weapon-voice-profiles.mjs?v=202611
 import { WEAPON_POST_MOVE_PROFILES } from './editor-weapon-post-move-profiles.mjs?v=20261113-alicecopies1&editorcompat=20261125-1';
 import {KILL_EXPERIENCE_PROFILES} from './editor-kill-experience-profiles.mjs?v=20261113-alicecopies1';
 import {readMapIcons} from './editor-map-icons.mjs?v=20261113-alicecopies1';
-import {createSrw4SourceStore} from './editor-srw4-source.mjs?v=20261113-alicecopies1';
+import {createSrw4SourceStore} from './editor-srw4-source.mjs?v=20261113-alicecopies1&srw4fast=20261207-1';
 import { createUnitStorage, normalizeUnitStorage, repackUnitAdditions } from './editor-unit-storage.mjs?v=20261113-alicecopies1';
 import { UNIT_STORAGE_PROFILES } from './editor-unit-storage-profiles.mjs?v=20261113-alicecopies1';
 import {normalizeUnitRestorations,repackUnitRestorations,appendConstructedUnitTable,UNUSED_UNIT_PRESETS} from './editor-unit-restoration.mjs?v=20261113-alicecopies1';
@@ -458,10 +458,8 @@ async function readMode1Sector(blob, lba, { signal, checksum = false } = {}) {
   return validateCdSector(sector, 1, checksum);
 }
 
-async function readCdExtentData(blob, lba, byteLength, mode, { signal, checksum = false } = {}) {
-  const result = new Uint8Array(byteLength);
+async function visitCdExtentSectors(blob, lba, byteLength, mode, { signal, checksum }, visit) {
   const count = Math.ceil(byteLength / SECTOR_USER_SIZE);
-  const userOffset = mode === 1 ? SECTOR_USER_OFFSET : 24;
   for (let first = 0; first < count; first += EXTENT_READ_SECTORS) {
     checkAbort(signal);
     const sectors = Math.min(EXTENT_READ_SECTORS, count - first);
@@ -472,11 +470,19 @@ async function readCdExtentData(blob, lba, byteLength, mode, { signal, checksum 
     for (let index = 0; index < sectors; index += 1) {
       checkAbort(signal);
       const sector = validateCdSector(block.subarray(index * SECTOR_SIZE, (index + 1) * SECTOR_SIZE), mode, checksum);
-      const written = (first + index) * SECTOR_USER_SIZE;
-      const take = Math.min(SECTOR_USER_SIZE, byteLength - written);
-      result.set(sector.subarray(userOffset, userOffset + take), written);
+      visit(sector, first + index);
     }
   }
+}
+
+async function readCdExtentData(blob, lba, byteLength, mode, { signal, checksum = false } = {}) {
+  const result = new Uint8Array(byteLength);
+  const userOffset = mode === 1 ? SECTOR_USER_OFFSET : 24;
+  await visitCdExtentSectors(blob, lba, byteLength, mode, { signal, checksum }, (sector, index) => {
+    const written = index * SECTOR_USER_SIZE;
+    const take = Math.min(SECTOR_USER_SIZE, byteLength - written);
+    result.set(sector.subarray(userOffset, userOffset + take), written);
+  });
   return result;
 }
 
@@ -4235,16 +4241,6 @@ export function createMode2Form1Sector(lba, payload) {
   return sector;
 }
 
-async function readCdSector(blob, lba, mode, signal, checksum) {
-  if (mode === 1) return readMode1Sector(blob, lba, { signal, checksum });
-  if (mode !== 2) fail("EDITOR_SECTOR_UNSUPPORTED", "Only MODE1 and MODE2 Form 1 data extents are supported.");
-  checkAbort(signal);
-  const offset = sectorAtOffset(blob, lba);
-  const sector = new Uint8Array(await blob.slice(offset, offset + SECTOR_SIZE).arrayBuffer());
-  checkAbort(signal);
-  return validateCdSector(sector, mode, checksum);
-}
-
 // These bounded extent operations also serve SCEDATA. They do not reinterpret an
 // unknown sector mode, resize a file, relocate an extent or edit its directory.
 export async function readCdUserExtent(blob, lba, byteLength, { mode = 1, signal, checksum = true } = {}) {
@@ -4262,22 +4258,24 @@ export async function rewriteCdUserExtent(blob, file, bytes, { mode = 1, signal 
   if (!(bytes instanceof Uint8Array) || bytes.length !== byteLength) {
     fail("EDITOR_ISO_MALFORMED", "A CD data edit must preserve its authenticated file length.");
   }
+  if (![1, 2].includes(mode) || !Number.isSafeInteger(lba) || lba < 0
+    || !Number.isSafeInteger(byteLength) || byteLength <= 0 || byteLength > MAX_DIRECTORY_BYTES) {
+    fail("EDITOR_ISO_MALFORMED", "Invalid bounded CD data extent.");
+  }
   const wanted = bytes.slice();
-  // Validate every input sector, including the last sector's padding, before writing.
-  const before = await readCdUserExtent(blob, lba, byteLength, { mode, signal });
   const updates = new Map(), userOffset = mode === 1 ? 16 : 24;
-  for (let written = 0; written < byteLength; written += SECTOR_USER_SIZE) {
-    checkAbort(signal);
+  // Validate each raw sector in a batch, then use the same bytes for edits.
+  await visitCdExtentSectors(blob, lba, byteLength, mode, { signal, checksum: true }, (original, index) => {
+    const written = index * SECTOR_USER_SIZE;
     const take = Math.min(SECTOR_USER_SIZE, byteLength - written);
     const next = wanted.subarray(written, written + take);
-    if (sameBytes(next, before.subarray(written, written + take))) continue;
-    const sectorLba = lba + written / SECTOR_USER_SIZE;
-    const sector = await readCdSector(blob, sectorLba, mode, signal, true);
+    if (sameBytes(next, original.subarray(userOffset, userOffset + take))) return;
+    const sector = original.slice();
     sector.set(next, userOffset);
     if (mode === 1) updateMode1Checksums(sector);
     else updateMode2Form1Checksums(sector);
-    updates.set(sectorLba, sector);
-  }
+    updates.set(lba + index, sector);
+  });
   const outputBlob = makeOutputBlob(blob, updates);
   const readBack = await readCdUserExtent(outputBlob, lba, byteLength, { mode, signal });
   if (!sameBytes(wanted, readBack)) fail("EDITOR_OUTPUT_INTERNAL", "The written CD data extent failed its read-back check.");

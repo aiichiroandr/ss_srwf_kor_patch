@@ -40,11 +40,19 @@ test('linked fourth-game source shows only its icon cards and keeps disconnect a
  const ui=createSrw4SourcePanel(root,{canConnect:()=>true,canUndo:()=>true,connect:async file=>{if(fail)throw Error('확인 실패');connected=file;return file?report:null;},undo:async()=>{undoCount++;return null;}});
  const input=root.querySelector('input[type="file"]');input.files=[{name:'fixture.sfc'}];input.dispatchEvent({type:'change',target:input});await wait();
  assert.equal(connected.name,'fixture.sfc');assert.equal(root.querySelectorAll('.srw4-source-asset').length,7);
+ const action=root.querySelector('#srw4SourceOpen');
+ assert.equal(action.textContent,'연결 해제');
+ assert.equal(root.querySelectorAll('button').some(button=>button.textContent==='제4차 ROM 연동'),false);
  assert.equal(root.querySelector('table'),null);assert.equal(root.querySelector('input[type="search"]'),null);
  assert.match(root.querySelector('[role="status"]').textContent,/7형태 추가/);
  fail=true;input.files=[{name:'bad.sfc'}];input.dispatchEvent({type:'change',target:input});await wait();
  assert.match(root.querySelector('[role="status"]').textContent,/확인 실패/);assert.equal(root.querySelectorAll('.srw4-source-asset').length,7);
  root.querySelectorAll('button').find(button=>button.textContent==='가져오기 취소').click();await wait();assert.equal(undoCount,1);assert.equal(root.querySelector('.srw4-source-results').hidden,true);
+ fail=false;
+ input.files=[{name:'fixture.sfc'}];input.dispatchEvent({type:'change',target:input});await wait();
+ action.click();await wait();
+ assert.equal(connected,null);
+ assert.equal(action.textContent,'제4차 ROM 연동');
  ui.reset();assert.equal(root.querySelector('.srw4-source-results').hidden,true);
 });
 
@@ -87,7 +95,7 @@ test('only an authenticated installation shows a badge, and ALICE is separate fr
  assert.equal(badge.hidden,false);
  assert.match(badge.textContent,/4차 기체 확장 적용됨.*ALICE 동승 OFF/);
  assert.match(source.textContent,/원본.*검증하면/);
- assert.equal(root.querySelectorAll('button').find(button=>button.textContent==='연결 해제').hidden,true);
+ assert.equal(root.querySelector('#srw4SourceOpen').textContent,'제4차 ROM 연동');
  panel.reset({aliceEnabled:true});
  assert.match(badge.textContent,/ALICE 동승 ON/);
  panel.reset({aliceEnabled:'true'});

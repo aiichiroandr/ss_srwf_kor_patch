@@ -1,13 +1,13 @@
 // Only the authenticated Nightly worker passes a sealed clean/numeric image to
 // this adapter. The regular editor still owns the unit, weapon and art writes.
-import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&srw4=20261207-1';
+import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&srw4=20261207-1&srw4fast=20261207-1';
 import {planSrw4UnusedImport} from './editor-srw4-unused.mjs?v=20261113-alicecopies1';
 import {EDITOR_FIELD_BOUNDS} from './editor-fields.mjs?v=20261113-alicecopies1';
 import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1';
-import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&srw4=20261207-1';
-import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&srw4=20261207-1';
-import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1';
+import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1';
+import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1';
 import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1';
 import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&hpen=20261207-4&srw4=20261207-1';
 
@@ -50,12 +50,12 @@ function planImport(view,session){
  };
  return {request,roster:makeSrw4StartRosterConfig(plan.units,{gameId})};
 }
-export async function prepareLinkedSrw4Roster(blob,{signal}={}){
- const installed=await readNightlyCarryoverCatalog(blob);
+export async function prepareLinkedSrw4Roster(blob,{signal,expectSha256,verifyBuiltBase}={}){
+ const installed=await readNightlyCarryoverCatalog(blob,{signal,expectSha256,verifyBuiltBase});
  signal?.throwIfAborted();
  return makeSrw4StartRosterConfig(installed.units,{gameId,aliceEnabled:installed.srw4Installed.aliceEnabled});
 }
-export async function connectNightlySrw4Source(base,sourceBlob,{signal,onProgress,solo}={}){
+export async function connectNightlySrw4Source(base,sourceBlob,{signal,onProgress,solo,linkedPreviewBlob}={}){
  const handle=await prepareSrw4EditorSource(sourceBlob,{signal,onProgress});
  if(nightlySrw4Installed(base.targetSha256)){
   const catalog=await verifyNightlySrw4EditorSource(base.outputBlob,handle,{signal});
@@ -68,6 +68,16 @@ export async function connectNightlySrw4Source(base,sourceBlob,{signal,onProgres
   ]);
   return {catalog,roster};
  }
+ if(linkedPreviewBlob){
+  onProgress?.({phase:'srw4-target-check',indeterminate:true});
+  const catalog=await verifyNightlySrw4EditorSource(linkedPreviewBlob,handle,{signal});
+  // The linked image already has these shapes. Keep the verified cartridge
+  // handle so a later solo export can still prepare its own insertion.
+  return {catalog:{...catalog,alreadyInstalled:false,addedUnitCount:7,beamApplied:true},pendingSolo:handle};
+ }
+ return prepareNightlySoloSrw4(base,handle,{signal,onProgress});
+}
+export async function prepareNightlySoloSrw4(base,handle,{signal,onProgress}={}){
  onProgress?.({phase:'srw4-target-check',indeterminate:true});
  const {session,view}=await inspectSolo(base,{signal});
  const {request,roster}=planImport(view,session);
@@ -75,7 +85,7 @@ export async function connectNightlySrw4Source(base,sourceBlob,{signal,onProgres
  const catalog=await attachSrw4EditorSource(session,handle,{signal,nightlySolo:true});
  return {catalog:{...catalog,nightly:true,addedUnitCount:7,beamApplied:true,aliceHint:'단독판 ALICE 동승 미지원'},session,request,roster};
 }
-export async function writeNightlySrw4Image(base,connection,{signal,onProgress}={}){
+export async function writeNightlySrw4Image(base,connection,{signal,onProgress,verifyOutput}={}){
  if(!connection?.roster)return base;
  const {session,request,roster}=connection;
  if(session&&base.outputBlob!==session.sourceBlob)fail('연결할 때 확인한 완결편 BIN이 달라졌습니다.');
@@ -87,10 +97,12 @@ export async function writeNightlySrw4Image(base,connection,{signal,onProgress}=
  if(outputBlob.size!==base.outputBlob.size||!writtenRoster.changedSectors.length)
   fail('제4차 초기 편성을 새 BIN에 저장하지 못했습니다.');
  const rosterSectors=new Set([...writtenRoster.changedSectors,...(writtenF?.changedSectors??[])]);
- onProgress?.({phase:'output-hash',indeterminate:true});
+ if(verifyOutput)onProgress?.({phase:'srw4-output',indeterminate:true});
+ const verified=verifyOutput?await verifyOutput(outputBlob,rosterSectors):null;
+ if(!verified)onProgress?.({phase:'output-hash',indeterminate:true});
  return {
-  outputBlob,
-  targetSha256:await hashNightlyBlob(outputBlob,signal),
+  outputBlob:verified?.outputBlob??outputBlob,
+  targetSha256:verified?.targetSha256??await hashNightlyBlob(outputBlob,signal),
   bytesChanged:(written.bytesChanged??0)+rosterSectors.size*2352,
  };
 }

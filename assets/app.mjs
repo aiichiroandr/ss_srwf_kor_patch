@@ -4,7 +4,7 @@ import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1&srw4=20261207-1';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&carryfilename=20261128-1&solo=20261206-1';
-import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&gamezip=20261207-1';
+import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&gamezip=20261207-2';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&hpen=20261207-4';
 import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&hpen=20261207-4&srw4=20261207-1';
@@ -23,7 +23,7 @@ import {aliceEditorRow,aliceCrewRequest,ALICE_EDITOR_FIELDS} from './editor-alic
 import {createAliceCrewEditor} from './editor-alice-crew-ui.mjs?v=20261113-alicecopies1';
 import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
 import {criticalValues,criticalChoices,criticalPercentLabel,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1';
-import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&savefast=20261114-6&source-ui=20261207-2';
+import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&savefast=20261114-6&source-ui=20261207-3';
 import {createFCampaignSourcePanel,campaignCanonicalTracks,campaignDownloadCue,ingameCanonicalTracks,ingameDownloadCue} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1';
 import {aliceUnitTargets} from './editor-alice-targets.mjs?v=20261113-alicecopies1';
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1';
@@ -786,7 +786,7 @@ let saveNameAuthority=null,savePilotAuthority=null;
 let saveCatalogSnapshot=null,saveCatalogPreparation=null,saveInputCatalog=null;
 const saveEditor = createSaveEditor(() => ({ inputCatalog:saveInputCatalog,revision:state.editorEditRevision,outputHash:saveCatalogSnapshot?.token===state.editorSessionToken&&saveCatalogSnapshot?.revision===state.editorEditRevision?saveCatalogSnapshot.view.targetHash:null, verified: Boolean(state.editorSessionToken) && !anyJobBusy(), scalarOnly:state.editorProvenance==="nightly-linked", gameId: state.editorGameId, pilots: saveCatalogSnapshot?.token===state.editorSessionToken?saveCatalogSnapshot.view.pilots:state.editorPilots, units: saveCatalogSnapshot?.token===state.editorSessionToken?saveCatalogSnapshot.view.units:state.editorUnits.filter(row=>!row.pendingConstruction), weapons: state.editorWeapons, partNames: state.editorPartNames, saveTitles: state.editorSaveTitles, sessionToken: state.editorSessionToken, saveNameSupport:state.editorSaveNameSupport, savePilotSupport:saveCatalogSnapshot?.token===state.editorSessionToken?saveCatalogSnapshot.pilotSupport:null, savePilotCatalog:saveCatalogSnapshot?.token===state.editorSessionToken?saveCatalogSnapshot.view.savePilotCatalog:null, preview: requestSaveEditorPreview, glyphMap:state.editorGlyphMap,glyphPending:state.editorGlyphRows.some(row=>row.characters!==row.original.characters),encodeText:encodeEditorInput,syncSaveGlyphTexts:texts=>{state.editorSaveNameTexts=new Map(texts);try{const plan=editorGlyphPlan(),changed=JSON.stringify(plan.entries)!==JSON.stringify(state.editorGlyphEntries);commitEditorGlyphPlan(plan);if(changed)updateEditorStatus('glyph',state.editorGlyphRows[0]);}catch(error){showEditorError('추가 글자를 적용할 수 없습니다',error.message);}},reserveGlyphCodes:codes=>{state.editorGlyphReserved=new Set(codes);} }), {prepare:()=>prepareWorkflow('save-editor'),verifyOutputCatalog:prepareSaveEditorCatalog,prepareGameBundle:prepareSaveGameBundle});
 let srw4SourceJob=null,srw4ImportUndo=null,srw4BaseMapIcons=null,srw4BasePending=false;
-let fCampaignSourceJob=null,nightlySrw4Rom=null;
+let fCampaignSourceJob=null;
 const fCampaignSourcePanel=createFCampaignSourcePanel(byId('fCampaignSourcePanel'),{
  context:()=>({available:PUBLIC_EDITOR_FEATURES.fCampaignImport&&state.editorGameId==='srwf-final'&&/-c$/.test(state.editorBaseReleaseId??'')&&state.workflowBaseKind==='korean',ready:Boolean(state.editorSessionToken)&&!anyJobBusy()}),
  connect:connectEditorFCampaignSource,cancel:cancelEditorOperation,
@@ -837,7 +837,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261207-4&srw4=20261207-1&savefeedback=20261207-1',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261207-4&srw4=20261207-1&savefeedback=20261207-1&fread=20261207-1&srw4fast=20261207-1',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -860,7 +860,7 @@ function getOptionalFWorker(){
    return;
   }
   if(m.type==='connected'&&m.sha256===NIGHTLY.target.sha256){
-   optionalFState={token:job.token,sha256:m.sha256};
+   optionalFState={token:job.token,sha256:m.sha256,linkedBaseBlob:m.linkedBaseBlob};
    clearEditorDownloads();
    optionalFStatus('F 연동 확인 완료 · 저장한 게임에서 시작 지점을 선택합니다.');
   }else if(m.type==='exported'&&job.exporting){
@@ -3810,7 +3810,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4&srw4fast=20261207-1',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -5243,7 +5243,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4&srw4=20261207-1&savefeedback=20261207-1`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4&srw4=20261207-1&savefeedback=20261207-1&srw4fast=20261207-1`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -5301,13 +5301,13 @@ function connectEditorSrw4Source(sourceBlob) {
   return new Promise((resolve,reject)=>{
     srw4SourceJob={resolve:catalog=>{try{if(importPlan){if(state.editorEditRevision!==revision||!catalog?.importReady)throw Error('검증 중 편집값이 바뀌어 기체 추가를 적용하지 않았습니다.');if(undo)srw4ImportUndo=undo;commitSrw4UnusedImport(importPlan,catalog);}state.editorSrw4Connected=Boolean(sourceBlob&&catalog?.importReady);
       if(nightly){
-        nightlySrw4Rom=state.editorSrw4Connected?sourceBlob:null;
         state.editorBattleComponentsPending=state.editorSrw4Connected;
         invalidateEditorDraft();
       }
       resolve(catalog);}catch(error){reject(error);}},reject};updateControls();
     const restorations=importPlan?.units.flatMap(row=>{const preset=row.pendingConstruction??row.construction?.preset;return preset?[{recordIndex:row.recordIndex,preset}]:[];});
-    try{getEditorWorker().postMessage({type,jobId,sessionToken:state.editorSessionToken,sourceBlob,...importPlan?{restorations}:{}});}
+    const linkedPreviewBlob=nightly&&sourceBlob&&optionalFState?.token===state.editorSessionToken?optionalFState.linkedBaseBlob:undefined;
+    try{getEditorWorker().postMessage({type,jobId,sessionToken:state.editorSessionToken,sourceBlob,linkedPreviewBlob,...importPlan?{restorations}:{}});}
     catch(error){srw4SourceJob=null;finishEditorOperation();reject(error);}
   });
 }
@@ -5436,7 +5436,7 @@ function dropEditorSession() {
   resetOptionalF();
   state.editorFCampaign=null;state.editorFCampaignOriginal=false;state.editorCanonicalSize=null;state.editorIngame=null;fCampaignSourcePanel.reset();
   if(srw4SourceJob){srw4SourceJob.reject(new DOMException('ROM 세션이 닫혔습니다.','AbortError'));srw4SourceJob=null;}
-  srw4SourcePanel.reset();state.editorSrw4Connected=false;nightlySrw4Rom=null;
+  srw4SourcePanel.reset();state.editorSrw4Connected=false;
   srw4ImportUndo=null;srw4BaseMapIcons=null;
   state.editorTailReferenceBlob = null;
   previewResources.clear();
@@ -5889,7 +5889,7 @@ function installEditorRows(view) {
   fCampaignSourcePanel.restore(state.editorFCampaign);
   clearEditorOwnedDraftMarkers();
   weaponNameControl.reset();
-  srw4SourcePanel.reset(view.srw4Installed);state.editorSrw4Connected=false;nightlySrw4Rom=null;
+  srw4SourcePanel.reset(view.srw4Installed);state.editorSrw4Connected=false;
   aliceCrewEditor.reset();
   srw4ImportUndo=null;
   state.editorAliceConstructionDefault=null;
@@ -6034,6 +6034,7 @@ function updateEditorProgress(message) {
     "output-hash": ["개인 수정 BIN을 확인하고 있습니다", "수정한 결과 전체의 SHA-256을 계산합니다."],
     "srw4-source": ["제4차 ROM을 확인하고 있습니다", "연결한 ROM과 적용할 기체 자료를 검사합니다."],
     "srw4-roster": ["제4차 기체 편성을 적용하고 있습니다", "새 게임과 F 1화 클리어 뒤의 초기 편성을 저장합니다."],
+    "srw4-output": ["제4차 적용 결과를 확인하고 있습니다", "바뀐 구간을 검수본과 대조합니다."],
     "nightly-edits": ["BIN/CUE를 만들고 있습니다", "검증된 F 연동 BIN에 편집값을 반영합니다."],
   };
   const [title, detail] = Object.hasOwn(phases, message.phase)
@@ -10056,7 +10057,9 @@ async function startEditorOutputJob(type) {
      if(row[field]!==row.nightlyStock[field])edits.push({kind,id:row.recordIndex,field,value:row[field]});
     }
    }
-   runOptionalF('export',{edits,srw4Source:nightlySrw4Rom,srw4Installed:state.editorBaseTargetHash===SOLO_SRW4_HASH});
+   // The active editor has already verified the exact Rev 1 cartridge. The
+   // authenticated F base already carries its matching artwork and assets.
+   runOptionalF('export',{edits,srw4Enabled:state.editorSrw4Connected||state.editorBaseTargetHash===SOLO_SRW4_HASH});
    return;
   }
   const jobId = `editor-${Date.now()}-${++state.editorSequence}-${Math.random().toString(16).slice(2, 10)}`;
@@ -10146,7 +10149,7 @@ async function prepareNightlyZip(output) {
     let lastPercent = 0;
     const archive = await buildGameZip(
       [{ name: output.imageName, blob: output.bin }, { name: output.cueName, blob: output.cue }],
-      { signal, onProgress: (processed, total) => {
+      { signal, verifiedBinCrc32: output.verifiedBinCrc32, onProgress: (processed, total) => {
         const percent = Math.floor(100 * processed / total);
         if (percent !== lastPercent) {
           lastPercent = percent;
@@ -10196,7 +10199,10 @@ function installEditorDownload(result) {
   }
   const {imageName,cueName,bin,cueBlob}=makeEditorDownloadPair(result);
   const zip = state.editorProvenance === "nightly-linked";
-  installWorkflowOutput({bin, cue: cueBlob, imageName, cueName, sha256: result.sha256}, { zip });
+  installWorkflowOutput({
+    bin, cue: cueBlob, imageName, cueName, sha256: result.sha256,
+    verifiedBinCrc32: result.optionalF ? result.verifiedBinCrc32 : undefined,
+  }, { zip });
   const hasLinkedUnits=state.editorUnits.some(row=>row.srw4Native===true);
   if(state.editorGameId==="srwf-final"&&(hasLinkedUnits||result.optionalF===true))startAutoCarryover(result.outputBlob,result.linkedBaseBlob);
   if(state.editorGameId==="srwf-f" && hasLinkedUnits)rememberedLinkedF=result.outputBlob;

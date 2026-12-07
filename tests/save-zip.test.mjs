@@ -42,3 +42,15 @@ test('the game download is a ZIP with just the BIN and matching CUE', async () =
  assert.equal(at, end);
  await assert.rejects(buildGameZip(files), /ZIP/);
 });
+test('a verified BIN CRC makes the same ZIP without reading the BIN during packaging', async () => {
+ class UnreadableSliceBlob extends Blob {
+  slice() { throw new Error('BIN bytes must not be read for CRC again'); }
+ }
+ const pair = files.slice(0, 2);
+ const expected = await (await buildGameZip(pair)).arrayBuffer();
+ const actual = await buildGameZip([{ ...pair[0], blob: new UnreadableSliceBlob(['123456789']) }, pair[1]], {
+  verifiedBinCrc32: 0xcbf43926,
+ });
+ assert.deepEqual(await actual.arrayBuffer(), expected);
+ await assert.rejects(buildGameZip(pair, { verifiedBinCrc32: -1 }), /ZIP/);
+});

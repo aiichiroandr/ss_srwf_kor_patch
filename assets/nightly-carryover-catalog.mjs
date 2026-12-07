@@ -24,25 +24,32 @@ const assert=Object.assign((condition,message)=>{if(!condition)throw Error(messa
  equal:(a,b,message)=>{if(a!==b)throw Error(message??"Nightly 승계 데이터가 다릅니다.");},
  deepEqual:(a,b)=>{if(a.length!==b.length||a.some((v,i)=>v!==b[i]))throw Error("Nightly ALICE 연결이 다릅니다.");}
 });
-async function shaBlob(blob){
+async function shaBlob(blob,signal){
  const h=new Sha256();
- for(let p=0;p<blob.size;p+=1048576)h.update(new Uint8Array(await blob.slice(p,p+1048576).arrayBuffer()));
+ for(let p=0;p<blob.size;p+=1048576){
+  signal?.throwIfAborted();
+  h.update(new Uint8Array(await blob.slice(p,p+1048576).arrayBuffer()));
+ }
+ signal?.throwIfAborted();
  return h.hex();
 }
-export async function readNightlyCarryoverCatalog(blob,{baseBlob}={}) {
+export async function readNightlyCarryoverCatalog(blob,{baseBlob,signal,expectSha256,verifyBuiltBase}={}) {
  const gameId='srwf-final';
+ signal?.throwIfAborted();
  assert.equal(blob.size,644650272,'Nightly size mismatch');
- const targetHash=await shaBlob(blob);
+ // Only a same-worker proof on this exact Blob may avoid the full hash.
+ const targetHash=NIGHTLY_HASHES.has(expectSha256)&&verifyBuiltBase?.(blob,expectSha256)===true
+  ? expectSha256 : await shaBlob(blob,signal);
  if(!NIGHTLY_HASHES.has(targetHash)){
   if(!(baseBlob instanceof Blob)||baseBlob.size!==blob.size)throw Error('편집한 Nightly BIN은 같은 차수의 미편집 F 연동 BIN도 선택해 주세요.');
   const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-4&srw4=20261207-1');
-  const match=await openNightlyEditor(baseBlob,blob);
+  const match=await openNightlyEditor(baseBlob,blob,{signal});
   if(!NIGHTLY_HASHES.has(match.baseSha256))throw Error('승계에 사용할 F 연동 BIN 기준판이 아닙니다.');
  }
  const header=new TextDecoder('latin1').decode(await blob.slice(16,112).arrayBuffer());
  assert(header.startsWith('SEGA SEGASATURN')&&header.includes('T-20612G'),'Unexpected Final header');
- const files=await locateIsoFiles(blob,undefined,['TSR.BIN','FACE.BIN','KOM.PAC']);
- const read=n=>readCdUserExtent(blob,files[n].extentLba,files[n].byteLength);
+ const files=await locateIsoFiles(blob,signal,['TSR.BIN','FACE.BIN','KOM.PAC']);
+ const read=n=>readCdUserExtent(blob,files[n].extentLba,files[n].byteLength,{signal});
  const kom=decodeFramedLz(await read('kom.pac'),131072).output;
  assert.equal(digest(kom),'326624e28afb16bec434b3381d5cae94c531b72c521d570615ae0b27a89b9abe');
  // This exact private ALICE carrier is compact (flag 4); public editor rejection

@@ -1,5 +1,5 @@
-// ZIP32 STORE: read fixed-size slices for CRC, then assemble Blob references
-// instead of copying the disc into an ArrayBuffer or recompressing it.
+// ZIP32 STORE: calculate a missing CRC in fixed-size slices, then assemble
+// Blob references without copying the disc into RAM or recompressing it.
 const ZIP32_LIMIT=0xffffffff,CHUNK=2*1024*1024,UTF8=0x0800;
 const table=Uint32Array.from({length:256},(_,i)=>{
  for(let b=0;b<8;b++)i=(i>>>1)^((i&1)?0xedb88320:0);
@@ -22,10 +22,12 @@ async function crc32(blob,{signal,onRead}){
 export function buildSaveZip(files,options={}){
  return buildStoreZip(files,3,options);
 }
-export function buildGameZip(files,options={}){
- return buildStoreZip(files,2,options);
+// A caller may supply the CRC of an already authenticated first BIN member.
+// Personal outputs without a known CRC use the same bounded read as before.
+export function buildGameZip(files,{verifiedBinCrc32,...options}={}){
+ return buildStoreZip(files,2,options,verifiedBinCrc32);
 }
-async function buildStoreZip(files,count,{signal,onProgress}){
+async function buildStoreZip(files,count,{signal,onProgress},verifiedBinCrc32){
  if(!Array.isArray(files)||files.length!==count)throw zipError();
  const encoder=new TextEncoder(),seen=new Set();
  let payload=0,overhead=22;
@@ -37,10 +39,16 @@ async function buildStoreZip(files,count,{signal,onProgress}){
   seen.add(key);payload+=blob.size;overhead+=76+2*nameBytes.length;
   return {nameBytes,blob};
  });
+ if(verifiedBinCrc32!==undefined&&(!Number.isInteger(verifiedBinCrc32)||verifiedBinCrc32<0
+   ||verifiedBinCrc32>ZIP32_LIMIT||!/\.bin$/i.test(files[0].name)))throw zipError();
  if(payload+overhead>=ZIP32_LIMIT)throw zipError();
  const parts=[],central=[];let offset=0,processed=0;
- for(const {nameBytes,blob} of entries){
-  const crc=await crc32(blob,{signal,onRead:n=>{processed+=n;onProgress?.(processed,payload);}});
+ const onRead=n=>{processed+=n;onProgress?.(processed,payload);};
+ for(const [index,{nameBytes,blob}] of entries.entries()){
+  signal?.throwIfAborted();
+  let crc;
+  if(index===0&&verifiedBinCrc32!==undefined){crc=verifiedBinCrc32;onRead(blob.size);}
+  else crc=await crc32(blob,{signal,onRead});
   const size=blob.size,length=nameBytes.length,[local,lh]=bytes(30),[record,ch]=bytes(46);
   put32(lh,0,0x04034b50);put16(lh,4,20);put16(lh,6,UTF8);put16(lh,12,0x21);
   put32(lh,14,crc);put32(lh,18,size);put32(lh,22,size);put16(lh,26,length);

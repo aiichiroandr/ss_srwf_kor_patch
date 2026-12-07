@@ -464,7 +464,8 @@ async function checkedApply(source,donor,plan,opts={}){
   const step=SOLO_INTEGRITY.sourceBlockBytes;
   if(native&&(plan.standalone||opts.packLinkedSourceReads===true))
    packedReads=await planPackedReads(source,plan,step,opts.signal);
-  if(native&&plan.standalone&&!opts.writer)verifiedCopies=await planVerifiedCopies(source,plan,refs,native,step,opts.signal);
+  if(native&&!opts.writer&&(plan.standalone||opts.packLinkedSourceReads===true))
+   verifiedCopies=await planVerifiedCopies(source,plan,refs,native,step,opts.signal);
   const onBlock=packedReads||verifiedCopies?async(i,bytes)=>{
    packedReads?.onBlock(i,bytes);
    await verifiedCopies?.onBlock(i,bytes);

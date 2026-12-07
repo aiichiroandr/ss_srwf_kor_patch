@@ -82,6 +82,16 @@ function trackReads(blob, afterRead = () => {}) {
 }
 
 for (const mode of [1, 2]) {
+  test(`MODE${mode} rewrites an entire extent using three source reads`, async () => {
+    const { sectors } = largeDisc(mode);
+    const tracked = trackReads(new Blob(sectors));
+    const wanted = new Uint8Array(sectors.length * 2048).fill(255);
+    const result = await rewriteCdUserExtent(tracked.blob, { extentLba: 0, byteLength: wanted.length }, wanted, { mode });
+    assert.equal(result.changedSectors.length, sectors.length);
+    assert.equal(tracked.reads.length, 3);
+    assert.deepEqual(await readCdUserExtent(result.outputBlob, 0, wanted.length, { mode }), wanted);
+  });
+
   test(`MODE${mode} reads 258 complete raw sectors in three bounded I/O calls with exact partial output`, async () => {
     const { sectors, payloads } = largeDisc(mode), byteLength = 257 * 2048 + 117;
     const tracked = trackReads(new Blob(sectors));

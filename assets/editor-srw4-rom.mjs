@@ -242,6 +242,27 @@ function readBankIcon(source,bank,iconId){
   return {width:16,height:16,indexed,sourceOffsets,canonicalSha256:canonicalizeSrw4Icon(indexed).sha256,paletteAvailable:false};
 }
 
+// The one accepted ROM is authenticated before this runs. Its icon bank
+// and six anchor matches were recorded in SRW4_SOURCE_IMPORT_20261027.md.
+function probeVerifiedRev1IconBank(source,references,signal){
+  const bank={base:0x2f7000,layout:'sheet16'};
+  const matches=[];
+  let candidates=0;
+  for(const {unitId,iconId} of references.units){
+    const fingerprints=SRW4_ICON_FINGERPRINTS.filter(f=>f.unitId===unitId);
+    if(!fingerprints.length)continue;
+    cancelled(signal);
+    const {indexed,sourceOffsets,canonicalSha256}=readBankIcon(source,bank,iconId);
+    candidates++;
+    for(const fingerprint of fingerprints){
+      if(fingerprint.sha256!==canonicalSha256)continue;
+      matches.push({key:fingerprint.key,unitId,referenceCrop:fingerprint.crop,canonicalSha256,
+        layout:bank.layout,linear:false,alignment:0,sourceOffset:sourceOffsets[0],sourceOffsets,indexed});
+    }
+  }
+  return {matches,candidates};
+}
+
 // Rev 1 map OBJ palettes: the 15 visible words have a 30-byte stride.
 // CGRAM banks 12..15 in the original game's map were compared byte-for-byte
 // with these ROM ranges. Index zero is transparent; its word overlaps the
@@ -268,8 +289,12 @@ export async function scanSrw4Icons(input,{signal,onProgress,alignments=[0]}={})
   const {canonical,headerBytes}=await canonicalInput(input,signal),identity=Object.freeze({...await identifySrw4Rom(canonical,{signal}),headerBytes});
   const references=readSrw4Units(canonical),result=catalog(identity,references);
   onProgress?.({phase:'srw4-icon-scan',indeterminate:true});
-  const probe=await probeSrw4RawIcons(canonical,{signal,onProgress:progress=>onProgress?.({...progress,phase:'srw4-icon-scan',indeterminate:true}),alignments,maxCandidates:Math.min(16000000,500000*alignments.length)});
+  const knownBank=alignments.length===1&&alignments[0]===0;
+  const probe=knownBank?probeVerifiedRev1IconBank(canonical,references,signal)
+    :await probeSrw4RawIcons(canonical,{signal,onProgress:progress=>onProgress?.({...progress,phase:'srw4-icon-scan',indeterminate:true}),alignments,maxCandidates:Math.min(16000000,500000*alignments.length)});
   const {bankCandidates,confirmedBank,ambiguous}=resolveSrw4IconBank(probe.matches,references,{sourceBytes:canonical.length});
+  if(knownBank&&confirmedBank?.anchors.length!==6)
+    fail('SRW4_IMAGE_LAYOUT','검증된 Rev 1 아이콘 뱅크의 여섯 기준 기체가 일치하지 않습니다.');
   for(const asset of result.assets){
     const exact=probe.matches.filter(m=>m.unitId===asset.unitId);
     if(!confirmedBank){asset.reason=ambiguous?'ICON_BANK_AMBIGUOUS':'ICON_BANK_NOT_ESTABLISHED';continue;}

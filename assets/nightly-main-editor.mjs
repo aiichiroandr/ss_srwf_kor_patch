@@ -1,5 +1,5 @@
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1';
-import {clearNightlySrw4Source,connectNightlySrw4Source,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&savefeedback=20261207-1';
+import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1&srw4=20261207-1';
 import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&hpen=20261207-4&srw4=20261207-1';
@@ -59,7 +59,14 @@ function requireRequest(session,request){
  return data;
 }
 export async function exportNightlyMainEditor(session,request,{signal,onProgress}={}){
- const {bounded,view,srw4,base}=requireRequest(session,request);
+ const data=requireRequest(session,request);
+ const {bounded,view,base}=data;
+ let {srw4}=data;
+ if(srw4?.pendingSolo){
+  const prepared=await prepareNightlySoloSrw4({outputBlob:base,targetSha256:view.baseTargetSha256},srw4.pendingSolo,{signal,onProgress});
+  signal?.throwIfAborted();
+  data.srw4=srw4=prepared;
+ }
  let written;
  if(srw4?.roster){
   const clean=srw4.output??await writeNightlySrw4Image({outputBlob:base,targetSha256:view.baseTargetSha256},srw4,{signal,onProgress});
@@ -91,7 +98,7 @@ export function previewNightlyMainRecord(session,kind,id,options){
 }
 export function nightlyMainBase(session){return owners.get(session)?.base;}
 
-export async function attachNightlyMainSrw4(session,prepared,{signal,onProgress}={}){
+export async function attachNightlyMainSrw4(session,prepared,{signal,onProgress,linkedPreviewBlob}={}){
  const data=owners.get(session);
  if(!data)fail('검증된 나이틀리 세션을 먼저 열어 주세요.');
  const baseHash=data.view.baseTargetSha256;
@@ -99,7 +106,9 @@ export async function attachNightlyMainSrw4(session,prepared,{signal,onProgress}
   fail('제4차 ROM을 연결하려면 최신 v0.4 나이틀리 BIN을 열어 주세요.');
  const solo=Boolean(soloTargetStem(baseHash));
  const base={outputBlob:data.base,targetSha256:data.view.baseTargetSha256};
- const connection=await connectNightlySrw4Source(base,prepared,{signal,onProgress,solo});
+ const linkedPreview=solo&&linkedPreviewBlob instanceof Blob&&linkedPreviewBlob.size===NIGHTLY.target.size
+  ?linkedPreviewBlob:undefined;
+ const connection=await connectNightlySrw4Source(base,prepared,{signal,onProgress,solo,linkedPreviewBlob:linkedPreview});
  signal?.throwIfAborted();
  clearNightlySrw4Source(data.srw4);
  data.srw4=connection;
