@@ -1,9 +1,11 @@
+import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {clearNightlySrw4Source,connectNightlySrw4Source,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
-import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&hpen=20261207-4';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1&srw4=20261207-1';
+import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&hpen=20261207-4&srw4=20261207-1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&hpen=20261207-4';
-import {fieldSpecs,hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-4';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4';
+import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-4&srw4=20261207-1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4&srw4=20261207-1';
 
 const sha=NIGHTLY.target.sha256;
 const owners=new WeakMap();
@@ -43,7 +45,7 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBas
  const session={sessionToken,sourceBlob:src,descriptor:{...descriptor,targetSha256:actual,targetSize:src.size,baseTargetSha256:baseSha}};
  const view={
   ...rows,sessionToken,gameId:'srwf-final',targetHash:actual,baseTargetSha256:baseSha,baseImageKind:'korean',
-  baseReleaseId:NIGHTLY.id,acceptedReleaseMatch:actual===baseSha,provenanceMode:'nightly-linked',
+  srw4Installed:nightlySrw4Installed(baseSha),baseReleaseId:NIGHTLY.id,acceptedReleaseMatch:actual===baseSha,provenanceMode:'nightly-linked',
   unitCount:rows.units.length,pilotCount:rows.pilots.length,weaponCount:rows.weapons.length,
   pilotAliases:[],unitAbilityNames:[],pilotAbilityNames:[],partNames:[],
  };
@@ -56,16 +58,30 @@ function requireRequest(session,request){
   !Array.isArray(request.nightlyEdits))fail('Nightly에서 검증된 수치 및 이동 후 공격(P) 변경만 저장할 수 있습니다.');
  return data;
 }
-export async function exportNightlyMainEditor(session,request,{signal}={}){
- const {bounded,view}=requireRequest(session,request);
- const written=await bounded.save(request.nightlyEdits,{signal}),size=written.outputBlob.size,sha256=written.targetSha256;
+export async function exportNightlyMainEditor(session,request,{signal,onProgress}={}){
+ const {bounded,view,srw4,base}=requireRequest(session,request);
+ let written;
+ if(srw4?.roster){
+  const clean=srw4.output??await writeNightlySrw4Image({outputBlob:base,targetSha256:view.baseTargetSha256},srw4,{signal,onProgress});
+  const expected=soloTargetStem(view.baseTargetSha256)?SOLO_SRW4_HASH:LINKED_SRW4_HASH;
+  if(clean.targetSha256!==expected)fail('제4차 연결을 저장한 BIN이 검증본과 일치하지 않습니다.');
+  signal?.throwIfAborted();
+  srw4.output=clean;
+  const preset=bounded.preset(request.nightlyEdits);
+  const edited=Object.values(preset.entries).some(rows=>rows.length)
+   ?await writeNightlyPreset(clean.outputBlob,preset,{signal}):null;
+  written=edited?{...edited,bytesChanged:clean.bytesChanged+edited.bytesChanged}:clean;
+ }else{
+  written=await bounded.save(request.nightlyEdits,{signal});
+ }
+ const size=written.outputBlob.size,sha256=written.targetSha256;
  const name=bounded.stem+'-custom-'+sha256.slice(0,8);
  const cueText=soloTargetStem(view.baseTargetSha256)?['FILE "'+name+'.bin" BINARY',...SOLO_CUE_TRACKS,''].join('\r\n'):['FILE "'+name+'.bin" BINARY','  TRACK 01 MODE1/2352','    INDEX 01 00:00:00','  TRACK 02 MODE2/2352','    INDEX 00 17:03:64','    INDEX 01 17:06:64','  TRACK 03 AUDIO','    INDEX 00 56:59:20','    INDEX 01 57:01:20','  TRACK 04 MODE1/2352','    INDEX 01 57:21:20',''].join('\r\n');
  return {outputBlob:written.outputBlob,size,sha256,bytesChanged:written.bytesChanged??0,cueText,
   receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:view.baseTargetSha256,sha256,size},safetyWarnings:[]};
 }
-export async function preflightNightlyMainEditor(session,request,{signal}={}){
- await exportNightlyMainEditor(session,request,{signal});
+export async function preflightNightlyMainEditor(session,request,options={}){
+ await exportNightlyMainEditor(session,request,options);
  return {schema:'srwf.editor-storage-budget.v1',canExport:true,rows:[],safetyWarnings:[]};
 }
 export function previewNightlyMainRecord(session,kind,id,options){
@@ -74,3 +90,22 @@ export function previewNightlyMainRecord(session,kind,id,options){
  return data.bounded.preview(kind,id,options);
 }
 export function nightlyMainBase(session){return owners.get(session)?.base;}
+
+export async function attachNightlyMainSrw4(session,prepared,{signal,onProgress}={}){
+ const data=owners.get(session);
+ if(!data)fail('검증된 나이틀리 세션을 먼저 열어 주세요.');
+ const baseHash=data.view.baseTargetSha256;
+ if(baseHash!==SOLO.target.sha256&&baseHash!==NIGHTLY.target.sha256&&!nightlySrw4Installed(baseHash))
+  fail('제4차 ROM을 연결하려면 최신 v0.4 나이틀리 BIN을 열어 주세요.');
+ const solo=Boolean(soloTargetStem(baseHash));
+ const base={outputBlob:data.base,targetSha256:data.view.baseTargetSha256};
+ const connection=await connectNightlySrw4Source(base,prepared,{signal,onProgress,solo});
+ signal?.throwIfAborted();
+ clearNightlySrw4Source(data.srw4);
+ data.srw4=connection;
+ return connection.catalog;
+}
+export function clearNightlyMainSrw4(session){
+ const data=owners.get(session);
+ if(data){clearNightlySrw4Source(data.srw4);data.srw4=null;}
+}

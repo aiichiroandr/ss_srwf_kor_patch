@@ -1,9 +1,11 @@
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1';
 import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&linked=20261130-1';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
+ [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-r4-super3-srw4',
  '77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991':'SRWFIN-KOR-v0.4-nightly-20261129',
  '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61':'SRWFIN-KOR-v0.4-nightly-20261130',
  'fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544':'SRWFIN-KOR-v0.4-nightly-20261130-r2',
@@ -20,6 +22,7 @@ export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
  'f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e',
  '73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1',
  'a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b',
+ LINKED_SRW4_HASH,
 ]);
 export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlob,currentSha}={}){
  if(files.length===1)return {file:files[0],tracks:null};
@@ -32,12 +35,12 @@ export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlo
   }else custom.push(file);
  }
  if(!custom.length&&bases.length){
-  return {file:(bases.find(base=>base.sha===currentSha)??bases[0]).file,tracks:null};
+  return {file:(bases.find(base=>base.sha===LINKED_SRW4_HASH)??bases.find(base=>base.sha===currentSha)??bases[0]).file,tracks:null};
  }
  if(custom.length===1&&bases.length){
   // The immutable content check in the worker resolves both candidates.
   const first=bases.find(({sha})=>custom[0].name.startsWith(LINKED_NIGHTLY_TARGETS[sha]+'-custom-'))
-    ?? bases.find(({sha})=>sha===currentSha) ?? bases[0];
+    ?? bases.find(({sha})=>sha===LINKED_SRW4_HASH) ?? bases.find(({sha})=>sha===currentSha) ?? bases[0];
   return {file:custom[0],tracks:null,nightlyBaseBlob:first.file,
     ...(bases.length===2?{nightlyAlternateBaseBlob:bases.find(b=>b!==first).file}:{})};
  }

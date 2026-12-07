@@ -1,5 +1,8 @@
+import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&srw4=20261207-1';
 import {alicePortrait} from './editor-alice.mjs?v=20261113-alicecopies1';
 import {decodeMapIcon} from './editor-map-icons.mjs?v=20261113-alicecopies1';
+const instructions='제4차 SFC 일본판 Rev 1 원본(SFC/SMC/ZIP)을 검증하면 기본 기체 5대와 변형 2형태를 추가합니다. 기존 기체는 중복 추가하지 않습니다.';
+const nightlyLinkedInstructions='제4차 SFC 일본판 Rev 1 원본(SFC/SMC/ZIP)을 선택한 뒤 BIN을 저장하면 기본 기체 5대와 변형 2형태를 쓸 수 있습니다.';
 const LABELS = {'s-gundam':'S건담','exs-gundam':'Ex-S건담',sirbine:'서바인',zwauss:'즈와우스','blood-temple':'블러드 템플','s-gcruiser':'S G크루저','exs-gcruiser':'Ex-S G크루저'};
 const node = (tag, text, className) => { const n=document.createElement(tag); if(text!==undefined)n.textContent=text; if(className)n.className=className; return n; };
 
@@ -16,7 +19,7 @@ export function createSrw4SourcePanel(root, host) {
   const undo=node('button','가져오기 취소','record-tool');undo.type='button';undo.hidden=true;undo.title='이번 가져오기로 추가된 형태를 함께 제거하고 기존 기체와 개인 편집은 유지합니다.';
   const cancel=node('button','중단','record-tool'); cancel.type='button'; cancel.hidden=true;
   const file=node('input'); file.type='file'; file.accept='.sfc,.smc,.zip'; file.hidden=true;
-  const status=node('p','제4차 SFC 일본판 Rev 1 원본(SFC/SMC/ZIP)을 검증하면 기본 기체 5대와 변형 2형태를 추가합니다. 기존 기체는 중복 추가하지 않습니다.');status.setAttribute('role','status');
+  const status=node('p',instructions);status.setAttribute('role','status');
   status.id='srw4SourceStatus';
   const availability=node('p');availability.id='srw4SourceAvailability';availability.setAttribute('role','status');
   open.setAttribute('aria-describedby',availability.id);
@@ -33,7 +36,13 @@ export function createSrw4SourcePanel(root, host) {
     clear.hidden=!report;
     undo.hidden=!host.canUndo?.();undo.disabled=working||!ready;
     cancel.hidden=!working;
-    status.hidden=note.hidden=saveNote.hidden=Boolean(unavailable);
+    const nightly=host.nightly?.();
+    status.hidden=Boolean(unavailable);
+    note.hidden=Boolean(unavailable);
+    saveNote.hidden=Boolean(unavailable)||Boolean(nightly);
+    if(nightly==='linked')note.textContent='F부터 시작하면 슈퍼계·리얼계 모두 1화 클리어 뒤 첫 인터미션에서 기본 5대를 사용할 수 있습니다. F완결편부터 시작하면 1화 전 첫 인터미션부터 사용할 수 있습니다.';
+    else if(nightly)note.textContent='세이브 인계 없이 완결편 새 게임을 시작하면 첫 인터미션에서 기본 5대를 사용할 수 있습니다.';
+    else note.textContent='F: 슈퍼계·리얼계 모두 1화 클리어 뒤 첫 인터미션에서 기본 5기가 사용 가능해집니다. F완결편: 세이브 인계 없는 새 게임의 시작 인터미션에서 기본 5기가 바로 사용 가능해집니다.';
     availability.hidden=!unavailable;
     availability.textContent=unavailable??'';
   }
@@ -47,7 +56,7 @@ export function createSrw4SourcePanel(root, host) {
       row.append(node('strong',name));
       const previews=node('div',undefined,'srw4-source-previews');
       const presets={'exs-gundam':'ex-s-gundam','s-gcruiser':'s-g-cruiser','exs-gcruiser':'g-cruiser'},preset=presets[asset.key]??asset.key;
-      const slot=preset==='blood-temple'?62:(report.targetGameId==='srwf-f'?319:336)+['s-gundam','ex-s-gundam','sirbine','zwauss','s-g-cruiser','g-cruiser'].indexOf(preset);
+      const slot=report.nightly?nightlySrw4IconId(preset):preset==='blood-temple'?62:(report.targetGameId==='srwf-f'?319:336)+['s-gundam','ex-s-gundam','sirbine','zwauss','s-g-cruiser','g-cruiser'].indexOf(preset);
       const rgba=decodeMapIcon(report.targetMapIcons,slot,'player');
       if(rgba)previews.append(iconPreview(rgba,name));
       row.append(previews);
@@ -66,7 +75,7 @@ export function createSrw4SourcePanel(root, host) {
     working=true;refresh();progress.hidden=false;progress.removeAttribute('value');status.textContent=source?'제4차 원본을 읽고 있습니다…':undoImport?'가져오기 취소 중…':'연결 해제 중…';
     try {
       const next=await(undoImport?host.undo():host.connect(source));report=next;
-      status.textContent=report?`제4차 확인 · ${report.addedUnitCount??0}형태 추가 · ${report.beamApplied?'Ex-S 빔포 자동 적용':'Ex-S 전용 빔포 연결 확인 필요'}${report.aliceHint?` · ${report.aliceHint}`:''}`:undoImport?'제4차 가져오기를 취소했습니다. 기존 기체와 개인 편집은 유지했습니다.':host.canUndo?.()?'원본 연결을 해제했습니다. 저장하려면 원본을 다시 연결하거나 가져오기를 취소해 주세요.':'제4차 자료 연결을 해제했습니다.';
+      status.textContent=report?.installed?'제4차 Rev 1 확인 · 저장된 기체 7형태 일치':report?.alreadyInstalled?'제4차 Rev 1 확인 · 기체 7형태 일치 · 새 게임 편성 준비':report?`제4차 확인 · ${report.addedUnitCount??0}형태 추가 · ${report.beamApplied?'Ex-S 빔포 자동 적용':'Ex-S 전용 빔포 연결 확인 필요'}${report.aliceHint?` · ${report.aliceHint}`:''}`:undoImport?'제4차 가져오기를 취소했습니다. 기존 기체와 개인 편집은 유지했습니다.':host.canUndo?.()?'원본 연결을 해제했습니다. 저장하려면 원본을 다시 연결하거나 가져오기를 취소해 주세요.':'제4차 자료 연결을 해제했습니다.';
       status.title=report?`${report.identity.title??'제4차 Rev 1'} · SHA-256 ${report.identity.sha256}`:'';
       render();
     } catch(error) {
@@ -82,7 +91,7 @@ export function createSrw4SourcePanel(root, host) {
   return Object.freeze({refresh,reset(verifiedInstall){report=null;progress.hidden=true;
     installed.hidden=typeof verifiedInstall?.aliceEnabled!=='boolean';
     installed.textContent=installed.hidden?'':`✓ 4차 기체 확장 적용됨 · ALICE 동승 ${verifiedInstall.aliceEnabled?'ON':'OFF'}`;
-    status.title='';status.textContent='제4차 SFC 일본판 Rev 1 원본(SFC/SMC/ZIP)을 검증하면 기본 기체 5대와 변형 2형태를 추가합니다. 기존 기체는 중복 추가하지 않습니다.';render();refresh();},progress(value){
+    status.title='';status.textContent=host.nightly?.()==='linked'?nightlyLinkedInstructions:instructions;render();refresh();},progress(value){
     if(!working)return;
     if(value?.phase==='srw4-read')status.textContent='제4차 원본을 읽고 있습니다…';
     else if(value?.phase==='srw4-source')status.textContent=value.processed>=value.total?'검증 완료 · 기체 추가를 준비하고 있습니다…':'원본 파일을 검증하고 있습니다…';

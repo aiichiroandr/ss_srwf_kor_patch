@@ -13,7 +13,7 @@ const PROFILES=[
   [3201,3274,'ff9ae1f99ec3909108d8fb18a27b2a9aec95b8706b2042872f1154aae2b92f08']]}];
 import {bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1';
 function fail(){const e=new Error('제4차 기체의 파일럿 이탈 시 보유 보존 구성을 확인하지 못했습니다.');e.code='EDITOR_SRW4_DEPARTURE_INVALID';throw e;}
-function profile(body,gameId){return gameId==='srwf-final'&&PROFILES.find(p=>body?.physicalIndex===p.physical&&body.slots?.length===1&&body.slots[0]===p.slot);}
+function profile(body,gameId,linkedNightly){return gameId==='srwf-final'&&PROFILES.find(p=>body?.physicalIndex===p.physical-Number(linkedNightly)&&body.slots?.length===1&&body.slots[0]===p.slot);}
 function idsOf(config){const ids=config?.unitIds;if(!Array.isArray(ids)||ids.length!==7||ids.some((n,i)=>!Number.isInteger(n)||n<1||n>511||i>0&&ids[i-1]>=n))fail();return ids.slice();}
 function canonical(body,p){
  const b=body.decoded;
@@ -37,8 +37,8 @@ function encode(body,p,unitIds){
  p.sites.forEach(([at,pilot],i)=>{const start=base+i*PROGRAM;out[at]=1;relative(v,at+1,start);out.set(program(start,pilot,at+4,unitIds),start);});
  const footer=out.length-FOOTER;out.set(MAGIC,footer);v.setUint32(footer+8,base);unitIds.forEach((id,i)=>v.setUint16(footer+12+i*2,id));return {...body,decoded:out};
 }
-export function normalizeSrw4RosterDepartureBody(body,{gameId}={}){
- const p=profile(body,gameId),b=body?.decoded;if(!p||!(b instanceof Uint8Array)||b.length<FOOTER)return {body,config:null};
+export function normalizeSrw4RosterDepartureBody(body,{gameId,linkedNightly=false}={}){
+ const p=profile(body,gameId,linkedNightly),b=body?.decoded;if(!p||!(b instanceof Uint8Array)||b.length<FOOTER)return {body,config:null};
  const footer=b.length-FOOTER;if(!same(b.subarray(footer,footer+8),MAGIC))return {body,config:null};
  const v=new DataView(b.buffer,b.byteOffset,b.byteLength),base=v.getUint32(footer+8),unitIds=idsOf({unitIds:Array.from({length:7},(_,i)=>v.getUint16(footer+12+i*2))});
  if(base<p.min||base+p.sites.length*PROGRAM!==footer)fail();
@@ -46,7 +46,7 @@ export function normalizeSrw4RosterDepartureBody(body,{gameId}={}){
  const original={...body,decoded};canonical(original,p);if(!same(encode(original,p,unitIds).decoded,b))fail();
  return {body:original,config:Object.freeze({unitIds:Object.freeze(unitIds)})};
 }
-export function applySrw4RosterDepartureBody(body,config,{gameId}={}){
- const p=profile(body,gameId);if(!p)fail();const ids=idsOf(config),prior=normalizeSrw4RosterDepartureBody(body,{gameId});
+export function applySrw4RosterDepartureBody(body,config,{gameId,linkedNightly=false}={}){
+ const p=profile(body,gameId,linkedNightly);if(!p)fail();const ids=idsOf(config),prior=normalizeSrw4RosterDepartureBody(body,{gameId,linkedNightly});
  if(prior.config&&same(prior.config.unitIds,ids))return body;return encode(prior.body,p,ids);
 }

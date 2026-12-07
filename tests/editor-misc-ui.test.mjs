@@ -26,3 +26,17 @@ test('F Misc offers cartridge source connection while the unsupported collection
  assert.equal($('srw4SourcePanel').closest('#miscEditorPanel'),$('miscEditorPanel'));
  assert.ok($('srw4SourcePanel').children.length>0);
 });
+
+test('F-linked Nightly opens Misc and enables the local Rev 1 ZIP picker',async()=>{
+ const {opened:{session,view}}=await makeBase({gameId:'srwf-final',units:2});
+ const {NIGHTLY}=await import('../assets/nightly-build.mjs');
+ Object.assign(hooks.state,{mode:'editor',editorGameId:'srwf-final',editorSessionToken:session.sessionToken,
+  editorProvenance:'nightly-linked',editorBaseTargetHash:NIGHTLY.target.sha256,editorBusy:false,busy:false});
+ hooks.installEditorRows({...view,baseTargetSha256:NIGHTLY.target.sha256,provenanceMode:'nightly-linked'});
+ assert.equal($('miscTabButton').disabled,false);
+ $('miscTabButton').click();
+ assert.equal($('miscEditorPanel').hidden,false);
+ assert.equal($('srw4SourceOpen').disabled,false);
+ assert.equal($('criticalFixSettings').hidden,true);
+ assert.equal($('collectionUnlockSettings').hidden,true);
+});

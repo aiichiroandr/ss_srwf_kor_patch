@@ -9,7 +9,7 @@ const COMMAND_HASH='c614c6b257f73dca24ce984acbdaec359771b87be464d3e7d9e859ee238c
 const MAGIC=new TextEncoder().encode('SRW4RET1'),FOOTER_BYTES=26,PROGRAM_BYTES=47;
 import {bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1';
 function fail(){const e=new Error('제4차 기체의 완결편 보유 목록 보존 구성을 확인하지 못했습니다.');e.code='EDITOR_SRW4_RETENTION_INVALID';throw e;}
-function eligible(body,gameId){return gameId==='srwf-final'&&body?.physicalIndex===88&&body.slots?.length===1&&body.slots[0]===185;}
+function eligible(body,gameId,linkedNightly){return gameId==='srwf-final'&&body?.physicalIndex===(linkedNightly?87:88)&&body.slots?.length===1&&body.slots[0]===185;}
 function idsOf(config){
  const ids=config?.unitIds;
  if(!Array.isArray(ids)||ids.length!==7||ids.some((n,i)=>!Number.isInteger(n)||n<1||n>511||i>0&&ids[i-1]>=n))fail();
@@ -36,8 +36,8 @@ function encode(body,unitIds){
  return {...body,decoded:out};
 }
 
-export function normalizeSrw4RosterRetentionBody(body,{gameId}={}){
- if(!eligible(body,gameId))return {body,config:null};
+export function normalizeSrw4RosterRetentionBody(body,{gameId,linkedNightly=false}={}){
+ if(!eligible(body,gameId,linkedNightly))return {body,config:null};
  const b=body.decoded;
  // Unmarked data still belongs to the ordinary immutable scenario check.
  // Do not make this optional feature a gate on other supported layouts.
@@ -54,9 +54,9 @@ export function normalizeSrw4RosterRetentionBody(body,{gameId}={}){
  return {body:original,config:Object.freeze({unitIds:Object.freeze(unitIds)})};
 }
 
-export function applySrw4RosterRetentionBody(body,config,{gameId}={}){
- if(!eligible(body,gameId))fail();
- const unitIds=idsOf(config),prior=normalizeSrw4RosterRetentionBody(body,{gameId});
+export function applySrw4RosterRetentionBody(body,config,{gameId,linkedNightly=false}={}){
+ if(!eligible(body,gameId,linkedNightly))fail();
+ const unitIds=idsOf(config),prior=normalizeSrw4RosterRetentionBody(body,{gameId,linkedNightly});
  if(prior.config&&same(prior.config.unitIds,unitIds))return body;
  return encode(prior.body,unitIds);
 }

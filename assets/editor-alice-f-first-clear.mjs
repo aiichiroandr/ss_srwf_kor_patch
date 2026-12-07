@@ -1,5 +1,5 @@
-// Development-only F first-victory prototype. It is deliberately not wired into
-// the editor, product, or runtime path; a local disc test is still required.
+// The standalone F first-victory writer remains development-only. The Nightly
+// linked image uses the shared bytecode builder with its own authenticated hooks.
 import {bytesEqual as same,bytesToHex,sha256Digest,dataView,scenarioRootOffsets} from './editor-bytes.mjs?v=20261113-alicecopies1';
 import {ALICE_F_PROFILE,isAliceFBase} from './editor-alice-f-profile.mjs?v=20261113-alicecopies1';
 

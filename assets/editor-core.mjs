@@ -9,6 +9,7 @@ import {inspectFinalOutputSwitches,requestedFinalOutputSwitch,writeDictionaryOut
 import {changeCampaignSaveImage,createFCampaignSourceStore,createFCampaignOwner,createIngameOwner} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1';
 import {scenarioIdentityAliases} from './editor-scenario-identities.mjs?v=20261113-alicecopies1';
 import {createSrw4NativeMapCodec,srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1';
+import {createNightlySrw4MapCodec,nightlySrw4IconId,verifyNightlySrw4Map} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&srw4=20261207-1';
 import {createPreviewMediaCache} from './editor-media-cache.mjs?v=20261113-alicecopies1';
 import {inspectDebugEntry,debugEntryRows,setDebugEntry,normalizeDebugEntry} from './editor-debug-entry.mjs?v=20261113-alicecopies1';
 import {criticalFixRows} from './editor-critical-fix.mjs?v=20261113-alicecopies1';
@@ -118,6 +119,7 @@ export function createFv2TemporaryDataSession(session,sourceBlob){
 export function fV2TemporarySessionOwner(session){return fV2TemporarySessionOwners.get(session)??session;}
 export function releaseFv2TemporaryDataSession(session){fV2TemporarySessionOwners.delete(session);}
 const srw4NativeMapCodec=createSrw4NativeMapCodec({decode:decodeFramedLz,encode:compressTsr});
+const nightlySrw4MapCodec=createNightlySrw4MapCodec({decode:decodeFramedLz,encode:compressTsr,read:readCdUserExtent,write:rewriteCdUserExtent,locate:locateIsoFiles});
 
 // A private animation is only valid for an independent four-cannon clone
 // belonging exclusively to constructed Ex-S units. Stock weapon511 stays exact.
@@ -3483,18 +3485,33 @@ export async function preflightSrw4HandPoints(session,restorations,{signal}={}) 
   const entries=battleHandPointCodec.entriesFor([...(session.unitRestorations??[]),...restorations]);
   await battleHandPointCodec.preflightNative(points.original,session.descriptor.gameId,entries,{signal});
 }
-export async function attachSrw4EditorSource(session, prepared, {signal}={}) {
+export async function attachSrw4EditorSource(session, prepared, {signal,nightlySolo=false}={}) {
   const report=srw4SourceStore.prepared(prepared);
   if(report.identity.profileId!=='srw4-jp-rev1'||!report.battleFrames?.length||report.assets.some(a=>!a.available||!a.icon.paletteAvailable))fail('SRW4_SOURCE_INVALID','미사용 기체 추가에는 제4차 일본판 Rev 1 원본이 필요합니다.');
   if(!session?.battleComponents)fail('SRW4_SOURCE_INVALID','현재 F/완결편의 전투 그림 원본을 확인하지 못했습니다.');
   const file=(await locateIsoFiles(session.sourceBlob,signal,['KOM.PAC']))['kom.pac'];
   const original=session.battleComponents.mapIcons?.original??await readCdUserExtent(session.sourceBlob,file.extentLba,file.byteLength,{signal});
-  const map=await srw4NativeMapCodec.build(original,session.descriptor.gameId,report.assets,{signal});
+  const map=nightlySolo?await nightlySrw4MapCodec.build(session.sourceBlob,file,original,report.assets,{signal})
+    :await srw4NativeMapCodec.build(original,session.descriptor.gameId,report.assets,{signal});
   const native={frames:report.battleFrames,komRecovery:map.recovery};
   const component=await battleComponentCodec.build(session.battleComponents.original,session.descriptor.gameId,287,{native});
   signal?.throwIfAborted();
-  srw4SourceStore.attach(session,prepared);srw4NativePlans.set(session,{map:{...map,file,current:session.battleComponents.mapIcons?.current??original},native,component});
-  return {...report,importReady:true,targetGameId:session.descriptor.gameId,targetMapIcons:readMapIcons(map.decoded)};
+  srw4SourceStore.attach(session,prepared);srw4NativePlans.set(session,{map:{...map,file:map.file??file,current:session.battleComponents.mapIcons?.current??original},native,component});
+  return {...report,importReady:true,targetGameId:session.descriptor.gameId,targetMapIcons:readMapIcons(map.nightly?map.decoded.subarray(0,65664):map.decoded)};
+}
+export async function verifyNightlySrw4EditorSource(blob,prepared,{signal}={}){
+  const report=srw4SourceStore.prepared(prepared);
+  const files=await locateIsoFiles(blob,signal,['KOM.PAC','C_ROBOT.BIN']);
+  const read=file=>readCdUserExtent(blob,file.extentLba,file.byteLength,{signal});
+  const [kom,graphics]=await Promise.all([read(files['kom.pac']),read(files.c_robot)]);
+  const map=verifyNightlySrw4Map(decodeFramedLz(kom,108672).output,report.assets);
+  const components=await battleComponentCodec.inspect(graphics,'srwf-final');
+  const frames=components?.native?.frames;
+  if(report.battleFrames?.length!==2||frames?.length!==2||report.battleFrames.some(frame=>{
+    const stored=frames.find(candidate=>candidate.preset===frame.preset);
+    return !stored||!sameBytes(stored.pixels,frame.pixels)||!sameBytes(stored.palette,frame.palette);
+  }))fail('SRW4_SOURCE_INVALID','연동 나이틀리의 제4차 전투 그림이 선택한 Rev 1 원본과 다릅니다.');
+  return {...report,importReady:true,alreadyInstalled:true,targetGameId:'srwf-final',targetMapIcons:readMapIcons(map),nightly:true};
 }
 export function clearSrw4EditorSource(session) {
   srw4SourceStore.clear(session);srw4NativePlans.delete(session);
@@ -4789,7 +4806,7 @@ async function exportEditedDataImage(session, request, { signal, onProgress, tes
   const pilotData = root[28].bytes;
   const weaponData = root[29].bytes;
   updateUnitRecords(unitData, ownData(request, "unitEdits"), unitReadOnly, weaponData);
-  if(nativeRequested){const offsets=dataRecordOffsets(unitData,48).offsets,entries=new Map([...(session.unitRestorations??[]),...(restorationEdits??[])].map(e=>[e.recordIndex,e]));for(const entry of entries.values()){const icon=srw4NativeIconId(entry.preset,session.descriptor.gameId),at=offsets[entry.recordIndex];if(icon===null||!Number.isSafeInteger(at))fail('SRW4_SOURCE_INVALID','보류한 분리형은 제4차 가져오기에 포함할 수 없습니다.');unitData[at]=(unitData[at]&254)|(icon>>>8);unitData[at+1]=icon&255;}}
+  if(nativeRequested){const offsets=dataRecordOffsets(unitData,48).offsets,entries=new Map([...(session.unitRestorations??[]),...(restorationEdits??[])].map(e=>[e.recordIndex,e]));for(const entry of entries.values()){const icon=mapPlan?.nightly?nightlySrw4IconId(entry.preset):srw4NativeIconId(entry.preset,session.descriptor.gameId),at=offsets[entry.recordIndex];if(icon===null||!Number.isSafeInteger(at))fail('SRW4_SOURCE_INVALID','보류한 분리형은 제4차 가져오기에 포함할 수 없습니다.');unitData[at]=(unitData[at]&254)|(icon>>>8);unitData[at+1]=icon&255;}}
   updatePilotRecords(pilotData, ownData(request, "pilotEdits"), readOnly.pilot, session.descriptor.gameId);
   updateWeaponRecords(weaponData, ownData(request, "weaponEdits"), weaponReadOnly, session.descriptor.gameId);
   if (weaponClones.length) requireWeaponCloneScreenFields(weaponData, dataRecordOffsets(weaponData, 17), weaponClones);
@@ -4835,7 +4852,7 @@ async function exportEditedDataImage(session, request, { signal, onProgress, tes
     ||beamPlan&&!sameBytes(beamPlan.bytes,session.battleComponents.beamBank.current);
   const writeBattleComponents=async blob=>{
     let current=blob,changedSectors=[];
-    if(mapPlan){const maps=await rewriteCdUserExtent(current,mapPlan.file,mapPlan.bytes,{signal});current=maps.outputBlob;changedSectors.push(...maps.changedSectors);}
+    if(mapPlan){const maps=mapPlan.nightly?await nightlySrw4MapCodec.exportMap(current,mapPlan,{signal}):await rewriteCdUserExtent(current,mapPlan.file,mapPlan.bytes,{signal});current=maps.outputBlob;changedSectors.push(...maps.changedSectors);}
     if(componentPlan){const graphics=await rewriteCdUserExtent(current,session.battleComponents.file,componentPlan.bytes,{signal});current=graphics.outputBlob;changedSectors.push(...graphics.changedSectors);}
     if(handPointPlan){const points=await rewriteCdUserExtent(current,session.battleComponents.handPoints.file,handPointPlan.bytes,{signal});current=points.outputBlob;changedSectors.push(...points.changedSectors);}
     if(motionPlan){const motion=await rewriteCdUserExtent(current,session.battleComponents.motion.file,motionPlan.bytes,{signal});current=motion.outputBlob;changedSectors.push(...motion.changedSectors);}

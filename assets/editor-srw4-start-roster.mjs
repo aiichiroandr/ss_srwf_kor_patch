@@ -8,6 +8,10 @@ export const SRW4_START_PRESETS=Object.freeze(['s-gundam','s-g-cruiser','ex-s-gu
 const BASE_INDICES=Object.freeze([0,2,4,5,6]);
 function fail(message){const error=new Error(message);error.code='EDITOR_SRW4_START_ROSTER_INVALID';throw error;}
 import {bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1';
+
+const linkedRoot=15891,linkedEnd=16036;
+const linkedDispatcherHash='5d6c6448abeb8d4c7511fa59909b539d911786690da2d56d89baec4f3c3fb2f1';
 function checkedConfig(input){
  if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!['version','unitIds','aliceEnabled','alicePilotId','aliceLevel'].includes(k))
   ||input.version!==1||typeof input.aliceEnabled!=='boolean'||input.alicePilotId!==399||input.aliceLevel!==LEVEL
@@ -31,11 +35,16 @@ export function makeSrw4StartRosterConfig(units,{gameId,aliceEnabled=false}={}){
  }
  return checkedConfig({version:1,unitIds:rows.map(u=>u.recordIndex),aliceEnabled,alicePilotId:399,aliceLevel:LEVEL});
 }
+export function isLinkedSrw4RosterBody(body){
+ const bytes=body?.decoded;
+ return body?.roots?.[2]===linkedRoot&&bytes instanceof Uint8Array&&bytes.length>=linkedEnd
+  &&sha256Hex(bytes.subarray(linkedRoot,linkedEnd))===linkedDispatcherHash;
+}
 function checkBody(body){
  const b=body?.decoded;
  if(!(b instanceof Uint8Array)||b.length<HELPER+4||b.length>LIMIT||!Array.isArray(body.roots)||body.roots.length!==14||!Array.isArray(body.slots)||body.slots.length!==1||body.slots[0]!==74)fail('완결편 새 게임 시나리오의 경계가 예상과 다릅니다.');
  const view=new DataView(b.buffer,b.byteOffset,b.byteLength);
- if(body.roots.some((n,i)=>!Number.isInteger(n)||n<56||n>=b.length||n!==i*4+view.getInt32(i*4))||body.roots[2]!==1975)fail('완결편 새 게임 시나리오의 루트가 예상과 다릅니다.');
+ if(body.roots.some((n,i)=>!Number.isInteger(n)||n<56||n>=b.length||n!==i*4+view.getInt32(i*4))||!(body.roots[2]===1975||isLinkedSrw4RosterBody(body)))fail('완결편 새 게임 시나리오의 루트가 예상과 다릅니다.');
  // Both callers follow their original super/real roster construction. The
  // next BF00 selects Final100/102; the F-save-transfer code is untouched.
  if(!same(b.subarray(2240,2252),Uint8Array.of(0xbf,0,100,0xbf,3,30,0xe7,3,0xe9,1,255,254))

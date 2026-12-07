@@ -1,4 +1,5 @@
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
+import {SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1&srw4=20261207-1';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
 import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&solo=20261206-1';
 export async function inspectSoloBase(blob,{signal}={}){
@@ -17,7 +18,7 @@ async function inspectSoloLayout(blob,sha256,signal){
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&migrationux=20261128-1&caption=20261130-4&hpen=20261207-4';
-import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&hpen=20261207-4';
+import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&hpen=20261207-4&srw4=20261207-1';
 export {hashNightlyBlob};
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
 import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
@@ -41,6 +42,34 @@ export const fieldSpecs={
  pilot:{atk:[28,13,11,'u8'],shot:[28,13,12,'u8']},
  weapon:{attack:[29,17,5,'u16'],postMove:[29,17,WEAPON_POST_MOVE_OFFSET,'bool'],hit:[29,17,7,'i8'],minRange:[29,17,9,'u8'],maxRange:[29,17,10,'u8'],energy:[29,17,13,'u16'],ammo:[29,17,12,'u8']},
 };
+export function readNightlyScalar(view,at,type){
+ return type==='u16'?view.getUint16(at):type==='u8'?view.getUint8(at):type==='i8'?view.getInt8(at):Boolean(view.getUint8(at)&WEAPON_POST_MOVE_MASK);
+}
+// Restoration repacks the solo unit records. The exact whole-disc hash
+// authenticates the new layout before any pointer or current value is used.
+export function nightlyTables(profile,raw){
+ if(profile.sha256!==SOLO_SRW4_HASH)return profile.solo?SOLO_TABLES:MIGRATION_INDEX.tables;
+ const data=new DataView(raw.buffer,raw.byteOffset,raw.byteLength),root=splitRootSegments(raw);
+ const imports={unit:[430,431,432,433,434,435,436],pilot:[],weapon:[1331,1332,1333]};
+ return Object.fromEntries(Object.entries(SOLO_TABLES).map(([kind,original])=>{
+  const source={...original};
+  for(const id of imports[kind]){
+   if(Object.hasOwn(MIGRATION_INDEX.tables[kind],id))source[id]=MIGRATION_INDEX.tables[kind][id];
+  }
+  const [[seg,min]]=Object.values(fieldSpecs[kind]),start=root[seg].start,limit=start+root[seg].bytes.length,ptrSize=data.getUint32(start);
+  return [kind,Object.fromEntries(Object.entries(source).map(([id,[identity,,stock]])=>{
+   const cell=start+Number(id)*4;
+   if(cell+4>start+ptrSize)throw error('제4차 설치본의 레코드 표 범위를 확인하지 못했습니다.');
+   const rec=cell+data.getInt32(cell);
+   if(rec<start+ptrSize||rec+min>limit)throw error('제4차 설치본의 레코드 경계를 확인하지 못했습니다.');
+   const values=Object.fromEntries(Object.keys(stock).map(field=>{
+    const [,,offset,type]=fieldSpecs[kind][field];
+    return [field,readNightlyScalar(data,rec+offset,type)];
+   }));
+   return [id,[identity,rec,values]];
+  }))];
+ }));
+}
 export function isNightlyFieldEditAllowed(kind,field,to,baseline){
  return Boolean(Object.hasOwn(fieldSpecs,kind)&&Object.hasOwn(fieldSpecs[kind],field))&&
   (to===baseline||(isFieldValueInBounds(kind,field,to)&&isScreenFieldEditAllowed(kind,field,to,baseline)&&(field!=='ammo'||to>0)));
@@ -192,10 +221,11 @@ export async function writeNightlyPreset(verifiedBase,preset,{signal}={}){
  const raw=decompressTsr(packed);
  let applied=0, already=0;
  const copy=raw.slice(),root=splitRootSegments(raw),view=new DataView(copy.buffer),touched=new Set(),rangeEdits=new Set();
+ const tables=nightlyTables(prepared,raw);
  for(const item of changes){
   abort(signal);
   const {kind,field,id,from,to,identity,spec:[seg,min,off,type]}=item;
-  const row=get(get(prepared.solo?SOLO_TABLES:MIGRATION_INDEX.tables,kind)??{},id);
+  const row=get(get(tables,kind)??{},id);
   const baseline=row?get(row[2],field):null;
   if(!identity||!row||row[0]!==identity||(baseline!==from&&baseline!==to))throw error(kind+' #'+id+' '+field+': 원래 값을 확인할 수 없습니다.');
   const start=root[seg].start, ptrSize=view.getUint32(start), cell=start+id*4;
@@ -203,7 +233,7 @@ export async function writeNightlyPreset(verifiedBase,preset,{signal}={}){
   const rec=cell+view.getInt32(cell),at=rec+off;
   if(rec!==row[1]||rec<start+ptrSize||rec+min>start+root[seg].bytes.length||touched.has(at))throw error('대상 레코드 경계가 다릅니다.');
   touched.add(at);
-  const current=type==='u16'?view.getUint16(at):type==='u8'?view.getUint8(at):type==='i8'?view.getInt8(at):Boolean(view.getUint8(at)&WEAPON_POST_MOVE_MASK);
+  const current=readNightlyScalar(view,at,type);
   if(current!==baseline)throw error('대상 레코드의 실제 값이 다릅니다.');
   if(!isNightlyFieldEditAllowed(kind,field,to,current))throw error(kind+' #'+id+' '+field+': 현재 디스크에서 허용할 수 없는 값입니다.');
   if(field==='minRange'||field==='maxRange')rangeEdits.add(rec);

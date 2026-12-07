@@ -1,6 +1,8 @@
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {connectNightlySrw4Source,prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&hpen=20261207-4';
 import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261207-4';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=1&hpen=20261207-4';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=1&hpen=20261207-4&srw4=20261207-1';
 let linked=null,linkedBaseBlob=null,controller=null;
 self.onmessage=async({data:m})=>{
  if(m.type==='cancel'){controller?.abort();return;}
@@ -49,10 +51,24 @@ self.onmessage=async({data:m})=>{
    self.postMessage({type:'connected',job:m.job,sha256:base.targetSha256});
   }else if(m.type==='export'){
    if(!linked)throw Error('검증된 F 연동 정보가 없습니다.');
-   const out=await linked.save(m.edits,{signal});
+   let out,outputBase=linkedBaseBlob;
+   if(m.srw4Installed===true||m.srw4Source instanceof Blob){
+    const base={outputBlob:linkedBaseBlob,targetSha256:linked.baseSha256};
+    const connection=m.srw4Source instanceof Blob
+     ?await connectNightlySrw4Source(base,m.srw4Source,{signal})
+     :{roster:await prepareLinkedSrw4Roster(base.outputBlob,{signal})};
+    const clean=await writeNightlySrw4Image(base,connection,{signal});
+    if(clean.targetSha256!==LINKED_SRW4_HASH)throw Error('제4차 연동 BIN이 검증본과 다릅니다.');
+    outputBase=clean.outputBlob;
+    const opened=await openNightlyEditor(outputBase,null,{signal,expectSha256:LINKED_SRW4_HASH});
+    const edited=await opened.save(m.edits,{signal});
+    out={...edited,bytesChanged:clean.bytesChanged+(edited.bytesChanged??0)};
+   }else{
+    out=await linked.save(m.edits,{signal});
+   }
    signal.throwIfAborted();
    const size=out.outputBlob.size,sha256=out.targetSha256;
-   self.postMessage({type:'exported',job:m.job,result:{outputBlob:out.outputBlob,size,sha256,bytesChanged:out.bytesChanged??0,optionalF:true,linkedBaseBlob,receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:linked.baseSha256,sha256,size}}});
+   self.postMessage({type:'exported',job:m.job,result:{outputBlob:out.outputBlob,size,sha256,bytesChanged:out.bytesChanged??0,optionalF:true,linkedBaseBlob:outputBase,receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:linked.baseSha256,sha256,size}}});
   }
  }catch(e){self.postMessage({type:'error',job:m.job,code:e.code??'',message:signal.aborted?'연동 작업을 취소했습니다.':e.message});}
  finally{controller=null;}

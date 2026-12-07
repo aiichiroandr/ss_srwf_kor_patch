@@ -11,7 +11,7 @@ import {
   prepareFCampaignEditorSource,
   attachFCampaignEditorSource,
   clearFCampaignEditorSource,
-} from "./editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1";
+} from "./editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&srw4=20261207-1";
 import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
 
 // The worker body takes its scope and the three core operations so that a test can drive it with a fake scope and fake
@@ -310,14 +310,14 @@ export function createEditorWorker(scope, api) {
         completedExport=null;completedCapacity=null;
         let catalog = null;
         if (message.type === 'SRW4_CONNECT') {
-          const prepared = await api.prepareSrw4EditorSource(message.sourceBlob, {signal:controller.signal,onProgress});
+          const prepared = await api.prepareSrw4EditorSource(message.sourceBlob, {signal:controller.signal,onProgress,session:editorSession});
           requireLive();
           if(message.restorations!==undefined){
             onProgress({phase:'srw4-target-check',indeterminate:true});
             await api.preflightSrw4HandPoints(editorSession,message.restorations,{signal:controller.signal});
             requireLive();
           }
-          catalog = await api.attachSrw4EditorSource(editorSession, prepared, {signal:controller.signal});
+          catalog = await api.attachSrw4EditorSource(editorSession, prepared, {signal:controller.signal,onProgress});
           requireLive();
         } else {
           requireLive(); api.clearSrw4EditorSource(editorSession);
@@ -448,7 +448,7 @@ function makeError(code, message) {
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
   let nightly;
-  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4').then(module=>nightly=module);
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4&srw4=20261207-1').then(module=>nightly=module);
   const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
   const unsupportedNightly=()=>{throw makeError('EDITOR_REQUEST_INVALID','이 Nightly에서 검증되지 않은 기능은 사용할 수 없습니다.');};
   createEditorWorker(self, {
@@ -466,10 +466,10 @@ if (new URL(import.meta.url).searchParams.get('factory') !== '1'
     previewEditorRecord:(session,...args)=>isNightly(session)?nightly.previewNightlyMainRecord(session,...args):previewEditorRecord(session,...args),
     previewEditorBattle:(session,...args)=>isNightly(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&sprite=20261126-1').then(m=>m.previewEditorBattle(session,...args)),
     readBattleDialogue:(session,...args)=>isNightly(session)?unsupportedNightly():readBattleDialogue(session,...args),
-    prepareSrw4EditorSource,
+    prepareSrw4EditorSource:(blob,options)=>isNightly(options.session)?blob:prepareSrw4EditorSource(blob,options),
     preflightSrw4HandPoints:(session,...args)=>isNightly(session)?unsupportedNightly():preflightSrw4HandPoints(session,...args),
-    attachSrw4EditorSource:(session,...args)=>isNightly(session)?unsupportedNightly():attachSrw4EditorSource(session,...args),
-    clearSrw4EditorSource:session=>{if(!isNightly(session))clearSrw4EditorSource(session);},
+    attachSrw4EditorSource:(session,...args)=>isNightly(session)?nightly.attachNightlyMainSrw4(session,...args):attachSrw4EditorSource(session,...args),
+    clearSrw4EditorSource:session=>isNightly(session)?nightly.clearNightlyMainSrw4(session):clearSrw4EditorSource(session),
     prepareFCampaignEditorSource:(session,...args)=>isNightly(session)?unsupportedNightly():prepareFCampaignEditorSource(session,...args),
     attachFCampaignEditorSource,clearFCampaignEditorSource:session=>{if(!isNightly(session))clearFCampaignEditorSource(session);},
   });

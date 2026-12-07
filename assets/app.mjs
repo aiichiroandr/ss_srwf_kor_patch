@@ -1,11 +1,12 @@
-import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-4';
-import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1&hpen=20261207-4';
+import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-4&srw4=20261207-1';
+import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1&hpen=20261207-4&srw4=20261207-1';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1&srw4=20261207-1';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&carryfilename=20261128-1&solo=20261206-1';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&hpen=20261207-4';
-import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&hpen=20261207-4';
+import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&hpen=20261207-4&srw4=20261207-1';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&sprite=20261126-1';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1';
@@ -21,7 +22,7 @@ import {aliceEditorRow,aliceCrewRequest,ALICE_EDITOR_FIELDS} from './editor-alic
 import {createAliceCrewEditor} from './editor-alice-crew-ui.mjs?v=20261113-alicecopies1';
 import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
 import {criticalValues,criticalChoices,criticalPercentLabel,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1';
-import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&savefast=20261114-6&source-ui=20261207-1';
+import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&savefast=20261114-6&source-ui=20261207-2';
 import {createFCampaignSourcePanel,campaignCanonicalTracks,campaignDownloadCue,ingameCanonicalTracks,ingameDownloadCue} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1';
 import {aliceUnitTargets} from './editor-alice-targets.mjs?v=20261113-alicecopies1';
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1';
@@ -779,7 +780,7 @@ let saveNameAuthority=null,savePilotAuthority=null;
 let saveCatalogSnapshot=null,saveCatalogPreparation=null,saveInputCatalog=null;
 const saveEditor = createSaveEditor(() => ({ inputCatalog:saveInputCatalog,revision:state.editorEditRevision,outputHash:saveCatalogSnapshot?.token===state.editorSessionToken&&saveCatalogSnapshot?.revision===state.editorEditRevision?saveCatalogSnapshot.view.targetHash:null, verified: Boolean(state.editorSessionToken) && !anyJobBusy(), scalarOnly:state.editorProvenance==="nightly-linked", gameId: state.editorGameId, pilots: saveCatalogSnapshot?.token===state.editorSessionToken?saveCatalogSnapshot.view.pilots:state.editorPilots, units: saveCatalogSnapshot?.token===state.editorSessionToken?saveCatalogSnapshot.view.units:state.editorUnits.filter(row=>!row.pendingConstruction), weapons: state.editorWeapons, partNames: state.editorPartNames, saveTitles: state.editorSaveTitles, sessionToken: state.editorSessionToken, saveNameSupport:state.editorSaveNameSupport, savePilotSupport:saveCatalogSnapshot?.token===state.editorSessionToken?saveCatalogSnapshot.pilotSupport:null, savePilotCatalog:saveCatalogSnapshot?.token===state.editorSessionToken?saveCatalogSnapshot.view.savePilotCatalog:null, preview: requestSaveEditorPreview, glyphMap:state.editorGlyphMap,glyphPending:state.editorGlyphRows.some(row=>row.characters!==row.original.characters),encodeText:encodeEditorInput,syncSaveGlyphTexts:texts=>{state.editorSaveNameTexts=new Map(texts);try{const plan=editorGlyphPlan(),changed=JSON.stringify(plan.entries)!==JSON.stringify(state.editorGlyphEntries);commitEditorGlyphPlan(plan);if(changed)updateEditorStatus('glyph',state.editorGlyphRows[0]);}catch(error){showEditorError('추가 글자를 적용할 수 없습니다',error.message);}},reserveGlyphCodes:codes=>{state.editorGlyphReserved=new Set(codes);} }), {prepare:()=>prepareWorkflow('save-editor'),verifyOutputCatalog:prepareSaveEditorCatalog,prepareGameBundle:prepareSaveGameBundle});
 let srw4SourceJob=null,srw4ImportUndo=null,srw4BaseMapIcons=null,srw4BasePending=false;
-let fCampaignSourceJob=null;
+let fCampaignSourceJob=null,nightlySrw4Rom=null;
 const fCampaignSourcePanel=createFCampaignSourcePanel(byId('fCampaignSourcePanel'),{
  context:()=>({available:PUBLIC_EDITOR_FEATURES.fCampaignImport&&state.editorGameId==='srwf-final'&&/-c$/.test(state.editorBaseReleaseId??'')&&state.workflowBaseKind==='korean',ready:Boolean(state.editorSessionToken)&&!anyJobBusy()}),
  connect:connectEditorFCampaignSource,cancel:cancelEditorOperation,
@@ -831,7 +832,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261207-4',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261207-4&srw4=20261207-1',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -967,8 +968,7 @@ byId('nightlyFChoiceFile').addEventListener('change',e=>{
 byId('nightlyFChoiceCancel').addEventListener('click',()=>stopOptionalF('F 연동을 중단했습니다. 완결편 편집은 그대로 유지됩니다.'));
 const miscExamples=createMiscExamples({criticalPanel:byId('criticalFixSettings'),debugPanel:byId('debugEntrySettings')});
 const srw4SourcePanel=createSrw4SourcePanel(byId('srw4SourcePanel'),{
- unavailableReason:()=>state.editorProvenance==='nightly-linked'
-  ?'제4차 기체 추가는 안정판 롬 에디터에서 지원합니다. F완결편 v0.3 또는 F v0.5에서 제4차 Rev 1 ZIP을 선택하세요.':null,
+ nightly:()=>state.editorProvenance==='nightly-linked'?(mountedSoloEditor()?'solo':'linked'):null,
   canConnect:()=>Boolean(state.editorSessionToken)&&!anyJobBusy(),connect:connectEditorSrw4Source,cancel:cancelEditorOperation,
   canUndo:canUndoSrw4Import,undo:undoEditorSrw4Import,
 });
@@ -3001,6 +3001,8 @@ function showIdleSourceCopy() {
 // 에디터에서 쓰는 파일 상태 문구. 정확히 공개 해시와 같은 파일만 "일치"라고 하고,
 // 개인 수정본은 어떤 공개 버전에서 파생됐는지만 알려 준다.
 function nightlyRevisionLabel(hash) {
+  if(hash===SOLO_SRW4_HASH)return 'v0.4 Nightly · 완결편 단독 · 제4차 연동';
+  if(hash===LINKED_SRW4_HASH)return 'v0.4 Nightly · F 연동 · 제4차 편성';
   if(soloTargetStem(hash))return hash===SOLO.target.sha256?"v0.4 Nightly · 완결편 단독 HUD 수정판":"v0.4 Nightly · 이전 완결편 단독";
   if (hash === NIGHTLY.target.sha256) {
     const revision = /-(r\d+)\.bin$/i.exec(NIGHTLY.target.filename)?.[1];
@@ -5205,7 +5207,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=1&hpen=20261207-4&srw4=20261207-1`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -5252,15 +5254,22 @@ function connectEditorFCampaignSource(sourceBlob){
 function connectEditorSrw4Source(sourceBlob) {
   if(!state.editorSessionToken||anyJobBusy())return Promise.reject(new Error('ROM을 먼저 열고 진행 중인 작업을 마쳐 주세요.'));
   if(sourceBlob&&!validateEditorForms({report:false}))return Promise.reject(new Error(`${editorValidationIssue} 편집 화면에서 수정하거나 복원한 뒤 다시 연결해 주세요.`));
-  let importPlan=null;try{if(sourceBlob)importPlan=planSrw4UnusedImport(state.editorUnits,state.editorWeapons,state.editorGameId);}catch(error){return Promise.reject(error);}
-  const undo=sourceBlob&&!srw4ImportUndo&&importPlan.units.some(row=>row.srw4Native&&!state.editorUnits.find(u=>u.recordIndex===row.recordIndex)?.srw4Native)
+  const nightly=state.editorProvenance==='nightly-linked';
+  let importPlan=null;try{if(sourceBlob&&!nightly)importPlan=planSrw4UnusedImport(state.editorUnits,state.editorWeapons,state.editorGameId);}catch(error){return Promise.reject(error);}
+  const undo=!srw4ImportUndo&&importPlan?.units.some(row=>row.srw4Native&&!state.editorUnits.find(u=>u.recordIndex===row.recordIndex)?.srw4Native)
     ?{transaction:captureSrw4Import({units:state.editorUnits,weapons:state.editorWeapons},importPlan),mapIcons:state.editorScenario.mapIcons,pending:state.editorBattleComponentsPending,beamBefore:state.editorBeamRows[0]?.enabled,beamExplicitBefore:state.editorBeamExplicit}:null;
   const revision=state.editorEditRevision;
   const type=sourceBlob?'SRW4_CONNECT':'SRW4_DISCONNECT';
   const jobId=`srw4-${Date.now()}-${++state.editorSequence}`;
   state.editorJobId=jobId;state.editorOperation=type;state.editorBusy=true;
   return new Promise((resolve,reject)=>{
-    srw4SourceJob={resolve:catalog=>{try{if(importPlan){if(state.editorEditRevision!==revision||!catalog?.importReady)throw Error('검증 중 편집값이 바뀌어 기체 추가를 적용하지 않았습니다.');if(undo)srw4ImportUndo=undo;commitSrw4UnusedImport(importPlan,catalog);}state.editorSrw4Connected=Boolean(sourceBlob&&catalog?.importReady);resolve(catalog);}catch(error){reject(error);}},reject};updateControls();
+    srw4SourceJob={resolve:catalog=>{try{if(importPlan){if(state.editorEditRevision!==revision||!catalog?.importReady)throw Error('검증 중 편집값이 바뀌어 기체 추가를 적용하지 않았습니다.');if(undo)srw4ImportUndo=undo;commitSrw4UnusedImport(importPlan,catalog);}state.editorSrw4Connected=Boolean(sourceBlob&&catalog?.importReady);
+      if(nightly){
+        nightlySrw4Rom=state.editorSrw4Connected?sourceBlob:null;
+        state.editorBattleComponentsPending=state.editorSrw4Connected;
+        invalidateEditorDraft();
+      }
+      resolve(catalog);}catch(error){reject(error);}},reject};updateControls();
     const restorations=importPlan?.units.flatMap(row=>{const preset=row.pendingConstruction??row.construction?.preset;return preset?[{recordIndex:row.recordIndex,preset}]:[];});
     try{getEditorWorker().postMessage({type,jobId,sessionToken:state.editorSessionToken,sourceBlob,...importPlan?{restorations}:{}});}
     catch(error){srw4SourceJob=null;finishEditorOperation();reject(error);}
@@ -5302,6 +5311,7 @@ function commitSrw4UnusedImport(plan,catalog){
   announce(`제4차 Rev 1 검증 완료 · 기체 ${plan.added.length}형태 추가 · 블러드템플 F 아이콘 #62 연결. BIN 저장 시 적용됩니다.`);
 }
 function canUndoSrw4Import(){
+  if(state.editorProvenance==='nightly-linked')return false;
   if(srw4ImportUndo)return true;
   const forms=state.editorUnits.filter(row=>row.srw4Native);
   return forms.length>=5&&forms.every(row=>row.pendingConstruction&&row.constructionSource&&!row.constructionSource.construction);
@@ -5390,7 +5400,7 @@ function dropEditorSession() {
   resetOptionalF();
   state.editorFCampaign=null;state.editorFCampaignOriginal=false;state.editorCanonicalSize=null;state.editorIngame=null;fCampaignSourcePanel.reset();
   if(srw4SourceJob){srw4SourceJob.reject(new DOMException('ROM 세션이 닫혔습니다.','AbortError'));srw4SourceJob=null;}
-  srw4SourcePanel.reset();state.editorSrw4Connected=false;
+  srw4SourcePanel.reset();state.editorSrw4Connected=false;nightlySrw4Rom=null;
   srw4ImportUndo=null;srw4BaseMapIcons=null;
   state.editorTailReferenceBlob = null;
   previewResources.clear();
@@ -5560,7 +5570,7 @@ function handleEditorWorkerMessage(event) {
     const isNightly = view?.provenanceMode==="nightly-linked" && release?.nightly
       && (fromStock ? view?.baseTargetSha256===release.target.sha256
         : context.localImage && (soloTargetStem(view?.baseTargetSha256)||SHARED_NIGHTLY_REOPEN_HASHES.includes(view?.baseTargetSha256)));
-    const isCleanNightly = isNightly && view.acceptedReleaseMatch && view.targetHash === view.baseTargetSha256;
+    const isCleanNightly = isNightly && !view.srw4Installed && view.acceptedReleaseMatch && view.targetHash === view.baseTargetSha256;
     const isReview = localEditorSupport?.isTarget(view?.baseTargetSha256) && view?.provenanceMode === "private-candidate";
     if (!view
       || typeof view.sessionToken !== "string"
@@ -5843,7 +5853,7 @@ function installEditorRows(view) {
   fCampaignSourcePanel.restore(state.editorFCampaign);
   clearEditorOwnedDraftMarkers();
   weaponNameControl.reset();
-  srw4SourcePanel.reset(view.srw4Installed);state.editorSrw4Connected=false;
+  srw4SourcePanel.reset(view.srw4Installed);state.editorSrw4Connected=false;nightlySrw4Rom=null;
   aliceCrewEditor.reset();
   srw4ImportUndo=null;
   state.editorAliceConstructionDefault=null;
@@ -5854,7 +5864,7 @@ function installEditorRows(view) {
   state.editorCollectionUnlock=state.editorCollectionUnlockOriginal=view.collectionUnlock===true;
   state.editorCollectionRows=view.gameId==='srwf-final'?(view.collections??[collectionEditorRow(state.editorCollectionUnlock)]).map(row=>({...row,original:{...row.original}})):[];
   byId('collectionUnlock').checked=state.editorCollectionUnlock;
-  byId('collectionUnlockSettings').hidden=view.gameId!=='srwf-final'||Boolean(soloTargetStem(view.baseTargetSha256));
+  byId('collectionUnlockSettings').hidden=view.gameId!=='srwf-final'||view.provenanceMode==='nightly-linked';
   for(const key of OUTPUT_SWITCH_KEYS){
    const source=view.gameId==='srwf-final'&&view[key]?.available===true?view[key]:null;
    state.editorOutputSwitches[key]=source?{enabled:source.enabled===true,original:source.enabled===true}:null;
@@ -5874,8 +5884,8 @@ function installEditorRows(view) {
   byId('debugEntry').disabled=!state.editorSessionToken||state.editorBusy||!state.editorDebugRows.length;
   byId('debugEntryReset').disabled=!state.editorSessionToken||state.editorBusy||!state.editorDebugRows.length;
   elements.miscTabButton.hidden=false;
-  elements.miscTabButton.disabled=view.provenanceMode==="nightly-linked"&&!soloTargetStem(view.baseTargetSha256);
-  elements.miscTabButton.title=elements.miscTabButton.disabled?"현재 버전은 기체·파일럿·무기 수치와 P만 편집할 수 있습니다.":"";
+  elements.miscTabButton.disabled=false;
+  elements.miscTabButton.title='';
 
   unitWeaponEditor.reset();
   state.editorHeroOrigin = null;
@@ -9972,7 +9982,7 @@ async function startEditorOutputJob(type) {
      if(row[field]!==row.nightlyStock[field])edits.push({kind,id:row.recordIndex,field,value:row[field]});
     }
    }
-   runOptionalF('export',{edits});
+   runOptionalF('export',{edits,srw4Source:nightlySrw4Rom,srw4Installed:state.editorBaseTargetHash===SOLO_SRW4_HASH});
    return;
   }
   const jobId = `editor-${Date.now()}-${++state.editorSequence}-${Math.random().toString(16).slice(2, 10)}`;
@@ -10447,6 +10457,7 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "2. 편집과 이전 버전 이관",
     "- v0.3·F v0.5와 같은 메뉴에서 저장·롬 편집·세이브 편집을 엽니다. ‘편집 없이 저장’ 다음에 ‘BIN/CUE 만들기’를 누릅니다.",
     "- v0.3 커스텀본에서 내보낸 JSON으로 지원되는 기체·파일럿·무기 수치와 무기의 이동 후 사용(P)을 이관할 수 있습니다. 폰트나 모든 커스텀 기능을 옮기는 것은 아닙니다. v0.4 폰트는 Mona12(c) 고정입니다.",
+    "- 롬 에디터 → 기타 → 제4차 ROM 연동에서 일본판 Rev 1 SFC·SMC·ZIP을 연결한 뒤 BIN/CUE를 저장하세요. F부터 시작하면 1화 클리어 뒤, F완결편부터 새로 시작하면 처음 열린 인터미션에서 기본 기체 5대를 사용할 수 있습니다. G크루저 2종은 변형으로 들어갑니다.",
     "- 세이브 에디터는 일반 저장의 자금·총 턴 수·파일럿 레벨·경험치를 편집합니다. 4차 연동 클리어 세이브는 그대로 불러오지 말고, 지원되는 F 연동 BIN과 함께 완결편 전용 변환 사본을 사용하세요.",
     "",
     "3. 게임 검수 범위",

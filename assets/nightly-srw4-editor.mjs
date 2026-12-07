@@ -1,0 +1,97 @@
+// Only the authenticated Nightly worker passes a sealed clean/numeric image to
+// this adapter. The regular editor still owns the unit, weapon and art writes.
+import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&srw4=20261207-1';
+import {planSrw4UnusedImport} from './editor-srw4-unused.mjs?v=20261113-alicecopies1';
+import {EDITOR_FIELD_BOUNDS} from './editor-fields.mjs?v=20261113-alicecopies1';
+import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1';
+import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1';
+import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&hpen=20261207-4&srw4=20261207-1';
+
+const gameId='srwf-final',releaseId='nightly-srw4-solo';
+const fail=message=>{throw Object.assign(Error(message),{code:'SRW4_SOURCE_INVALID'});};
+const fields=(kind,row)=>Object.fromEntries(Object.keys(EDITOR_FIELD_BOUNDS[kind])
+ .filter(key=>key!=='voiceType'&&row[key]!==undefined).map(key=>[key,row[key]]));
+const records=(kind,rows)=>rows.map(row=>({recordIndex:row.recordIndex,fields:fields(kind,row)}));
+async function inspectSolo({outputBlob,targetSha256},{signal}){
+ const inspector=createEditorInspector({
+  targets:{[targetSha256]:{gameId,size:outputBlob.size,releaseId,kind:'private-candidate'}},
+  profiles:[],latestGroups:{[gameId]:releaseId},
+ });
+ return inspector.inspectPatchedImage(outputBlob,{gameId,targetSize:outputBlob.size,targetSha256,
+  verifiedPatchTargetSha256:targetSha256,imageKind:'local'},{signal});
+}
+function planImport(view,session){
+ const units=structuredClone(view.units),weapons=structuredClone(view.weapons);
+ const slots=new Set(view.unitRestorationSlots);
+ for(const row of units){
+  Object.assign(row,unitWeaponFields(row.weaponList));
+  row.original={...row};row.restorationEligible=slots.has(row.recordIndex);row.weaponAdditions=[];
+ }
+ for(const row of weapons)row.original={...row};
+ const plan=planSrw4UnusedImport(units,weapons,gameId);
+ if(plan.added.length!==7||plan.unavailableForms.length)fail('완결편 단독판의 제4차 기체 7형태를 모두 준비하지 못했습니다.');
+ const added=plan.units.filter(row=>row.pendingConstruction),clones=plan.weapons.filter(row=>row.pendingWeaponClone);
+ const unitRestorations=added.map(row=>({recordIndex:row.recordIndex,preset:row.pendingConstruction,loadoutVersion:row.construction.loadoutVersion}));
+ const request={
+  sessionToken:session.sessionToken,srw4Native:true,
+  unitRestorations,
+  unitEdits:records('unit',plan.units),
+  pilotEdits:records('pilot',view.pilots).map((edit,i)=>({...edit,specialAbilities:view.pilots[i].specialAbilities.map(({id,level})=>({id,level}))})),
+  weaponEdits:records('weapon',plan.weapons),
+  weaponClones:clones.map(row=>({recordIndex:row.recordIndex,sourceRecordIndex:row.weaponClone.sourceRecordIndex})),
+  weaponNameEdits:clones.map(row=>({recordIndex:row.recordIndex,text:row.name})),
+  unitWeaponAdditions:plan.units.filter(row=>row.weaponAdditions?.length)
+   .map(row=>({recordIndex:row.recordIndex,weapons:row.weaponAdditions})),
+  exsBeamPose:true,
+ };
+ return {request,roster:makeSrw4StartRosterConfig(plan.units,{gameId})};
+}
+export async function prepareLinkedSrw4Roster(blob,{signal}={}){
+ const installed=await readNightlyCarryoverCatalog(blob);
+ signal?.throwIfAborted();
+ return makeSrw4StartRosterConfig(installed.units,{gameId,aliceEnabled:installed.srw4Installed.aliceEnabled});
+}
+export async function connectNightlySrw4Source(base,sourceBlob,{signal,onProgress,solo}={}){
+ const handle=await prepareSrw4EditorSource(sourceBlob,{signal,onProgress});
+ if(nightlySrw4Installed(base.targetSha256)){
+  const catalog=await verifyNightlySrw4EditorSource(base.outputBlob,handle,{signal});
+  return {catalog:{...catalog,installed:true}};
+ }
+ if(!solo){
+  const [catalog,roster]=await Promise.all([
+   verifyNightlySrw4EditorSource(base.outputBlob,handle,{signal}),
+   prepareLinkedSrw4Roster(base.outputBlob,{signal}),
+  ]);
+  return {catalog,roster};
+ }
+ onProgress?.({phase:'srw4-target-check',indeterminate:true});
+ const {session,view}=await inspectSolo(base,{signal});
+ const {request,roster}=planImport(view,session);
+ await preflightSrw4HandPoints(session,request.unitRestorations,{signal});
+ const catalog=await attachSrw4EditorSource(session,handle,{signal,nightlySolo:true});
+ return {catalog:{...catalog,nightly:true,addedUnitCount:7,beamApplied:true,aliceHint:'단독판 ALICE 동승 미지원'},session,request,roster};
+}
+export async function writeNightlySrw4Image(base,connection,{signal,onProgress}={}){
+ if(!connection?.roster)return base;
+ const {session,request,roster}=connection;
+ if(session&&base.outputBlob!==session.sourceBlob)fail('연결할 때 확인한 완결편 BIN이 달라졌습니다.');
+ const written=session?await exportEditedImage(session,request,{signal,onProgress}):base;
+ const writtenRoster=await changeSrw4StartImage(written.outputBlob,{gameId,config:roster,signal});
+ const writtenF=session?null:await changeNightlyFFirstClearImage(writtenRoster.outputBlob,roster,{signal});
+ const outputBlob=writtenF?.outputBlob??writtenRoster.outputBlob;
+ if(outputBlob.size!==base.outputBlob.size||!writtenRoster.changedSectors.length)
+  fail('제4차 초기 편성을 새 BIN에 저장하지 못했습니다.');
+ const rosterSectors=new Set([...writtenRoster.changedSectors,...(writtenF?.changedSectors??[])]);
+ return {
+  outputBlob,
+  targetSha256:await hashNightlyBlob(outputBlob,signal),
+  bytesChanged:(written.bytesChanged??0)+rosterSectors.size*2352,
+ };
+}
+export function clearNightlySrw4Source(connection){
+ if(connection?.session)clearSrw4EditorSource(connection.session);
+}

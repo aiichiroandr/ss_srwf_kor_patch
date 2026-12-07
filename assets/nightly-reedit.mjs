@@ -1,12 +1,9 @@
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
-import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&solo=20261206-1';
-import {inspectSoloBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-4';
+import {inspectSoloBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-4&srw4=20261207-1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&reedit=20261129-1&caption=20261130-4&hpen=20261207-4';
-import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-4';
+import {fieldSpecs,hashNightlyBlob,nightlyTables,readNightlyScalar,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&solo=20261206-1&mobile28=1&solohud=1&hpen=20261207-4&srw4=20261207-1';
 import {decompressTsr,locateIsoFiles,previewEditorRecord,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&reedit=20261129-1';
-import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&reedit=20261129-1';
-import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&flink=20261206-1&hpen=20261207-4';
-import {WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&reedit=20261129-1';
+import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&flink=20261206-1&hpen=20261207-4&srw4=20261207-1';
 
 const kinds=['unit','pilot','weapon'];
 async function decoded(blob,file,signal){
@@ -28,16 +25,16 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
  const raw=await decoded(base,files.tsr,signal);
  const original=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
  const bytes=custom?await decoded(custom,files.tsr,signal):raw;
- if(bytes.length!==raw.length)throw Error('편집본의 게임 데이터 구조가 다릅니다.');
+ if(bytes.length!==raw.length)throw Object.assign(Error('편집본의 게임 데이터 구조가 다릅니다.'),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
- const root=splitRootSegments(raw), rows=new Map();
+ const root=splitRootSegments(raw), tables=nightlyTables(profile,raw), rows=new Map();
  for(const kind of kinds){
-  for(const [id,[identity,offset,fields]] of Object.entries((profile.solo?SOLO_TABLES:MIGRATION_INDEX.tables)[kind])){
+  for(const [id,[identity,offset,fields]] of Object.entries(tables[kind])){
    const name=readFinalNumericEditorName(raw,root,kind,Number(id));
    const values={};
    for(const [field,expected] of Object.entries(fields)){
     const [,,off,type]=fieldSpecs[kind][field], pos=offset+off;
-    const read=d=>type==='u16'?d.getUint16(pos):type==='u8'?d.getUint8(pos):type==='i8'?d.getInt8(pos):Boolean(d.getUint8(pos)&WEAPON_POST_MOVE_MASK);
+    const read=d=>readNightlyScalar(d,pos,type);
     if(read(original)!==expected)throw Error('Nightly 기본값이 대응표와 다릅니다.');
     values[field]=read(view);
    }
@@ -66,12 +63,7 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
   }
   return previewEditorRecord(await previewSource,kind,id,options);
  }
- return {
-  stem:profile.stem,
-  preview,
-  baseSha256:profile.sha256,
-  rows:[...rows.values()].map(({kind,id,name,identity,fields,values})=>({kind,id,name,identity,stock:{...fields},values:{...values}})),
-  async save(edits,{signal:saveSignal=signal}={}){
+ function editPreset(edits){
    if(!Array.isArray(edits)||edits.length>10000)throw Error('편집 항목 수가 올바르지 않습니다.');
    const working=new Map([...rows].map(([key,row])=>[key,{...row,values:{...row.values}}]));
    const seen=new Set();
@@ -80,7 +72,16 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
     if(!row||!Object.hasOwn(row.fields,field)||seen.has(fieldKey)||typeof value!==typeof row.fields[field]||(typeof value==='number'&&!Number.isSafeInteger(value)))throw Error('지원하지 않는 편집 항목입니다.');
     seen.add(fieldKey);row.values[field]=value;
    }
-   const preset=presetFor(working);
+   return presetFor(working);
+ }
+ return {
+  stem:profile.stem,
+  preview,
+  baseSha256:profile.sha256,
+  rows:[...rows.values()].map(({kind,id,name,identity,fields,values})=>({kind,id,name,identity,stock:{...fields},values:{...values}})),
+  preset:editPreset,
+  async save(edits,{signal:saveSignal=signal}={}){
+   const preset=editPreset(edits);
    if(!Object.values(preset.entries).some(list=>list.length))return {outputBlob:base,targetSha256:profile.sha256,changeCount:0};
    return writeNightlyPreset(base,preset,{signal:saveSignal});
   },
