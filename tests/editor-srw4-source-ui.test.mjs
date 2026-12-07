@@ -5,6 +5,33 @@ import {createSrw4SourcePanel} from '../assets/editor-srw4-source-ui.mjs';
 
 const document=installFakeDom();
 const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
+test('an unsupported editor mode explains fourth-game availability before selecting a file',async()=>{
+ const root=document.createElement('section');
+ let unavailable='안정판에서 제4차 Rev 1 ZIP을 선택하세요.';
+ let connected=0;
+ const panel=createSrw4SourcePanel(root,{
+  canConnect:()=>true,
+  unavailableReason:()=>unavailable,
+  connect:async()=>{connected++;return null;},
+ });
+ const button=root.querySelector('#srw4SourceOpen');
+ const hint=root.querySelector('#srw4SourceAvailability');
+ const status=root.querySelector('#srw4SourceStatus');
+ const file=root.querySelector('input[type="file"]');
+ assert.equal(button.disabled,true);
+ assert.equal(hint.hidden,false);
+ assert.equal(hint.textContent,unavailable);
+ assert.equal(status.hidden,true);
+ file.files=[{name:'fixture.zip'}];file.dispatchEvent({type:'change',target:file});await wait();
+ assert.equal(connected,0);
+ unavailable=null;
+ panel.refresh();
+ assert.equal(button.disabled,false);
+ assert.equal(hint.hidden,true);
+ assert.equal(status.hidden,false);
+ file.dispatchEvent({type:'change',target:file});await wait();
+ assert.equal(connected,1);
+});
 test('linked fourth-game source shows only its icon cards and keeps disconnect and undo available',async()=>{
  const root=document.createElement('section');document.body.append(root);
  const assets=['s-gundam','exs-gundam','sirbine','zwauss','blood-temple','s-gcruiser','exs-gcruiser'].map((key,i)=>({key,unitId:i+1,iconId:i,pictureId:i,available:false}));

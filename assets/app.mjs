@@ -21,7 +21,7 @@ import {aliceEditorRow,aliceCrewRequest,ALICE_EDITOR_FIELDS} from './editor-alic
 import {createAliceCrewEditor} from './editor-alice-crew-ui.mjs?v=20261113-alicecopies1';
 import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
 import {criticalValues,criticalChoices,criticalPercentLabel,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1';
-import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&savefast=20261114-6';
+import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&savefast=20261114-6&source-ui=20261207-1';
 import {createFCampaignSourcePanel,campaignCanonicalTracks,campaignDownloadCue,ingameCanonicalTracks,ingameDownloadCue} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1';
 import {aliceUnitTargets} from './editor-alice-targets.mjs?v=20261113-alicecopies1';
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1';
@@ -810,9 +810,9 @@ function refreshOptionalF(){
   const node=byId('nightlyFChoice');
   const enabled=mountedSoloEditor();
   node.hidden=!enabled;
-  byId('nightlyFChoiceOpen').disabled=!enabled||anyJobBusy()||optionalFSelecting;
-  byId('nightlyFChoiceClear').hidden=!optionalFState;
-  byId('nightlyFChoiceClear').disabled=anyJobBusy();
+  const action=byId('nightlyFChoiceOpen');
+  action.disabled=!enabled||anyJobBusy()||optionalFSelecting;
+  action.textContent=optionalFState?'F 연동 해제':'F ROM 연동';
   byId('nightlyFChoiceCancel').hidden=!optionalFJob;
 }
 function optionalFStatus(message){byId('nightlyFChoiceStatus').textContent=message;}
@@ -893,7 +893,7 @@ async function acceptOptionalFStock(source){
   if(token!==state.editorSessionToken)return;
   if(!ok){optionalFStatus('완결편 원본 BIN이 아닙니다. 편집 내용은 그대로 유지됩니다.');return;}
   optionalFOriginal=source;
-  optionalFStatus('완결편 원본 확인 완료. F 롬 선택을 다시 눌러 F 본편 폴더를 골라 주세요.');
+  optionalFStatus('완결편 원본 확인 완료. F ROM 연동을 다시 눌러 F 본편 폴더를 골라 주세요.');
  }catch{if(token===state.editorSessionToken)optionalFStatus('완결편 원본을 읽지 못했습니다. 편집 내용은 그대로 유지됩니다.');}
  finally{if(token===state.editorSessionToken){state.editorBusy=false;updateControls();}}
 }
@@ -918,7 +918,7 @@ async function acceptOptionalFFolder(selection, needsSource, token){
  }catch(error){
   if(token===state.editorSessionToken){
    optionalFFileFallback=/후보가 여러/.test(error.message??'');
-   optionalFStatus((error.message??'폴더를 읽지 못했습니다.')+(optionalFFileFallback?' F 롬 선택을 다시 누르면 파일 선택 창이 열립니다.':''));
+   optionalFStatus((error.message??'폴더를 읽지 못했습니다.')+(optionalFFileFallback?' F ROM 연동을 다시 누르면 파일 선택 창이 열립니다.':''));
   }
  }finally{optionalFSelecting=false;refreshOptionalF();}
  if(!selected||token!==state.editorSessionToken||!mountedSoloEditor()||anyJobBusy())return;
@@ -929,6 +929,10 @@ const optionalFFolderInput=byId('nightlyFChoiceFolder');
 let optionalFFolderChoice=null;
 byId('nightlyFChoiceOpen').addEventListener('click',async()=>{
  if(!mountedSoloEditor()||anyJobBusy()||optionalFSelecting)return;
+ if(optionalFState){
+  resetOptionalF();clearEditorDownloads();updateControls();
+  return;
+ }
  const needsSource=optionalFNeedsSource(),token=state.editorSessionToken;
  if(optionalFFileFallback||!state.fileSystemSupported&&!('webkitdirectory' in optionalFFolderInput)){
   optionalFFileFallback=false;
@@ -940,7 +944,7 @@ byId('nightlyFChoiceOpen').addEventListener('click',async()=>{
  if(state.fileSystemSupported){
   let directory;
   try{directory=await pickWorkflowDirectory({id:needsSource?'srwf-final-optional-original':'srwf-f-optional-folder',mode:'read'});}
-  catch(error){if(!isPickerCancellation(error)&&token===state.editorSessionToken){optionalFFileFallback=true;optionalFStatus('폴더를 열지 못했습니다. F 롬 선택을 다시 누르면 파일 선택 창이 열립니다.');}return;}
+  catch(error){if(!isPickerCancellation(error)&&token===state.editorSessionToken){optionalFFileFallback=true;optionalFStatus('폴더를 열지 못했습니다. F ROM 연동을 다시 누르면 파일 선택 창이 열립니다.');}return;}
   if(directory)await acceptOptionalFFolder(directory,needsSource,token);
   return;
  }
@@ -960,13 +964,11 @@ byId('nightlyFChoiceFile').addEventListener('change',e=>{
  const donor=e.target.files?.[0];e.target.value='';
  connectOptionalF(donor);
 });
-byId('nightlyFChoiceClear').addEventListener('click',()=>{
- if(anyJobBusy())return;
- resetOptionalF();clearEditorDownloads();updateControls();
-});
 byId('nightlyFChoiceCancel').addEventListener('click',()=>stopOptionalF('F 연동을 중단했습니다. 완결편 편집은 그대로 유지됩니다.'));
 const miscExamples=createMiscExamples({criticalPanel:byId('criticalFixSettings'),debugPanel:byId('debugEntrySettings')});
 const srw4SourcePanel=createSrw4SourcePanel(byId('srw4SourcePanel'),{
+ unavailableReason:()=>state.editorProvenance==='nightly-linked'
+  ?'제4차 기체 추가는 안정판 롬 에디터에서 지원합니다. F완결편 v0.3 또는 F v0.5에서 제4차 Rev 1 ZIP을 선택하세요.':null,
   canConnect:()=>Boolean(state.editorSessionToken)&&!anyJobBusy(),connect:connectEditorSrw4Source,cancel:cancelEditorOperation,
   canUndo:canUndoSrw4Import,undo:undoEditorSrw4Import,
 });
@@ -5787,11 +5789,13 @@ function syncExSBeamPoseControls() {
 
 function syncCriticalFixControls() {
   const row=state.editorCriticalRows[0];
-  const editable=Boolean(state.editorSessionToken)&&!anyJobBusy()&&row?.editable===true&&['srwf-f','srwf-final'].includes(state.editorGameId);
+  const nightly=state.editorProvenance==='nightly-linked';
+  const editable=!nightly&&Boolean(state.editorSessionToken)&&!anyJobBusy()&&row?.editable===true&&['srwf-f','srwf-final'].includes(state.editorGameId);
+  byId('criticalFixSettings').hidden=nightly;
   byId('criticalFixToggle').checked=row?.enabled===1;
   byId('criticalFixToggle').disabled=!editable;
   byId('criticalFixReset').disabled=!editable;
-  byId('criticalFixStatus').textContent=row?.enabled===1?'ON':'OFF';
+  byId('criticalFixStatus').textContent=row?(row.enabled===1?'ON':'OFF'):'확인 불가';
   byId('criticalFixStatus').classList.toggle('is-enabled',row?.enabled===1);
   byId('criticalFixUnsupported').hidden=Boolean(row);
   renderWeaponCriticalApplied(selectedEditorRow('weapon'));
@@ -9708,7 +9712,13 @@ function updateEditorStatus(type, row = null) {
 function focusEditorChange(kind, recordIndex, fields = []) {
   if(kind==='campaign'){selectEditorTab('misc',{render:false});byId('fCampaignSourceOpen')?.focus();return true;}
   if(kind==='beam'){selectEditorTab('misc',{render:false});byId('srw4SourceOpen')?.focus();return true;}
-  if(kind==='critical'){selectEditorTab('misc',{render:false});byId('criticalFixToggle').focus();return true;}
+  if(kind==='critical'){
+   if(byId('criticalFixSettings').hidden)return false;
+   selectEditorTab('misc',{render:false});
+   const toggle=byId('criticalFixToggle');
+   (toggle.disabled?byId('criticalFixHeading'):toggle).focus();
+   return true;
+  }
   if(kind==='debug'){selectEditorTab('misc',{render:false});byId('debugEntry').focus();return true;}
   if(kind==='alice'){selectEditorTab('pilot');byId('alicePilotToggle').focus();return true;}
   if(kind==='collection'){selectEditorTab('misc',{render:false});byId('collectionUnlock').focus();return true;}
@@ -10431,7 +10441,7 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "",
     "1. F부터 또는 완결편부터 시작",
     "- 완결편 원본만으로 롬·세이브 에디터를 열고 단독 BIN/CUE를 저장할 수 있습니다. 단독판은 보라색 로고에서 완결편으로 시작합니다.",
-    "- F부터 플레이하려면 롬 에디터 → 기타 → F 롬 선택에서 F 본편 원본이 든 폴더를 선택한 뒤 저장하세요. 연동판은 빨간 로고에서 ‘F부터 하기’ / ‘F완부터 하기’를 선택할 수 있습니다. 파일은 기기 밖으로 나가지 않습니다.",
+    "- F부터 플레이하려면 롬 에디터 → 기타 → F ROM 연동에서 F 본편 원본이 든 폴더를 선택한 뒤 저장하세요. 연동판은 빨간 로고에서 ‘F부터 하기’ / ‘F완부터 하기’를 선택할 수 있습니다. 파일은 기기 밖으로 나가지 않습니다.",
     "- 단독 Nightly에서 맵 HP/EN·기체색 단축키(Y+L·Y+R)와 기본 기체색은 아직 연동판과 동일하지 않습니다.",
     "",
     "2. 편집과 이전 버전 이관",

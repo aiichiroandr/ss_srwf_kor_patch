@@ -11,24 +11,31 @@ export function createSrw4SourcePanel(root, host) {
   const installed=node('p',undefined,'srw4-source-installed');installed.id='srw4InstalledStatus';installed.hidden=true;
   installed.title='불러온 BIN에서 확인한 적용 상태입니다. 아래 제4차 원본 연결 상태와는 별개입니다.';
   const tools=node('div',undefined,'srw4-source-tools');
-  const open=node('button','제4차 ROM 연결','record-tool'); open.type='button';open.id='srw4SourceOpen';
+  const open=node('button','제4차 ROM 연동','record-tool'); open.type='button';open.id='srw4SourceOpen';
   const clear=node('button','연결 해제','record-tool'); clear.type='button'; clear.hidden=true;
   const undo=node('button','가져오기 취소','record-tool');undo.type='button';undo.hidden=true;undo.title='이번 가져오기로 추가된 형태를 함께 제거하고 기존 기체와 개인 편집은 유지합니다.';
   const cancel=node('button','중단','record-tool'); cancel.type='button'; cancel.hidden=true;
   const file=node('input'); file.type='file'; file.accept='.sfc,.smc,.zip'; file.hidden=true;
   const status=node('p','제4차 SFC 일본판 Rev 1 원본(SFC/SMC/ZIP)을 검증하면 기본 기체 5대와 변형 2형태를 추가합니다. 기존 기체는 중복 추가하지 않습니다.');status.setAttribute('role','status');
   status.id='srw4SourceStatus';
+  const availability=node('p');availability.id='srw4SourceAvailability';availability.setAttribute('role','status');
+  open.setAttribute('aria-describedby',availability.id);
   const progress=node('progress',undefined,'srw4-source-progress');progress.max=1;progress.hidden=true;progress.setAttribute('aria-label','제4차 원본 읽기와 검증 진행 중');progress.setAttribute('aria-describedby',status.id);
   const note=node('p','F: 슈퍼계·리얼계 모두 1화 클리어 뒤 첫 인터미션에서 기본 5기가 사용 가능해집니다. F완결편: 세이브 인계 없는 새 게임의 시작 인터미션에서 기본 5기가 바로 사용 가능해집니다.','srw4-source-note');
   const saveNote=node('p','두 G크루저는 독립 추가 기체가 아닌 변형입니다. ALICE는 동승을 켠 전용 서브파일럿만 등록합니다. 기존 세이브는 검증된 Rev1 연결 후 세이브 에디터에서 같은 게임 세이브를 열고 기체 → ＋ 기체 추가에서 연결된 카탈로그를 고르세요. 수정한 BIN/CUE와 세이브를 함께 저장해 사용하세요.','srw4-source-note');
   const results=node('div',undefined,'srw4-source-results');results.hidden=true;
-  tools.append(open,clear,undo,cancel,file);root.append(heading,tools,installed,status,progress,note,saveNote,results);
+  tools.append(open,clear,undo,cancel,file);root.append(heading,tools,installed,status,availability,progress,note,saveNote,results);
 
   function refresh() {
-    const ready=host.canConnect();open.disabled=working||!ready;clear.disabled=working||!ready;
+    const unavailable=host.unavailableReason?.();
+    const ready=!unavailable&&host.canConnect();
+    open.disabled=working||!ready;clear.disabled=working||!ready;
     clear.hidden=!report;
     undo.hidden=!host.canUndo?.();undo.disabled=working||!ready;
     cancel.hidden=!working;
+    status.hidden=note.hidden=saveNote.hidden=Boolean(unavailable);
+    availability.hidden=!unavailable;
+    availability.textContent=unavailable??'';
   }
   function render() {
     results.replaceChildren();results.hidden=!report;
@@ -55,7 +62,7 @@ export function createSrw4SourcePanel(root, host) {
     const ctx=canvas.getContext?.('2d');if(ctx?.createImageData&&ctx.putImageData){const image=ctx.createImageData(width,height);image.data.set(pixels);ctx.putImageData(image,0,0);}wrap.append(canvas);return wrap;
   }
   async function run(source,undoImport=false) {
-    if(working||!host.canConnect())return;
+    if(working||host.unavailableReason?.()||!host.canConnect())return;
     working=true;refresh();progress.hidden=false;progress.removeAttribute('value');status.textContent=source?'제4차 원본을 읽고 있습니다…':undoImport?'가져오기 취소 중…':'연결 해제 중…';
     try {
       const next=await(undoImport?host.undo():host.connect(source));report=next;

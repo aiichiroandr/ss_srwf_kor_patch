@@ -60,3 +60,21 @@ test('critical card stays visible but cannot change unsupported, unknown-game, b
  const source=await open();source.criticalFixes[0].editable=false;hooks.installEditorRows(source);
  assert.equal($('criticalFixToggle').disabled,true);change(true);assert.equal(hooks.buildEditorExportRequest().criticalFix,false);
 });
+
+test('Nightly hides the critical card and returning to a stable image restores it',async()=>{
+ const stable=await open();
+ const previousProvenance=hooks.state.editorProvenance;
+ assert.equal($('criticalFixSettings').hidden,false);
+ try {
+  hooks.state.editorProvenance='nightly-linked';
+  hooks.installEditorRows({...stable,criticalFix:{available:false},criticalFixes:[]});
+  assert.equal($('criticalFixSettings').hidden,true);
+  assert.equal($('criticalFixToggle').disabled,true);
+  assert.equal(Object.hasOwn(hooks.buildEditorExportRequest(),'criticalFix'),false);
+ } finally {
+  hooks.state.editorProvenance=previousProvenance;
+  hooks.installEditorRows(stable);
+ }
+ assert.equal($('criticalFixSettings').hidden,false);
+ assert.equal($('criticalFixToggle').disabled,false);
+});
