@@ -1,6 +1,6 @@
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&hpen=20261207-3';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261207-3';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=1&hpen=20261207-3';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&hpen=20261207-4';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261207-4';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=1&hpen=20261207-4';
 let linked=null,linkedBaseBlob=null,controller=null;
 self.onmessage=async({data:m})=>{
  if(m.type==='cancel'){controller?.abort();return;}

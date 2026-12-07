@@ -10,6 +10,7 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  '528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658':'SRWFIN-KOR-v0.4-nightly-20261207-r3',
  'f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e':'SRWFIN-KOR-v0.4-nightly-20261207-r4',
  '73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1':'SRWFIN-KOR-v0.4-nightly-20261207-r4-integrated',
+ 'a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b':'SRWFIN-KOR-v0.4-nightly-20261207-r4-super3',
 });
 // Keep exact previously supported linked bases available for reopening.
 export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
@@ -18,6 +19,7 @@ export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
  '528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658',
  'f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e',
  '73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1',
+ 'a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b',
 ]);
 export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlob,currentSha}={}){
  if(files.length===1)return {file:files[0],tracks:null};
