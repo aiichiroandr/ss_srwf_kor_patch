@@ -1,22 +1,22 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261208-2';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2&markers=20261208-2';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&markers=20261208-2';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=2&nightlyread=20261206-1&soloread=1&markers=20261208-2&fread=20261207-1';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=2&markers=20261208-2&srw4=20261207-1';
-const linkedSha='93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89';
-const linkedSrw4Sha='1de0f167c9d6484d4731887ada3ab243b90179dabe9be25498a3107b95212f4a';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2&markers=20261209-1';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&markers=20261209-1';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=2&nightlyread=20261206-1&soloread=1&markers=20261209-1&fread=20261207-1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=2&markers=20261209-1&srw4=20261207-1';
+const linkedSha='241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35';
+const linkedSrw4Sha='edede127087919543318c316b58c64f01778ea969d16376c11319f5298c57f54';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
 // authenticates its output in this worker before a CRC can be reused.
 const linkedZipCrcs=new Map([
- [linkedSha,0xbdab70dc],
- [linkedSrw4Sha,0xdc092a52],
+ [linkedSha,0x40b573fc],
+ [linkedSrw4Sha,0x21172972],
 ]);
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
 const srw4ChangedBlocks=new Map([
  [0,'7ba8130c8d65505dab8089b56cd96fbc2af928cc84bede0d819b0a6c5becd3ae'],
  [306,'04408e8634f3ced499b697564af457a3c4a3ab1c5516395780cf9b52038a5a2f'],
- [307,'d1238d72061309e908757b98dda4b1029fa097e830e52fe95808ddf153694933'],
+ [307,'2cc4156212f4a5a3913e674e7edf400512b8786b7e03a89798279a7c24f3b556'],
 ]);
 let linked=null,linkedBaseBlob=null,linkedSrw4Output=null,controller=null;
 async function verifyLinkedSrw4Output(base,output,sectors,signal){

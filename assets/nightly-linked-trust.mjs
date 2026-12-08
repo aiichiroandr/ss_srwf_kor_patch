@@ -1,11 +1,11 @@
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261208-2';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1';
 import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&linked=20261130-1';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
- [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261208-r4-faction-markers-srw4',
+ [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261209-r4-faction-markers-srw4',
  ...PREVIOUS_LINKED_SRW4_TARGETS,
  '77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991':'SRWFIN-KOR-v0.4-nightly-20261129',
  '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61':'SRWFIN-KOR-v0.4-nightly-20261130',
@@ -17,6 +17,7 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  'e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b':'SRWFIN-KOR-v0.4-nightly-20261208-r4-skip-hp',
  '7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a':'SRWFIN-KOR-v0.4-nightly-20261208-r4-phase-hud',
  '93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89':'SRWFIN-KOR-v0.4-nightly-20261208-r4-faction-markers',
+ '241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35':'SRWFIN-KOR-v0.4-nightly-20261209-r4-faction-markers',
 });
 // Keep exact previously supported linked bases available for reopening.
 export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
@@ -29,6 +30,7 @@ export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
  'e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b',
  '7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a',
  '93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89',
+ '241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35',
  ...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),
  LINKED_SRW4_HASH,
 ]);
