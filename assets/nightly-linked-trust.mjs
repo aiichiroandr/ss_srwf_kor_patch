@@ -1,4 +1,4 @@
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261208-1';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261208-2';
 import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&linked=20261130-1';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1';
 export const LINKED_NIGHTLY_SIZE=644650272;
@@ -16,7 +16,7 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  'a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b':'SRWFIN-KOR-v0.4-nightly-20261207-r4-super3',
  'e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b':'SRWFIN-KOR-v0.4-nightly-20261208-r4-skip-hp',
  '7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a':'SRWFIN-KOR-v0.4-nightly-20261208-r4-phase-hud',
- '4efaa79f2f50802df9f2c0c4cd0a3422eb1aa7305640693d072f76671608b1de':'SRWFIN-KOR-v0.4-nightly-20261208-r4-faction-markers',
+ '93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89':'SRWFIN-KOR-v0.4-nightly-20261208-r4-faction-markers',
 });
 // Keep exact previously supported linked bases available for reopening.
 export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
@@ -28,7 +28,7 @@ export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
  'a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b',
  'e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b',
  '7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a',
- '4efaa79f2f50802df9f2c0c4cd0a3422eb1aa7305640693d072f76671608b1de',
+ '93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89',
  ...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),
  LINKED_SRW4_HASH,
 ]);
