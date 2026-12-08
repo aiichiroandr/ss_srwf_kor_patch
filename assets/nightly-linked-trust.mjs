@@ -1,11 +1,12 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&hpen=20261208-1';
 import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&linked=20261130-1';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
- [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-r4-super3-srw4',
+ [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261208-r4-skip-hp-srw4',
+ [PREVIOUS_LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-r4-super3-srw4',
  '77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991':'SRWFIN-KOR-v0.4-nightly-20261129',
  '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61':'SRWFIN-KOR-v0.4-nightly-20261130',
  'fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544':'SRWFIN-KOR-v0.4-nightly-20261130-r2',
@@ -13,6 +14,7 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  'f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e':'SRWFIN-KOR-v0.4-nightly-20261207-r4',
  '73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1':'SRWFIN-KOR-v0.4-nightly-20261207-r4-integrated',
  'a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b':'SRWFIN-KOR-v0.4-nightly-20261207-r4-super3',
+ 'e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b':'SRWFIN-KOR-v0.4-nightly-20261208-r4-skip-hp',
 });
 // Keep exact previously supported linked bases available for reopening.
 export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
@@ -22,6 +24,8 @@ export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
  'f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e',
  '73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1',
  'a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b',
+ 'e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b',
+ PREVIOUS_LINKED_SRW4_HASH,
  LINKED_SRW4_HASH,
 ]);
 export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlob,currentSha}={}){
