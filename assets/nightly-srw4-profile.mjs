@@ -1,10 +1,14 @@
 // Deterministic outputs of the Rev 1 importer on each current
 // Nightly base. These are editor reopening identities, not release payloads.
-export const SOLO_SRW4_HASH='f086208fe7755afa68fd816edd3b8a2d228a9bf8cac8653eb452551eedd33236';
-export const LINKED_SRW4_HASH='b5ed07ad89137392f1f77135de8cb01d79455115087248a22c50db1ac4efcd12';
-export const PREVIOUS_LINKED_SRW4_HASH='dad0ff14d0f6a38466d08e99b87841f2d21b57f4c2ac09e84af26fe8798eb14a';
+export const SOLO_SRW4_HASH='bf3940d4765c48b1db85419d7acf51e07c579663d247f05b18cbcd3b91c85df1';
+export const PREVIOUS_SOLO_SRW4_HASH='f086208fe7755afa68fd816edd3b8a2d228a9bf8cac8653eb452551eedd33236';
+export const LINKED_SRW4_HASH='9c4c5eebcd379bd0f970d158925ae64a3caa1829a4d3c444ff8056eb4083e746';
+export const PREVIOUS_LINKED_SRW4_TARGETS=Object.freeze({
+ 'dad0ff14d0f6a38466d08e99b87841f2d21b57f4c2ac09e84af26fe8798eb14a':'SRWFIN-KOR-v0.4-nightly-r4-super3-srw4',
+ 'b5ed07ad89137392f1f77135de8cb01d79455115087248a22c50db1ac4efcd12':'SRWFIN-KOR-v0.4-nightly-20261208-r4-skip-hp-srw4',
+});
 export function nightlySrw4Installed(sha){
- if(sha===SOLO_SRW4_HASH)return {aliceEnabled:false};
- if(sha===LINKED_SRW4_HASH||sha===PREVIOUS_LINKED_SRW4_HASH)return {aliceEnabled:true};
+ if(sha===SOLO_SRW4_HASH||sha===PREVIOUS_SOLO_SRW4_HASH)return {aliceEnabled:false};
+ if(sha===LINKED_SRW4_HASH||Object.hasOwn(PREVIOUS_LINKED_SRW4_TARGETS,sha))return {aliceEnabled:true};
  return null;
 }

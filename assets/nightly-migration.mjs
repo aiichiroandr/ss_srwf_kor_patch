@@ -1,6 +1,6 @@
-import {SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&hpen=20261208-1';
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1&srw4=20261207-1';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=1';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&hpen=20261208-2';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=2&srw4=20261207-1';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=2';
 import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&solo=20261206-1';
 export async function inspectSoloBase(blob,{signal}={}){
  if(!(blob instanceof Blob)||blob.size!==SOLO.target.size)throw Error('완결편 단독 검수본 크기가 맞지 않습니다.');
@@ -17,8 +17,8 @@ async function inspectSoloLayout(blob,sha256,signal){
  if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&migrationux=20261128-1&caption=20261130-4&hpen=20261208-1';
-import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&hpen=20261208-1&srw4=20261207-1';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&migrationux=20261128-1&caption=20261130-4&hpen=20261208-2';
+import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&hpen=20261208-2&srw4=20261207-1';
 export {hashNightlyBlob};
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
 import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
@@ -48,7 +48,7 @@ export function readNightlyScalar(view,at,type){
 // Restoration repacks the solo unit records. The exact whole-disc hash
 // authenticates the new layout before any pointer or current value is used.
 export function nightlyTables(profile,raw){
- if(profile.sha256!==SOLO_SRW4_HASH)return profile.solo?SOLO_TABLES:MIGRATION_INDEX.tables;
+ if(nightlySrw4Installed(profile.sha256)?.aliceEnabled!==false)return profile.solo?SOLO_TABLES:MIGRATION_INDEX.tables;
  const data=new DataView(raw.buffer,raw.byteOffset,raw.byteLength),root=splitRootSegments(raw);
  const imports={unit:[430,431,432,433,434,435,436],pilot:[],weapon:[1331,1332,1333]};
  return Object.fromEntries(Object.entries(SOLO_TABLES).map(([kind,original])=>{

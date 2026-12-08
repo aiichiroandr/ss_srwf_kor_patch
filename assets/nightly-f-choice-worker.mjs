@@ -1,22 +1,22 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&hpen=20261208-1';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2&hpen=20261208-1';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&hpen=20261208-1';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=1&nightlyread=20261206-1&soloread=1&hpen=20261208-1&fread=20261207-1';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=1&hpen=20261208-1&srw4=20261207-1';
-const linkedSha='e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b';
-const linkedSrw4Sha='b5ed07ad89137392f1f77135de8cb01d79455115087248a22c50db1ac4efcd12';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&hpen=20261208-2';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2&hpen=20261208-2';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&hpen=20261208-2';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=2&nightlyread=20261206-1&soloread=1&hpen=20261208-2&fread=20261207-1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=2&hpen=20261208-2&srw4=20261207-1';
+const linkedSha='7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a';
+const linkedSrw4Sha='9c4c5eebcd379bd0f970d158925ae64a3caa1829a4d3c444ff8056eb4083e746';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
 // authenticates its output in this worker before a CRC can be reused.
 const linkedZipCrcs=new Map([
- [linkedSha,0x8b27eeff],
- [linkedSrw4Sha,0xea85b471],
+ [linkedSha,0x5cbf7e35],
+ [linkedSrw4Sha,0x3d1d24bb],
 ]);
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
 const srw4ChangedBlocks=new Map([
  [0,'a6d5344f91fd71a601bb7490ea86aa1a5eb057c0113236393887455ae31f5b8f'],
  [306,'04408e8634f3ced499b697564af457a3c4a3ab1c5516395780cf9b52038a5a2f'],
- [307,'5cea9ace27cc115a93432712ac7e69feec89d0c5d2240cda33a6f2e87904abfd'],
+ [307,'df6977c1188d86043114325ac975b23d36def2b16c699cc58ce65273dec1e3c2'],
 ]);
 let linked=null,linkedBaseBlob=null,linkedSrw4Output=null,controller=null;
 async function verifyLinkedSrw4Output(base,output,sectors,signal){

@@ -11,15 +11,15 @@ export const SOLO = Object.freeze({
     "sha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb"
   },
   "target": {
-    "filename": "SRWFIN-KOR-v0.4-nightly-20261206-solo-hud-r1.bin",
-    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261206-solo-hud-r1.cue",
+    "filename": "SRWFIN-KOR-v0.4-nightly-20261208-solo-phase-hud.bin",
+    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261208-solo-phase-hud.cue",
     "size": 522435648,
-    "sha256": "cb560046ad16b2b58ba86b87847055ad9deb1fddd569c1ae2506af9c0aa4947d"
+    "sha256": "19db000937439c5964458e8db12f63414a0d288d35085c4fa8d52482dcb06960"
   },
   "patch": {
     "url": "patches/srwf-final-20261206-v0-4-nightly-solo.srwfp",
-    "size": 6292847,
-    "sha256": "ece2171f9a44742e2fcf529e17bf59a349ea5e392a292e39e20d8005e6f02b07",
+    "size": 6293407,
+    "sha256": "aa144bd1491aac226b60e6b6f8bb73552b13f05fc6058b39c098ad18f760a9c8",
     "format": "srwf.sparse-byte-delta.v3"
   },
   "descriptor": {
@@ -29,10 +29,10 @@ export const SOLO = Object.freeze({
     "donorSize": 520408224,
     "donorSha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb",
     "targetSize": 522435648,
-    "targetSha256": "cb560046ad16b2b58ba86b87847055ad9deb1fddd569c1ae2506af9c0aa4947d",
+    "targetSha256": "19db000937439c5964458e8db12f63414a0d288d35085c4fa8d52482dcb06960",
     "standalone": true,
-    "patchSize": 6292847,
-    "patchSha256": "ece2171f9a44742e2fcf529e17bf59a349ea5e392a292e39e20d8005e6f02b07"
+    "patchSize": 6293407,
+    "patchSha256": "aa144bd1491aac226b60e6b6f8bb73552b13f05fc6058b39c098ad18f760a9c8"
   },
   "movies": [],
   "solo": true
