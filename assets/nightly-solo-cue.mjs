@@ -1,4 +1,4 @@
-import {SOLO_SRW4_HASH,PREVIOUS_SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&hpen=20261208-2';
+import {SOLO_SRW4_HASH,PREVIOUS_SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261208-1';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=2';
 
 const previousSoloSha = '79f52987d7a1f98ecc7c0f6c46430c28d142d48033c5e96d48991b7ea3f39a82';
