@@ -308,24 +308,55 @@ function requireHash(value) {
   }
 }
 
-async function hashBlob(blob, { signal, onProgress, phase = "hash" } = {}) {
+export function isBrowserBlobReadError(error) {
+  return ["NotReadableError", "NotFoundError", "InvalidStateError", "SecurityError"].includes(error?.name);
+}
+
+async function hashBlob(blob, { signal, onProgress, phase = "hash", readInSlices = false } = {}) {
   const hasher = new Sha256();
-  const reader = blob.stream().getReader();
   let processed = 0;
-  try {
-    while (true) {
-      checkAbort(signal);
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (!(value instanceof Uint8Array) || value.byteLength === 0) {
-        fail("EDITOR_IMAGE_READ_FAILED", "The selected patched image could not be read reliably.");
-      }
-      hasher.update(value);
-      processed += value.byteLength;
-      onProgress?.({ phase, processed, total: blob.size });
+  const append = (bytes) => {
+    if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0 || bytes.byteLength > blob.size - processed) {
+      fail("EDITOR_IMAGE_READ_FAILED", "The selected patched image could not be read reliably.");
     }
-  } finally {
-    reader.releaseLock?.();
+    hasher.update(bytes);
+    processed += bytes.byteLength;
+    onProgress?.({ phase, processed, total: blob.size });
+  };
+  let useSlices = readInSlices || typeof blob.stream !== "function";
+  if (!useSlices) {
+    let reader;
+    try {
+      checkAbort(signal);
+      reader = blob.stream().getReader();
+      while (true) {
+        checkAbort(signal);
+        const { done, value } = await reader.read();
+        checkAbort(signal);
+        if (done) break;
+        append(value);
+      }
+    } catch (error) {
+      checkAbort(signal);
+      if (!isBrowserBlobReadError(error)) throw error;
+      // If the browser stops a file stream, continue from the last hashed byte.
+      useSlices = true;
+    } finally {
+      reader?.releaseLock?.();
+    }
+  }
+  if (useSlices) {
+    const sliceBytes = 4 * 1024 * 1024;
+    while (processed < blob.size) {
+      checkAbort(signal);
+      const end = Math.min(processed + sliceBytes, blob.size);
+      const bytes = new Uint8Array(await blob.slice(processed, end).arrayBuffer());
+      checkAbort(signal);
+      if (bytes.byteLength !== end - processed) {
+        fail("EDITOR_IMAGE_READ_FAILED", "The selected patched image ended before its declared size.");
+      }
+      append(bytes);
+    }
   }
   if (processed !== blob.size) {
     fail("EDITOR_IMAGE_READ_FAILED", "The selected patched image ended before its declared size.");
@@ -3587,7 +3618,7 @@ function normalizeStoredTsrLayout(storedDecoded,{gameId,profiles,glyphBaseSha256
  return {decoded,fExpanded,finalExpanded,glyphState,weaponNames:names.entries,cloneState};
 }
 
-async function inspectWithTrust(trust, blob, descriptor, { signal, onProgress, tailReferenceBlob } = {}) {
+async function inspectWithTrust(trust, blob, descriptor, { signal, onProgress, tailReferenceBlob, readInSlices } = {}) {
   requireBlob(blob);
   if (!descriptor || !Number.isSafeInteger(descriptor.targetSize) || descriptor.targetSize <= 0) {
     fail("EDITOR_RELEASE_INVALID", "The selected accepted release has an invalid target size.");
@@ -3610,7 +3641,7 @@ async function inspectWithTrust(trust, blob, descriptor, { signal, onProgress, t
     ? produced.sha256 : null;
   const actualHash = producedHash ?? (patchResultHashAlreadyVerified
     ? descriptor.targetSha256
-    : await hashBlob(blob, { signal, onProgress, phase: "target-hash" }));
+    : await hashBlob(blob, { signal, onProgress, phase: "target-hash", readInSlices }));
   if (ownEntry(trust.targets, actualHash)?.gameId === descriptor.gameId) {
     requireLatestEditorBase(trust, descriptor.gameId, actualHash);
   }

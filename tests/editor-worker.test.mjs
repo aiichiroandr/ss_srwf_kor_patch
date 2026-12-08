@@ -281,6 +281,17 @@ test('an error without usable details carries none, and an error without a code 
   assert.deepEqual(last().error, { code: 'EDITOR_FAILED', message: 'The editor operation failed.', details: growth });
 });
 
+test('CUE inspection forwards bounded reads and reports a browser file failure', async () => {
+  const { send, last } = harness({
+    inspectPatchedImage: async (_imageBlob, _descriptor, options) => {
+      assert.equal(options.readInSlices, true);
+      throw new DOMException('The track is unavailable', 'NotReadableError');
+    },
+  });
+  await send(job('INSPECT', { readInSlices: true, imageBlob: {}, descriptor: {} }));
+  assert.equal(last().error.code, 'EDITOR_IMAGE_READ_FAILED');
+});
+
 test('inspect answers with the view and keeps the session for the export; no session means no export', async () => {
   const exported = [];
   const { send, last, posts } = harness({ exportEditedImage: async (session, request) => { exported.push([session.sessionToken, request]); return { done: true }; } });

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import { discSetForExpectedSize } from "../assets/disc-source.mjs";
 import { installFakeDom, loadHtml } from "./helpers/fake-dom.mjs";
 
 // Shared folder → language → optional editor → output flow. Worker replies are supplied by the test;
@@ -232,6 +233,36 @@ test("stock inspection does not patch or open the editing screen automatically",
  assert.equal(state.workflowStage,"editor");
  assert.equal(byId("editorRegion").hidden,false);
  assert.equal(workerNamed("srwf-local-editor-build"),undefined);
+});
+
+test("Android's Final 10M CUE set requests bounded reads before enabling patch actions", async () => {
+ reset();
+ state.fileSystemSupported = false;
+ const disc = discSetForExpectedSize(FINAL_STOCK);
+ const {cueName, trackNames} = disc.cueRepresentations.find(({cueName}) => cueName.includes("F Kanketsuhen"));
+ const lines = disc.tracks.flatMap(({number, mode, indexes}, index) => [
+  `FILE "${trackNames[index]}" BINARY`,
+  `  TRACK 0${number} ${mode}`,
+  ...indexes.map(([at, time]) => `    INDEX 0${at} ${time}`),
+ ]);
+ const cue = ["CATALOG 0000000000000", ...lines, ""].join("\r\n");
+ const block = new Blob([new Uint8Array(1024 * 1024)]);
+ const tracks = disc.tracks.map(({size}, index) => new File([
+  ...Array(Math.floor(size / block.size)).fill(block),
+  block.slice(0, size % block.size),
+ ], trackNames[index]));
+ const picker = byId("editorSourceFiles");
+ picker.files = [new File([cue], cueName), ...tracks];
+ picker.dispatchEvent({ type: "change", target: picker });
+ await settle();
+ const worker = workerNamed("srwf-local-data-editor");
+ assert.ok(worker, cardText().error);
+ const inspection = worker.last("INSPECT");
+ assert.equal(inspection.imageBlob.size, FINAL_STOCK);
+ assert.equal(inspection.readInSlices, true);
+ assert.equal(byId("workflowSkipEditor").disabled, true);
+ worker.emit({ type: "INSPECT_COMPLETE", jobId: inspection.jobId, view: nativeView() });
+ assert.equal(byId("workflowSkipEditor").disabled, false);
 });
 
 test("a token without an installed workspace cannot open an empty editor or save view",async()=>{

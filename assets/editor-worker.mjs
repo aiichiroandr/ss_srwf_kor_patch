@@ -1,6 +1,7 @@
 import {
   exportEditedImage,
   inspectPatchedImage,
+  isBrowserBlobReadError,
   readEditorSourceImage,
   previewEditorRecord,
   preflightEditedImage,
@@ -11,7 +12,7 @@ import {
   prepareFCampaignEditorSource,
   attachFCampaignEditorSource,
   clearFCampaignEditorSource,
-} from "./editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&srw4=20261207-1&srw4fast=20261207-1";
+} from "./editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&srw4=20261207-1&srw4fast=20261207-1&blobread=20261208-1";
 import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
 
 // The worker body takes its scope and the three core operations so that a test can drive it with a fake scope and fake
@@ -266,6 +267,7 @@ export function createEditorWorker(scope, api) {
         const result = await api.inspectPatchedImage(message.imageBlob, message.descriptor, {
           signal: controller.signal,
           onProgress,
+          readInSlices: message.readInSlices === true,
           tailReferenceBlob: message.tailReferenceBlob,
           nightlyBaseBlob: message.nightlyBaseBlob,
           nightlyAlternateBaseBlob: message.nightlyAlternateBaseBlob,
@@ -362,7 +364,8 @@ export function createEditorWorker(scope, api) {
       } else {
         postError(
           message.jobId,
-          typeof error?.code === "string" ? error.code : "EDITOR_FAILED",
+          isBrowserBlobReadError(error) ? "EDITOR_IMAGE_READ_FAILED"
+            : typeof error?.code === "string" ? error.code : "EDITOR_FAILED",
           typeof error?.message === "string" ? error.message : "The editor operation failed.",
           error?.details,
         );

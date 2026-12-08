@@ -363,6 +363,32 @@ test('hashing the image refuses a stream that returns a chunk that is not bytes 
   await assert.rejects(inspector.inspectPatchedImage(faulty(100, []), descriptor), codeIs('EDITOR_IMAGE_READ_FAILED', /ended before its declared size/), 'no data at all');
 });
 
+test('range hashing verifies a composite disc without opening its stream', async () => {
+  const { disc, inspector } = await inspectors();
+  const image = new Blob([disc.blob.slice(0, 2352), disc.blob.slice(2352)]);
+  image.stream = () => { throw new Error('The composed image stream was opened'); };
+  const result = await inspector.inspectPatchedImage(image, descriptorFor(disc), { readInSlices: true });
+  assert.equal(result.view.targetHash, descriptorFor(disc).targetSha256);
+});
+
+test('a browser file stream read error resumes hashing at the last verified byte', async () => {
+  const { disc, inspector } = await inspectors();
+  const image = new Blob([disc.blob]);
+  const slice = image.slice.bind(image);
+  const starts = [];
+  image.slice = (start, end) => { starts.push(start); return slice(start, end); };
+  const prefix = new Uint8Array(await disc.blob.slice(0, 256).arrayBuffer());
+  image.stream = () => new ReadableStream({
+    pull(controller) {
+      if (this.sent) controller.error(new DOMException('File read failed', 'NotReadableError'));
+      else { this.sent = true; controller.enqueue(prefix); }
+    },
+  });
+  const result = await inspector.inspectPatchedImage(image, descriptorFor(disc));
+  assert.equal(result.view.targetHash, descriptorFor(disc).targetSha256);
+  assert.equal(starts[0], prefix.length);
+});
+
 test('a decoded TSR with at most 29 root cells is refused, at the opening and at the export', async () => {
   // a stream that decodes to a real-looking root table of 10 cells
   const tiny = new Uint8Array(40 + 80);
