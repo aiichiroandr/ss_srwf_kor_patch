@@ -2,8 +2,9 @@
 // Nightly base. These are editor reopening identities, not release payloads.
 export const SOLO_SRW4_HASH='bf3940d4765c48b1db85419d7acf51e07c579663d247f05b18cbcd3b91c85df1';
 export const PREVIOUS_SOLO_SRW4_HASH='f086208fe7755afa68fd816edd3b8a2d228a9bf8cac8653eb452551eedd33236';
-export const LINKED_SRW4_HASH='edede127087919543318c316b58c64f01778ea969d16376c11319f5298c57f54';
+export const LINKED_SRW4_HASH='e782ffe647e1bb781a51d3ef6f423a720fb6ffbdd40ef3308b5a835d5bcb3add';
 export const PREVIOUS_LINKED_SRW4_TARGETS=Object.freeze({
+ 'edede127087919543318c316b58c64f01778ea969d16376c11319f5298c57f54':'SRWFIN-KOR-v0.4-nightly-20261209-r4-faction-markers-srw4',
  '1de0f167c9d6484d4731887ada3ab243b90179dabe9be25498a3107b95212f4a':'SRWFIN-KOR-v0.4-nightly-20261208-r4-faction-markers-srw4',
  '9c4c5eebcd379bd0f970d158925ae64a3caa1829a4d3c444ff8056eb4083e746':'SRWFIN-KOR-v0.4-nightly-20261208-r4-phase-hud-srw4',
  'dad0ff14d0f6a38466d08e99b87841f2d21b57f4c2ac09e84af26fe8798eb14a':'SRWFIN-KOR-v0.4-nightly-r4-super3-srw4',

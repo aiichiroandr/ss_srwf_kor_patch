@@ -1,13 +1,13 @@
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1';
-import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=2&markers=20261209-1&srw4=20261207-1';
-import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=2&markers=20261209-1&srw4=20261207-1';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1&srw4grant=20261209-1';
+import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=2&markers=20261209-1&srw4=20261207-1&srw4grant=20261209-1';
+import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=2&markers=20261209-1&srw4=20261207-1&srw4grant=20261209-1';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=2';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=2&srw4=20261207-1';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=2&srw4=20261207-1&srw4grant=20261209-1';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&carryfilename=20261128-1&solo=20261206-1';
 import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&gamezip=20261207-2';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&markers=20261209-1';
-import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&markers=20261209-1&srw4=20261207-1';
+import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&markers=20261209-1&srw4=20261207-1&srw4grant=20261209-1';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&sprite=20261126-1';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1';
@@ -837,7 +837,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=2&nightlyread=20261206-1&soloread=1&markers=20261209-1&srw4=20261207-1&savefeedback=20261207-1&fread=20261207-1&srw4fast=20261207-1',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=2&nightlyread=20261206-1&soloread=1&markers=20261209-1&srw4=20261207-1&savefeedback=20261207-1&fread=20261207-1&srw4fast=20261207-1&srw4grant=20261209-1',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -1400,7 +1400,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryformat=20261130-1&caption=20261130-4&solo=20261206-1&solohud=2&markers=20261209-1",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryformat=20261130-1&caption=20261130-4&solo=20261206-1&solohud=2&markers=20261209-1&srw4grant=20261209-1",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin,baseBlob){
  void autoCarryover.start({bin,baseBlob,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -3810,7 +3810,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=2&markers=20261209-1&srw4fast=20261207-1&blobread=20261208-1',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=2&markers=20261209-1&srw4fast=20261207-1&blobread=20261208-1&srw4grant=20261209-1',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -5243,7 +5243,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=2&markers=20261209-1&srw4=20261207-1&savefeedback=20261207-1&srw4fast=20261207-1&blobread=20261208-1`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=2&markers=20261209-1&srw4=20261207-1&savefeedback=20261207-1&srw4fast=20261207-1&blobread=20261208-1&srw4grant=20261209-1`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -6035,7 +6035,7 @@ function updateEditorProgress(message) {
     compress: ["수정한 게임 데이터를 다시 압축하고 있습니다", "새 게임 데이터가 원래 파일 자리에 들어가는지 확인합니다."],
     "output-hash": ["개인 수정 BIN을 확인하고 있습니다", "수정한 결과 전체의 SHA-256을 계산합니다."],
     "srw4-source": ["제4차 ROM을 확인하고 있습니다", "연결한 ROM과 적용할 기체 자료를 검사합니다."],
-    "srw4-roster": ["제4차 기체 편성을 적용하고 있습니다", "새 게임과 F 1화 클리어 뒤의 초기 편성을 저장합니다."],
+    "srw4-roster": ["제4차 기체 편성을 적용하고 있습니다", "연동판에 제4차 기체 편성과 지급 조건을 저장합니다."],
     "srw4-output": ["제4차 적용 결과를 확인하고 있습니다", "바뀐 구간을 검수본과 대조합니다."],
     "nightly-edits": ["BIN/CUE를 만들고 있습니다", "검증된 F 연동 BIN에 편집값을 반영합니다."],
   };

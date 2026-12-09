@@ -1,0 +1,102 @@
+import {decompressTsr, locateIsoFiles, readCdUserExtent, repackTsr, rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&srw4=20261207-1&srw4fast=20261207-1';
+
+// Authored SH-2 grant and dispatch, assembled with GNU sh-elf-as.
+const fromHex = lines => Uint8Array.from(lines.join('').match(/../g), byte => parseInt(byte, 16));
+const dispatch = fromHex([
+  "d1056212d00532008b02d006402b0009d003402b00090009060c6d7020223da60601b07c2024b640",
+]);
+const resident = fromHex([
+  "d12362129050320c6020c8018b3ad1216112e3404300e5009647e7076011600d20088d05711e306830728b28a0010009",
+  "750143108bf2e00535028b23d1166112e3404300e50096316011710c3060891420088b00e50143108bf625588912d10c",
+  "611271066010600ce14a30128901a001d00bd00cd109412b6403affbe0006020cb012200d001402b000900090601b07c",
+  "060b8570060b8568060b856c2024b7402024b8542024b85c056b01ae018f000000000000000000000000000000000000",
+  "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "000000000000000000000000000000002f862f962fa62fb62fc64f224f024f126823d9166a92d11660102f062448890b",
+  "6b4329b2d014400b7b0460b02008890329b2d012400b0009db11ec0529b2d00d400b7b044c108bf929a2d10960f62100",
+  "6080cb0128004f164f064f266cf66bf66af669f6d007402b68f60009060c6d70060c6b850602eed00602b7a40602bbf0",
+  "2024b8400601b07c00000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "00000000000000000000000000000000000000000000000000000000000000000401ae000401b0000401b2000401b300",
+  "0401b40006038f000e038f00063f8f0000000000",
+]);
+
+
+const sectorSize = 2048;
+const execLba = 24;
+const tsrLba = 886;
+const tsrSize = 215040;
+const dispatchOffset = 0x060b6d90 - 0x06004000;
+const hookOffset = 0x060b8c64 - 0x06004000;
+const stockHook = Uint8Array.of(0x06, 0x01, 0xb0, 0x7c);
+const dispatchHook = Uint8Array.of(0x06, 0x0b, 0x6d, 0x90);
+
+function execEdit(offset, before, after) {
+  return {
+    file: {extentLba: execLba + Math.floor(offset / sectorSize), byteLength: sectorSize},
+    sectorOffset: offset % sectorSize, before, after,
+  };
+}
+
+// The caller authenticates the completed BIN after the linked roster stage.
+export async function installNightlySrw4IntermissionGrant(blob, {signal} = {}) {
+  const files = await locateIsoFiles(blob, signal, ['0', 'TSR.BIN']);
+  if (files['0'].extentLba !== execLba || files['0'].byteLength !== 758232
+      || files.tsr.extentLba !== tsrLba || files.tsr.byteLength !== tsrSize) {
+    throw new Error('제4차 인터미션 지급에 필요한 BIN 배치가 다릅니다.');
+  }
+  const edits = [
+    execEdit(dispatchOffset, new Uint8Array(dispatch.length), dispatch),
+    execEdit(hookOffset, stockHook, dispatchHook),
+  ];
+  const packed = await readCdUserExtent(blob, tsrLba, tsrSize, {signal});
+  const tsr = await packIntermissionGrant(packed, signal);
+  let {outputBlob, changedSectors} = await rewriteCdUserExtent(blob, files.tsr, tsr, {signal});
+  const sectors = new Set(changedSectors);
+  for (const {file, sectorOffset, before, after} of edits) {
+    const original = await readCdUserExtent(blob, file.extentLba, file.byteLength, {signal});
+    if (before.some((byte, i) => original[sectorOffset + i] !== byte)) {
+      throw new Error('제4차 인터미션 지급의 원본 실행 코드가 다릅니다.');
+    }
+    original.set(after, sectorOffset);
+    const written = await rewriteCdUserExtent(outputBlob, file, original, {signal});
+    outputBlob = written.outputBlob;
+    for (const sector of written.changedSectors) sectors.add(sector);
+  }
+  return {outputBlob, changedSectors: [...sectors].sort((a, b) => a - b)};
+}
+
+// The weapon-name reserve is neither addressed by the name table nor
+// needed for its preceding string, which has already terminated at FF.
+async function packIntermissionGrant(packed, signal) {
+  const decoded = decompressTsr(packed);
+  const start = 0x2e640;
+  const end = start + resident.length;
+  const confirmedPaddingEnd = 0x2ed28;
+  const nameTable = 0x2b1f4;
+  const tableSize = 0x1500;
+  const view = new DataView(decoded.buffer, decoded.byteOffset, decoded.byteLength);
+  if (decoded.length !== 458730 || end > confirmedPaddingEnd
+      || view.getInt32(14 * 4) + 14 * 4 !== nameTable
+      || view.getInt32(nameTable) !== tableSize
+      || decoded.subarray(start, end).some(byte => byte !== 255)) {
+      throw new Error('Unexpected linked TSR weapon-name padding');
+  }
+  for (let cell = nameTable; cell < nameTable + tableSize; cell += 4) {
+      const name = cell + view.getInt32(cell);
+      if (name >= start && name < confirmedPaddingEnd) {
+          throw new Error('Weapon name points into the proposed code reserve');
+      }
+  }
+  decoded.set(resident, start);
+  const result = await repackTsr(packed, decoded, {signal});
+  if (!result || result.bytes.length > packed.length) {
+      throw new Error(`TSR stream does not fit: ${result?.bytes.length} > ${packed.length}`);
+  }
+  const output = new Uint8Array(packed.length);
+  output.set(result.bytes);
+  const check = decompressTsr(output);
+  if (check.length !== decoded.length || check.some((value, index) => value !== decoded[index])) {
+      throw new Error('Linked TSR round trip mismatch');
+  }
+  return output;
+}
