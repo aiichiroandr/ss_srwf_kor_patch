@@ -1,11 +1,12 @@
-import {SOLO_SRW4_HASH,PREVIOUS_SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1&srw4grant=20261209-2';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=2';
+import {SOLO_SRW4_HASH,PREVIOUS_SOLO_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261211-1&srw4grant=20261209-2';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=3';
 
 const previousSoloSha = '79f52987d7a1f98ecc7c0f6c46430c28d142d48033c5e96d48991b7ea3f39a82';
 export function soloTargetStem(sha) {
   if (sha === SOLO_SRW4_HASH) return SOLO.target.filename.slice(0, -4)+'-srw4';
-  if (sha === PREVIOUS_SOLO_SRW4_HASH) return 'SRWFIN-KOR-v0.4-nightly-solo-srw4';
+  if (Object.hasOwn(PREVIOUS_SOLO_SRW4_TARGETS, sha)) return PREVIOUS_SOLO_SRW4_TARGETS[sha];
   if (sha === SOLO.target.sha256) return SOLO.target.filename.slice(0, -4);
+  if (sha === '19db000937439c5964458e8db12f63414a0d288d35085c4fa8d52482dcb06960') return 'SRWFIN-KOR-v0.4-nightly-20261208-solo-phase-hud';
   if (sha === 'cb560046ad16b2b58ba86b87847055ad9deb1fddd569c1ae2506af9c0aa4947d') return 'SRWFIN-KOR-v0.4-nightly-20261206-solo-hud-r1';
   if (sha === previousSoloSha) return 'SRWFIN-KOR-v0.4-nightly-20261206-solo';
   return null;

@@ -1,12 +1,12 @@
 // Generated review fingerprints only. No game image bytes are included.
 export const SOLO_INTEGRITY = Object.freeze({
   image: Object.freeze({
-  "patchSha256": "aa144bd1491aac226b60e6b6f8bb73552b13f05fc6058b39c098ad18f760a9c8",
+  "patchSha256": "adcd7554a2ae5948123ab46fbd5bd60c0468c722989e33c4ac815fa037a03a89",
   "sourceSize": 520408224,
   "targetSize": 522435648,
   "sourceSha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb",
-  "maskedSha256": "b9efa590409ab3d90325710635dba178b7dedc4e3d3a0333831d7d4e8be403a5",
-  "targetSha256": "19db000937439c5964458e8db12f63414a0d288d35085c4fa8d52482dcb06960"
+  "maskedSha256": "bf649b363dc77a3b246c774faac079a2811d95128e5f16e481a8ef5e30645c83",
+  "targetSha256": "ade54446e2df84eb9e4c5819d813f9db25cac56d872e6f2b6ef4b327c1097715"
 }),
   sourceBlockBytes: 4194304, targetBlockBytes: 2097152,
   source: Object.freeze([
@@ -137,7 +137,7 @@ export const SOLO_INTEGRITY = Object.freeze({
   "e38b922a9a7daff5d6b5fd939e6a1e07cb17fddd23ede4ed6ea3ebd9675979f8"
 ]),
   target: Object.freeze([
-  "1c81201cb81cd40cdefb543ee5efeb898b8b53eef87f9c33d468faa5274b2aac",
+  "95f147e3aa06d4f0a3642ec89ad810a6cba8c01240c7011bb83c3ba72d646874",
   "a1a5b4ee69a4ac6b6518911cf6b9abb2ce98dd44937052f41f14aae0941938e9",
   "fb383cbe3f32b5d79d64c54391ab83b9d3d58324862957b33034f5a18a588129",
   "6ef950b44f9d2af7bcd5fdb20c64b4f633e3652c07fdfc4d0068cd2bf06752f2",
