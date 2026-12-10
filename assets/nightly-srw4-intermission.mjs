@@ -23,18 +23,46 @@ const resident = fromHex([
 
 const sectorSize = 2048;
 const execLba = 24;
+const execBase = 0x06004000;
 const tsrLba = 886;
 const tsrSize = 215040;
-const dispatchOffset = 0x060b6d90 - 0x06004000;
-const hookOffset = 0x060b8c64 - 0x06004000;
+// The dispatch lives in the 88-byte gap 0x0603b408-0x0603b45f, which the
+// linked Nightly zero-filled when it rewrote the stock routine at 0x0603b2b8
+// (that routine's 8-byte table ends at 0x0603b408 and the next Nightly
+// routine starts at 0x0603b460). No code, pointer or PC-relative load refers
+// to the gap, and it stays zero in intermission and battle-map RAM. The whole
+// gap must still be zero before the dispatch is written. The former site,
+// 0x060b6d90, is runtime data: the game overwrote the dispatch there, and the
+// next sub-op 0 (pressing A before F Super episode 1) jumped into data and
+// hung. The address stays 4-byte aligned so the PC-relative literal loads
+// keep their layout.
+const gapAddress = 0x0603b408;
+const gapBytes = 0x58;
+const dispatchAddress = 0x0603b420;
+const hookAddress = 0x060b8c64;
 const stockHook = Uint8Array.of(0x06, 0x01, 0xb0, 0x7c);
-const dispatchHook = Uint8Array.of(0x06, 0x0b, 0x6d, 0x90);
+const be32 = value => Uint8Array.of(value >>> 24, (value >>> 16) & 255, (value >>> 8) & 255, value & 255);
 
-function execEdit(offset, before, after) {
+export const NIGHTLY_SRW4_INTERMISSION_LAYOUT = Object.freeze({
+  execBase, gapAddress, gapBytes, dispatchAddress, hookAddress,
+  dispatch: Uint8Array.from(dispatch), stockHook: Uint8Array.from(stockHook),
+});
+
+function execEdit(address, before, after) {
+  const offset = address - execBase;
+  if (before.length !== after.length || offset % sectorSize + after.length > sectorSize) {
+    throw new Error('제4차 인터미션 지급 수정이 실행 파일 섹터 경계를 넘습니다.');
+  }
   return {
     file: {extentLba: execLba + Math.floor(offset / sectorSize), byteLength: sectorSize},
     sectorOffset: offset % sectorSize, before, after,
   };
+}
+
+function dispatchEdit() {
+  const after = new Uint8Array(gapBytes);
+  after.set(dispatch, dispatchAddress - gapAddress);
+  return execEdit(gapAddress, new Uint8Array(gapBytes), after);
 }
 
 // The caller authenticates the completed BIN after the linked roster stage.
@@ -45,8 +73,8 @@ export async function installNightlySrw4IntermissionGrant(blob, {signal} = {}) {
     throw new Error('제4차 인터미션 지급에 필요한 BIN 배치가 다릅니다.');
   }
   const edits = [
-    execEdit(dispatchOffset, new Uint8Array(dispatch.length), dispatch),
-    execEdit(hookOffset, stockHook, dispatchHook),
+    dispatchEdit(),
+    execEdit(hookAddress, stockHook, be32(dispatchAddress)),
   ];
   const packed = await readCdUserExtent(blob, tsrLba, tsrSize, {signal});
   const tsr = await packIntermissionGrant(packed, signal);

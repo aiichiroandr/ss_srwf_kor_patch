@@ -1,4 +1,4 @@
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1&srw4grant=20261209-1';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1&srw4grant=20261209-2';
 import {Sha256,sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 import {locateIsoFiles,readCdUserExtent,decompressTsr,decodeFramedLz,splitRootSegments,buildEditorRows}
   from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1';
@@ -42,7 +42,7 @@ export async function readNightlyCarryoverCatalog(blob,{baseBlob,signal,expectSh
   ? expectSha256 : await shaBlob(blob,signal);
  if(!NIGHTLY_HASHES.has(targetHash)){
   if(!(baseBlob instanceof Blob)||baseBlob.size!==blob.size)throw Error('편집한 Nightly BIN은 같은 차수의 미편집 F 연동 BIN도 선택해 주세요.');
-  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=2&markers=20261209-1&srw4=20261207-1&srw4grant=20261209-1');
+  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=2&markers=20261209-1&srw4=20261207-1&srw4grant=20261209-2');
   const match=await openNightlyEditor(baseBlob,blob,{signal});
   if(!NIGHTLY_HASHES.has(match.baseSha256))throw Error('승계에 사용할 F 연동 BIN 기준판이 아닙니다.');
  }

@@ -7,10 +7,10 @@ import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1';
 import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1';
 import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1';
-import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1&markers=20261209-1&srw4grant=20261209-1';
-import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&srw4grant=20261209-1';
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1&srw4grant=20261209-1';
-import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&markers=20261209-1&srw4=20261207-1&srw4grant=20261209-1';
+import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1&markers=20261209-1&srw4grant=20261209-2';
+import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&srw4grant=20261209-2';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1&srw4grant=20261209-2';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&markers=20261209-1&srw4=20261207-1&srw4grant=20261209-2';
 
 const gameId='srwf-final',releaseId='nightly-srw4-solo';
 const fail=message=>{throw Object.assign(Error(message),{code:'SRW4_SOURCE_INVALID'});};

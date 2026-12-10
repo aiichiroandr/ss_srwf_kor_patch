@@ -1,20 +1,20 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1&srw4grant=20261209-1';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2&markers=20261209-1&srw4grant=20261209-1';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261209-1&srw4grant=20261209-2';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2&markers=20261209-1&srw4grant=20261209-2';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&markers=20261209-1';
 import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=2&nightlyread=20261206-1&soloread=1&markers=20261209-1&fread=20261207-1';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=2&markers=20261209-1&srw4=20261207-1&srw4grant=20261209-1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=2&markers=20261209-1&srw4=20261207-1&srw4grant=20261209-2';
 const linkedSha='241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35';
-const linkedSrw4Sha='e782ffe647e1bb781a51d3ef6f423a720fb6ffbdd40ef3308b5a835d5bcb3add';
+const linkedSrw4Sha='b7f0d1cccb993bf042fbf2790f1d319a2e0d8f9d6f83c7c45b5ead5a2cafc040';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
 // authenticates its output in this worker before a CRC can be reused.
 const linkedZipCrcs=new Map([
  [linkedSha,0x40b573fc],
- [linkedSrw4Sha,0x610441bb],
+ [linkedSrw4Sha,0x05b19210],
 ]);
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
 const srw4ChangedBlocks=new Map([
- [0,'3047693fdab84d1172c1aea947bb4588d9d0de4a08355a25733bf61759630303'],
+ [0,'c3bf73e467ce1247e8a2b4f7a23345651af02c72cecd1618941f59fb3206959c'],
  [1,'80357fb3dc179fc10e18200ad0294fdf58cc2bdec50db6bf4456e5003218e127'],
  [306,'04408e8634f3ced499b697564af457a3c4a3ab1c5516395780cf9b52038a5a2f'],
  [307,'2cc4156212f4a5a3913e674e7edf400512b8786b7e03a89798279a7c24f3b556'],
