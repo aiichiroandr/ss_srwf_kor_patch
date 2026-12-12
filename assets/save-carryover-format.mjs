@@ -33,11 +33,11 @@ export function carryoverFormatLabel(format={}){
  return [memory,format.interleaved?'인터리브':'',format.gzipLayers>0?'gzip':''].filter(Boolean).join(' · ');
 }
 
-// Slots with the same name and turn count must still look different: lead
-// with the list position and add the save time when it is recorded.
-export function carryoverSlotLabel(slot,index){
+// The list holds only F 34-clear saves, so a list position is not the game's
+// slot number: name the save and add its recorded time to tell saves apart.
+export function carryoverSlotLabel(slot){
  const minutes=slot?.dateMinutes;
  const date=Number.isInteger(minutes)&&minutes>0?new Date(Date.UTC(1980,0,1)+minutes*60000):null;
  const when=date&&date.getUTCFullYear()<=2107?` · 저장 ${date.toISOString().slice(0,16).replace('T',' ')}`:'';
- return `${index+1}번 슬롯 · ${slot.name} · 34화 완료 · 총 ${slot.totalTurns}턴${when}`;
+ return `${slot.name} · 34화 완료 · 총 ${slot.totalTurns}턴${when}`;
 }

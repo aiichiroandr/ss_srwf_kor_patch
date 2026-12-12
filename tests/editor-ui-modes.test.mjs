@@ -1049,6 +1049,32 @@ test("F link: a folder with only an old linked BIN explains why and the next pre
  } finally { reset(); }
 });
 
+test("F link: save descriptions and the Nightly status follow the real output, solo or linked", async () => {
+ reset();
+ const { NIGHTLY } = await openSoloNightlySession();
+ try {
+  hooks.syncModeUi();
+  assert.match(byId("workflowSkipEditorDesc").textContent, /완결편 단독 BIN\/CUE를 만들어 ZIP/);
+  assert.match(byId("workflowLanguageNote").textContent, /완결편 단독 BIN\/CUE를 만듭니다/);
+  // The notice already says the default is solo and where the F link is: no second copy.
+  assert.equal(byId("nightlyFileStatus").textContent, "");
+  const donorInput = byId("nightlyFChoiceFile");
+  donorInput.files = [new SizedBlob(NIGHTLY.descriptor.donorSize, "F Track 1.bin")];
+  donorInput.dispatchEvent({ type: "change", target: donorInput });
+  const worker = workers.at(-1);
+  worker.emit({ type: "connected", job: worker.last("connect").job, sha256: NIGHTLY.target.sha256 });
+  assert.equal(byId("nightlyFChoiceOpen").textContent, "F 연동 해제");
+  const desc = byId("workflowSkipEditorDesc").textContent;
+  assert.match(desc, /F 연동 BIN\/CUE를 만들어 ZIP/);
+  assert.doesNotMatch(desc, /완결편 단독/);
+  assert.equal(byId("nightlyNotice").hidden, false);
+  assert.match(byId("nightlyFileStatus").textContent, /F 연동 확인됨/);
+  assert.match(byId("workflowLanguageNote").textContent, /F 연동 BIN\/CUE를 만듭니다/);
+  byId("nightlyFChoiceOpen").click();
+  assert.match(byId("workflowSkipEditorDesc").textContent, /완결편 단독 BIN\/CUE를 만들어 ZIP/);
+ } finally { reset(); }
+});
+
 test("F link: without stock Final the button names the first pick", async () => {
  reset();
  await openSoloNightlySession();
@@ -1117,6 +1143,19 @@ test("linked Nightly: a stock Final failure keeps the chosen F file, an F failur
   hooks.failEditorBuild("PREIMAGE_MISMATCH", NIGHTLY);
   assert.equal(track.value, "F Track 1.bin");
   assert.doesNotMatch(byId("editorSourceErrorTitle").textContent, /원본을 확인해 주세요/);
+  // Both images passed their full checks first: a part mismatch is the patch data, not the disc.
+  for (const code of ["PREIMAGE_MISMATCH", "COPY_SOURCE_MISMATCH"]) {
+   hooks.failEditorBuild(code, NIGHTLY);
+   assert.equal(track.value, "F Track 1.bin");
+   assert.equal(byId("editorSourceErrorTitle").textContent, "패치 데이터 검증에 실패했습니다");
+   assert.match(byId("editorSourceErrorMessage").textContent, /고른 파일 문제가 아니므로/);
+   assert.doesNotMatch(byId("editorSourceErrorMessage").textContent, /원본 데이터가 공개 명세와 달라/);
+  }
+  // A linked build that reaches the worker without an F file is an F-side failure.
+  track.files = []; track.value = "";
+  hooks.failEditorBuild("DONOR_SIZE_MISMATCH", NIGHTLY);
+  assert.match(byId("editorSourceErrorTitle").textContent, /F 파일/);
+  assert.match(byId("editorSourceErrorMessage").textContent, /F 파일이 선택되지 않았습니다/);
  } finally { track.files = []; track.value = ""; reset(); }
 });
 

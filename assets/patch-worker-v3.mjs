@@ -15,17 +15,21 @@ self.addEventListener('message',async({data:m})=>{
    const release=m.releaseKey===SOLO.id+':'+SOLO.patch.sha256?SOLO:NIGHTLY;
    const d=release.descriptor;
    if(m.releaseKey!==release.id+':'+d.patchSha256||Object.keys(m.descriptor??{}).length!==Object.keys(d).length||Object.entries(d).some(([k,v])=>m.descriptor[k]!==v))throw Object.assign(Error('Nightly identity mismatch'),{code:'PATCH_DESCRIPTOR_INVALID'});
-   if(m.sourceFile?.size!==d.sourceSize||(!release.solo&&!(m.donorFile instanceof Blob))||(release.solo&&m.donorFile!=null))throw Object.assign(Error('Nightly original size mismatch'),{code:'SOURCE_SIZE_MISMATCH'});
+   if(m.sourceFile?.size!==d.sourceSize||(release.solo&&m.donorFile!=null))throw Object.assign(Error('Nightly original size mismatch'),{code:'SOURCE_SIZE_MISMATCH'});
+   // A linked build without an F file is an F-side failure, not a Final one.
+   if(!release.solo&&!(m.donorFile instanceof Blob))throw Object.assign(Error('Nightly F file missing'),{code:'DONOR_SIZE_MISMATCH'});
    const url=new URL(release.patch.url,new URL('../',self.location.href));
    url.searchParams.set('build', d.patchSha256);
    tell(id,'phase',{phase:'patch-download'});
-   const res=await fetch(url,{signal,redirect:'error',referrerPolicy:'no-referrer'});
-   if(!res.ok||!res.body)throw Object.assign(Error('Nightly patch unavailable'),{code:'PATCH_FETCH_FAILED'});
+   // An offline/DNS failure, a cut, oversized or unreadable download is a
+   // network problem, not an internal state error: report PATCH_FETCH_FAILED.
+   const fetchFailed=message=>Object.assign(Error(message),{code:'PATCH_FETCH_FAILED'});
+   let res;
+   try{res=await fetch(url,{signal,redirect:'error',referrerPolicy:'no-referrer'});}
+   catch(error){if(signal.aborted)throw error;throw fetchFailed('Nightly patch request failed');}
+   if(!res.ok||!res.body)throw fetchFailed('Nightly patch unavailable');
    let b=new Uint8Array(d.patchSize);
    const reader=res.body.getReader();
-   // A cut, oversized or unreadable download is a network problem, not an
-   // internal state error: report it as PATCH_FETCH_FAILED.
-   const fetchFailed=message=>Object.assign(Error(message),{code:'PATCH_FETCH_FAILED'});
    try {
     let w=0;
     while(true){

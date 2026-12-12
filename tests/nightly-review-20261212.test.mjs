@@ -28,17 +28,44 @@ test('a cut or failing Nightly patch download is reported as a network problem',
   assert.equal(dropped?.code,'PATCH_FETCH_FAILED');
   const oversized=await run('big',async()=>({done:false,value:new Uint8Array(d.patchSize+1)}));
   assert.equal(oversized?.code,'PATCH_FETCH_FAILED');
+  // fetch() itself rejecting (offline, DNS) is the most common network failure.
+  globalThis.fetch=async()=>{throw new TypeError('Failed to fetch');};
+  await handler({data:{type:'PREPARE_SOURCE',jobId:'offline',releaseKey:SOLO.id+':'+SOLO.patch.sha256,descriptor:{...d},sourceFile:{size:d.sourceSize}}});
+  assert.equal(posted.filter(m=>m.jobId==='offline'&&m.type==='error').at(-1)?.error?.code,'PATCH_FETCH_FAILED');
  }finally{
   for(const [key,value] of Object.entries(saved)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
  }
 });
 
-test('carryover slots with the same name and turns stay distinguishable',()=>{
- const slot={key:7,name:'아무로',totalTurns:300,dateMinutes:24*60};
- const a=carryoverSlotLabel(slot,0),b=carryoverSlotLabel({...slot,dateMinutes:0},1);
- assert.equal(a,'1번 슬롯 · 아무로 · 34화 완료 · 총 300턴 · 저장 1980-01-02 00:00');
- assert.equal(b,'2번 슬롯 · 아무로 · 34화 완료 · 총 300턴');
- assert.notEqual(a.replace(/^\d+번 슬롯 · /,''),'');
+test('a linked Nightly build without an F file is an F-side failure',async()=>{
+ const {NIGHTLY}=await import('../assets/nightly-build.mjs');
+ const d=NIGHTLY.descriptor;
+ const posted=[];let handler=null;
+ const saved={self:globalThis.self,postMessage:globalThis.postMessage,fetch:globalThis.fetch};
+ globalThis.self={location:{href:'https://example.test/assets/patch-worker-v3.mjs'},addEventListener:(type,fn)=>{if(type==='message')handler=fn;}};
+ globalThis.postMessage=message=>posted.push(message);
+ let fetched=0;
+ globalThis.fetch=async()=>{fetched++;throw new TypeError('unexpected');};
+ try{
+  await import(`../assets/patch-worker-v3.mjs?review-donor=${Date.now()}`);
+  const send=(jobId,extra)=>handler({data:{type:'PREPARE_SOURCE',jobId,releaseKey:NIGHTLY.id+':'+d.patchSha256,descriptor:{...d},...extra}});
+  await send('no-f',{sourceFile:{size:d.sourceSize}});
+  assert.equal(posted.find(m=>m.jobId==='no-f'&&m.type==='error')?.error?.code,'DONOR_SIZE_MISMATCH');
+  await send('bad-final',{sourceFile:{size:d.sourceSize-1},donorFile:new Blob([])});
+  assert.equal(posted.find(m=>m.jobId==='bad-final'&&m.type==='error')?.error?.code,'SOURCE_SIZE_MISMATCH');
+  assert.equal(fetched,0,'nothing is downloaded before the inputs are accepted');
+ }finally{
+  for(const [key,value] of Object.entries(saved)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+ }
+});
+
+test('carryover slots name the save and its time, not a list position',()=>{
+ // The list keeps only F 34-clear saves, so a position would not be the
+ // game's slot number (a lone third save would read as slot 1).
+ const slot={key:7,name:'SROBOT_F_03',totalTurns:300,dateMinutes:24*60};
+ assert.equal(carryoverSlotLabel(slot),'SROBOT_F_03 · 34화 완료 · 총 300턴 · 저장 1980-01-02 00:00');
+ assert.equal(carryoverSlotLabel({...slot,dateMinutes:0}),'SROBOT_F_03 · 34화 완료 · 총 300턴');
+ assert.doesNotMatch(carryoverSlotLabel(slot),/번 슬롯/);
 });
 
 test('the a-font replay tells a read failure apart from an unsupported edit',()=>{
@@ -51,7 +78,7 @@ test('the a-font replay tells a read failure apart from an unsupported edit',()=
 test('BFCache restore resets the carryover dialog instead of keeping a dead worker',async()=>{
  const ui=await source('save-srw4-carryover-ui.mjs');
  assert.match(ui,/addEventListener\('pagehide',\(\)=>reset\(\)\)/);
- assert.match(ui,/carryoverSlotLabel\(slot,index\)/);
+ assert.match(ui,/carryoverSlotLabel\(slot\)/);
 });
 
 test('reopening a Nightly edit hashes each 644 MB image once',async()=>{

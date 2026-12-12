@@ -6460,6 +6460,8 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
  #miscEditorPanel .collection-unlock-choice { gap:4px; font-size:11px; line-height:1.2; }
  #miscEditorPanel .collection-unlock-panel :is(button,summary) { min-height:25px; padding:2px 4px; font-size:10px; }
  #miscEditorPanel .collection-unlock-panel p { font-size:10px; line-height:1.25; }
+ /* The F link buttons match the 12-13 px help and status lines above. */
+ #miscEditorPanel #nightlyFChoice button { min-height:32px; padding:4px 10px; font-size:13px; }
  #miscEditorPanel .critical-fix-heading { flex-wrap:nowrap; gap:3px; }
  #miscEditorPanel .critical-fix-heading h3 { min-width:0; }
  #miscEditorPanel .critical-fix-heading output { padding:1px 3px; font-size:10px; }

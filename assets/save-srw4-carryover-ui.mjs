@@ -1,4 +1,4 @@
-import {carryoverDownloadName,carryoverFormatLabel,carryoverSlotLabel} from './save-carryover-format.mjs?v=20261113-alicecopies1&h=e8c2b3f1';
+import {carryoverDownloadName,carryoverFormatLabel,carryoverSlotLabel} from './save-carryover-format.mjs?v=20261113-alicecopies1&h=33b86f58';
 const byId=id=>document.getElementById(id);
 const root=byId('srw4CarryoverDialog');
 if(root){
@@ -53,7 +53,7 @@ if(root){
         if(data.type==='READY'){
           validated=true;
           const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='슬롯을 선택하세요';select.append(placeholder);
-          data.slots.forEach((slot,index)=>{const option=document.createElement('option');option.value=String(slot.key);option.textContent=carryoverSlotLabel(slot,index);select.append(option);});
+          for(const slot of data.slots){const option=document.createElement('option');option.value=String(slot.key);option.textContent=carryoverSlotLabel(slot);select.append(option);}
           note('두 BIN이 확인됐습니다. 이어할 F 클리어 저장 슬롯을 선택하세요.');
         }else if(data.type==='ERROR'){
           if(data.scope==='PREPARE')reset();

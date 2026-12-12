@@ -566,20 +566,20 @@
       "sha256": "63bf6a29ce8bbafffbea90585577ab7dd240447889c22f5e268850fdeb8c279e"
     },
     "assets/patch-worker-v3.mjs": {
-      "bytes": 3867,
-      "sha256": "b3bf0694c9449c01321c4b56e77921fdfd5c608b144b088a51210bead62666b5"
+      "bytes": 4121,
+      "sha256": "e90dc13ba0d29c62063bede156d1604ac2bd7814fb646da5020c922f8bf6d378"
     },
     "assets/save-auto-carryover-ui.mjs": {
       "bytes": 6155,
-      "sha256": "4b143994befee83858ddc7fc4eea93f5047fe0e35daae05b9c6e94301a96d3e0"
+      "sha256": "cdbc24a429b05934f3563a8af398b1dee996739cb0158da820f63d8c6f6267ee"
     },
     "patches/srwf-final-20261128-v0-4-nightly.srwfp": {
       "bytes": 20582277,
       "sha256": "4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496"
     },
     "assets/save-carryover-format.mjs": {
-      "bytes": 2526,
-      "sha256": "b7968261f701136bdf5d912f90b3c96304a91ef1e695aed1481ac0855438d2fc"
+      "bytes": 2507,
+      "sha256": "c883f9eafe9ee8bde37e0443d19707e6fd53120b6a686644e7167c15d1ae9a3c"
     },
     "assets/nightly-linked-integrity.mjs": {
       "bytes": 30752,

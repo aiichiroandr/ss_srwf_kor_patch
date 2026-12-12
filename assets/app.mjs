@@ -3,7 +3,7 @@ import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=
 import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&h=1f03555b';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=653fbb56';
-import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=e2d14e4c';
+import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=72bcc66d';
 import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=d59361b6';
 import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=763f83a3';
@@ -816,6 +816,9 @@ function watchOptionalF(){
 }
 function optionalFSource(){return state.workflowStockSelection?.blob??optionalFOriginal;}
 function mountedSoloEditor(){return Boolean(soloTargetStem(state.editorBaseTargetHash))&&state.editorProvenance==="nightly-linked";}
+// True when this editor session finished the F link: its save builds the
+// F-linked image (the EXPORT branch checks the same token).
+function optionalFLinked(){return Boolean(optionalFState)&&optionalFState.token===state.editorSessionToken;}
 // The F link takes up to two picks: stock Final first when the session was not
 // opened from it (e.g. a reopened standalone BIN), then F. The button and the
 // help line name the pick the next press opens.
@@ -2686,7 +2689,7 @@ function editorOriginText() {
 // Describe the authenticated session/output, never a filename's apparent version
 // or a patch setting that has not actually been applied yet.
 function editorOutputBaseText() {
-  if(mountedSoloEditor()||state.workflowDirectOutput&&state.release?.solo)return `${NIGHTLY.version} 한글 패치 · ${optionalFState?"F 연동":"완결편 단독"}`;
+  if(mountedSoloEditor()||state.workflowDirectOutput&&state.release?.solo)return `${NIGHTLY.version} 한글 패치 · ${optionalFLinked()?"F 연동":"완결편 단독"}`;
   if (state.workflowDirectOutput && state.release?.nightly) return `${NIGHTLY.version} 한글 패치`;
   const base = releaseVersionParts(state.workflowDirectOutput ? state.release?.id : state.editorBaseReleaseId);
   return !state.workflowDirectOutput && state.workflowBaseKind === "stock" ? "원본 언어"
@@ -3041,7 +3044,9 @@ function syncModeUi() {
   const donorFromSession=Boolean(nightlyDonor)&&!byId("nightlyFTrack").files?.[0];
   byId("nightlyFTrackRow").hidden=donorFromSession||state.release?.solo===true;
   const donorRequiredText = "F 연동은 롬 에디터의 기타에서 선택할 수 있습니다.";
-  byId("nightlyFileStatus").textContent = !nightly ? "" : state.release?.solo ? "완결편 단독 · F 연동은 롬 에디터의 기타에서 선택합니다." : !donor ? donorRequiredText
+  // The notice above already says the default is the Final solo build and
+  // where the F link lives; the status line only reports a finished link.
+  byId("nightlyFileStatus").textContent = !nightly ? "" : state.release?.solo ? (optionalFLinked() ? "F 연동 확인됨 · 저장하면 F 연동 BIN/CUE를 만듭니다." : "") : !donor ? donorRequiredText
     : donorMatchesSize ? (donorFromSession ? nightlyDonorLabel + " 재사용" : "F 파일 선택됨") + " · 저장 전에 검증합니다."
     : nightlyDonorRejectMessage(donor.size);
   byId("nightlyFTrack").disabled=busy;
@@ -3055,15 +3060,18 @@ function syncModeUi() {
     elements.saveEditorOpenDesc.textContent="일반 저장의 자금·총 턴 수·파일럿 레벨과 경험치를 편집합니다.";
   }
   if(nightly){
-    elements.workflowLanguageNote.textContent=state.release.solo?"완결편 단독 BIN/CUE를 만듭니다. 폰트는 Mona12(c) 고정입니다.":"이 빌드는 F 연동 BIN/CUE를 만듭니다. 폰트는 Mona12(c) 고정입니다.";
+    elements.workflowLanguageNote.textContent=state.release.solo&&!optionalFLinked()?"완결편 단독 BIN/CUE를 만듭니다. 폰트는 Mona12(c) 고정입니다.":"이 빌드는 F 연동 BIN/CUE를 만듭니다. 폰트는 Mona12(c) 고정입니다.";
     elements.workflowSessionBrief.textContent="F 완결편 정품 원본 · v0.4 Nightly";
     elements.workflowEditorHeading.textContent="3. 게임 데이터 편집";
   }
   elements.workflowSkipEditor.disabled = !loaded || busy || (nightly && !state.release.solo && !donorMatchesSize);
   elements.workflowSkipEditor.textContent = keepsCurrentEdits ? "현재 편집 포함 저장" : "편집 없이 저장";
   const makesNightlyOutput = nightly || state.editorProvenance === "nightly-linked";
-  const soloNightlyOutput = (nightly && state.release.solo) || (mountedSoloEditor() && !optionalFState);
-  const saveDestination = makesNightlyOutput ? `${soloNightlyOutput ? "완결편 단독 " : ""}BIN/CUE를 만들어 ZIP으로 내려받습니다.` : "BIN/CUE 저장 단계로 이동합니다.";
+  // A solo session linked to F in the misc tab saves the F-linked image
+  // (see the EXPORT branch), so the wording follows the F link, not the release.
+  const soloSession = (nightly && state.release.solo) || mountedSoloEditor();
+  const nightlyKind = !soloSession ? "" : optionalFLinked() ? "F 연동 " : "완결편 단독 ";
+  const saveDestination = makesNightlyOutput ? `${nightlyKind}BIN/CUE를 만들어 ZIP으로 내려받습니다.` : "BIN/CUE 저장 단계로 이동합니다.";
   elements.workflowSkipEditorDesc.textContent = loaded && !editable
     ? "선택한 이전 버전 한글 패치의 BIN/CUE 저장 단계로 이동합니다."
     : keepsCurrentEdits
@@ -3083,7 +3091,7 @@ function syncModeUi() {
   elements.workflowFolderSave.disabled = busy;
   elements.workflowBackEditor.disabled = busy || (state.workflowDirectOutput && !state.release?.nightly) || (preparingNightly && !state.release.solo && !donorMatchesSize);
   elements.workflowBackSetup.disabled = busy;
-  const saveLanguage = preparingNightly ? (state.release.solo?"v0.4 Nightly 한글 패치 · 완결편 단독":"v0.4 Nightly 한글 패치 · F 연동 예정") : editorOutputBaseText() + (
+  const saveLanguage = preparingNightly ? (state.release.solo&&!optionalFLinked()?"v0.4 Nightly 한글 패치 · 완결편 단독":"v0.4 Nightly 한글 패치 · F 연동 예정") : editorOutputBaseText() + (
     (!mountedSoloEditor()&&state.editorProvenance === "nightly-linked") || state.workflowDirectOutput && state.release?.nightly && !state.release.solo ? " · F 연동" : ""
   );
   const srw4 = state.editorProvenance === "nightly-linked" && (state.editorSrw4Connected
@@ -3953,7 +3961,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=dd72e241" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=9aca398e`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=10eb0ad1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=9aca398e`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -4147,7 +4155,8 @@ function failEditorBuild(code, release) {
   const linkedNightly = release?.nightly && !release.solo;
   if(linkedNightly && (NIGHTLY_SOURCE_CODES.has(code)||NIGHTLY_DONOR_CODES.has(code))){
     const donorFailed = NIGHTLY_DONOR_CODES.has(code);
-    const donorSize = activeNightlyDonor()?.size ?? 0;
+    const donor = activeNightlyDonor();
+    const donorSize = donor?.size ?? 0;
     if(donorFailed){nightlyDonor=null;nightlyDonorLabel="";byId("nightlyFTrack").value="";}
     if(state.workflowStage==="save" && !state.workflowDirectOutput) {
       state.workflowStage="setup";
@@ -4159,9 +4168,19 @@ function failEditorBuild(code, release) {
     if(!donorFailed){
       failEditorSource("완결편 원본을 확인해 주세요","선택한 완결편 파일이 수정하지 않은 정품 원본과 다릅니다. 완결편 정품 원본 폴더를 다시 골라 주세요. 고른 F 파일은 그대로 둡니다.");return;
     }
-    failEditorSource("F 파일을 확인해 주세요",code==="DONOR_SIZE_MISMATCH"?nightlyDonorRejectMessage(donorSize):NIGHTLY_DONOR_HASH_MESSAGE);return;
+    failEditorSource("F 파일을 확인해 주세요",code!=="DONOR_SIZE_MISMATCH"?NIGHTLY_DONOR_HASH_MESSAGE
+      :donor?nightlyDonorRejectMessage(donorSize):`F 파일이 선택되지 않았습니다. ${nightlyDonorHint}을 골라 주세요.`);return;
   }
   if (linkedNightly && SOURCE_MISMATCH_CODES.has(code)) {
+    // Both images pass their full checks before any record is applied, so a
+    // part mismatch afterwards is a patch-data problem, not the user's disc.
+    // A legacy video-only linked BIN is not fully checked: keep the disc wording.
+    const donorFullyChecked = !nightlyVideoOnlyDonor || activeNightlyDonor()?.size === release?.descriptor?.donorSize;
+    if (donorFullyChecked && (code === "PREIMAGE_MISMATCH" || code === "COPY_SOURCE_MISMATCH")) {
+      reportEditorBuildFailure(release, "패치 데이터 검증에 실패했습니다",
+        "완결편 원본과 F 파일은 정품 확인을 통과했습니다. 공개된 패치 데이터가 정품 원본과 맞지 않아 작업을 차단했습니다. 고른 파일 문제가 아니므로 그대로 두셔도 됩니다. 사이트 쪽 문제이니 잠시 뒤 다시 시도해 주세요.");
+      return;
+    }
     const friendly = friendlyWorkerError(code, release?.gameId);
     reportEditorBuildFailure(release, friendly.title, friendly.message);
     return;
@@ -10168,7 +10187,7 @@ async function startEditorOutputJob(type) {
    for(const [kind,rows] of [['unit',state.editorUnits],['pilot',state.editorPilots],['weapon',state.editorWeapons]]){
     for(const row of rows)for(const field of row.nightlyEditableFields??[]){
      if(!Object.hasOwn(row.nightlyStock??{},field)){
-      showEditorError('F 연동본을 저장하지 못했습니다','이 편집값의 기준을 확인하지 못했습니다. 단독 편집본은 그대로 유지됩니다.');
+      showEditorError('F 연동판을 저장하지 못했습니다','이 편집값의 기준을 확인하지 못했습니다. 단독 편집본은 그대로 유지됩니다.');
       return;
      }
      if(row[field]!==row.nightlyStock[field])edits.push({kind,id:row.recordIndex,field,value:row[field]});
