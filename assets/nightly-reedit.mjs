@@ -1,9 +1,9 @@
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=4';
-import {inspectSoloBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&reedit=20261129-1&caption=20261130-4&markers=20261211-5';
-import {fieldSpecs,hashNightlyBlob,nightlyTables,readNightlyScalar,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&solo=20261206-1&mobile28=1&solohud=4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
-import {decompressTsr,locateIsoFiles,previewEditorRecord,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&reedit=20261129-1';
-import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&nightlymain=1&caption=20261130-4&flink=20261206-1&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
+import {inspectSoloBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&h=b9864148';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
+import {fieldSpecs,hashNightlyBlob,nightlyTables,readNightlyScalar,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=b9864148';
+import {decompressTsr,locateIsoFiles,previewEditorRecord,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=1028b898';
 
 const kinds=['unit','pilot','weapon'];
 async function decoded(blob,file,signal){
@@ -18,7 +18,9 @@ function presetFor(rows){
  }
  return {releaseId:NIGHTLY.id,entries};
 }
-export async function openNightlyEditor(base,custom,{signal,expectSha256=null,verifiedBuiltSolo=false,verifyBuiltBase}={}){
+// customSha256: the caller's own full hash of this exact custom Blob, computed
+// in this worker a moment ago (never a value taken from a message).
+export async function openNightlyEditor(base,custom,{signal,expectSha256=null,verifiedBuiltSolo=false,verifyBuiltBase,customSha256=null}={}){
  const profile=base?.size===SOLO.target.size?await (verifiedBuiltSolo&&custom===null?inspectVerifiedSoloLayout:inspectSoloBase)(base,{signal}):await inspectLinkedNightlyBase(base,{signal,expectSha256,verifyBuiltBase:custom===null?verifyBuiltBase:undefined});
  if(custom!==null&&(!(custom instanceof Blob)||custom.size!==base.size))throw Error('같은 Nightly 빌드의 편집 BIN만 열 수 있습니다.');
  const {files}=profile;
@@ -28,6 +30,7 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
  if(bytes.length!==raw.length)throw Object.assign(Error('편집본의 게임 데이터 구조가 다릅니다.'),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
  const root=splitRootSegments(raw), tables=nightlyTables(profile,raw), rows=new Map();
+ let customHash=null;
  for(const kind of kinds){
   for(const [id,[identity,offset,fields]] of Object.entries(tables[kind])){
    const name=readFinalNumericEditorName(raw,root,kind,Number(id));
@@ -42,7 +45,8 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
   }
  }
  if(custom){
-  const before=presetFor(rows), expected=await hashNightlyBlob(custom,signal);
+  const before=presetFor(rows), expected=typeof customSha256==='string'&&/^[0-9a-f]{64}$/.test(customSha256)?customSha256:await hashNightlyBlob(custom,signal);
+  customHash=expected;
   const changed=Object.values(before.entries).some(list=>list.length);
   const rebuilt=changed?await writeNightlyPreset(base,before,{signal}):{targetSha256:profile.sha256};
   if(rebuilt.targetSha256!==expected) throw Object.assign(Error('기준 BIN과 차수가 다르거나 지원 범위 밖의 편집이 있습니다. 편집할 때 쓴 같은 날짜·차수의 미편집 BIN을 함께 골라 주세요. 기존 파일은 그대로입니다.'),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
@@ -78,6 +82,8 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
   stem:profile.stem,
   preview,
   baseSha256:profile.sha256,
+  // Full hash of the custom image, already checked against the rebuilt edits.
+  customSha256:customHash,
   rows:[...rows.values()].map(({kind,id,name,identity,fields,values})=>({kind,id,name,identity,stock:{...fields},values:{...values}})),
   preset:editPreset,
   async save(edits,{signal:saveSignal=signal}={}){

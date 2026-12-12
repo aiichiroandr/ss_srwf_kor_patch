@@ -1,7 +1,8 @@
 import {makeBase,trustFor,descriptorFor} from './synthetic-game.mjs';
 import {createEditorInspector} from '../../assets/editor-core.mjs';
+import {assetUrl} from './asset-url.mjs';
 // Keep exactly the shipped query URL: permissions are intentionally per module.
-import {createSaveNameAuthority} from '../../assets/save-name-support.mjs?v=20261113-alicecopies1';
+const {createSaveNameAuthority} = await import(assetUrl('save-name-support.mjs'));
 const bases=new Map();
 async function inspected(gameId,stock){
  if(!bases.has(gameId))bases.set(gameId,makeBase({gameId}));

@@ -32,3 +32,12 @@ export function carryoverFormatLabel(format={}){
  const memory=format.bytes===0x8000?'내장 메모리':format.bytes>0x8000?'백업 카트리지':'';
  return [memory,format.interleaved?'인터리브':'',format.gzipLayers>0?'gzip':''].filter(Boolean).join(' · ');
 }
+
+// Slots with the same name and turn count must still look different: lead
+// with the list position and add the save time when it is recorded.
+export function carryoverSlotLabel(slot,index){
+ const minutes=slot?.dateMinutes;
+ const date=Number.isInteger(minutes)&&minutes>0?new Date(Date.UTC(1980,0,1)+minutes*60000):null;
+ const when=date&&date.getUTCFullYear()<=2107?` · 저장 ${date.toISOString().slice(0,16).replace('T',' ')}`:'';
+ return `${index+1}번 슬롯 · ${slot.name} · 34화 완료 · 총 ${slot.totalTurns}턴${when}`;
+}

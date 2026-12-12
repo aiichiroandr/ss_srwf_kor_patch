@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {openSave,saveChecksum} from '../assets/save-core.mjs';
-import {createSavePilotAuthority} from '../assets/save-pilot-support.mjs?v=20261113-alicecopies1';
+const {createSavePilotAuthority} = await import(assetUrl('save-pilot-support.mjs'));
 import {syntheticSave} from './helpers/synthetic-save.mjs';
+import {assetUrl} from './helpers/asset-url.mjs';
 const hash='a'.repeat(64),growth={supported:true,experience:Array(100).fill(0),spCurves:Array.from({length:16},()=>Array(99).fill(0))};
 const units=[{recordIndex:23,hp:1,en:1},{recordIndex:300,hp:1,en:1,srw4Native:true,construction:{preset:'s-gundam'},constructionGroup:'s-cruiser',constructionGroupRoot:300,saveUnitKind:1,saveUnitForm:0},{recordIndex:301,hp:1,en:1,srw4Native:true,construction:{preset:'s-g-cruiser'},constructionGroup:'s-cruiser',constructionGroupRoot:300,saveUnitKind:1,saveUnitForm:1}];
 const put16=(b,p,v)=>{b[p]=v>>>8;b[p+1]=v&255;};const commit=file=>{new DataView(file.payload.buffer).setUint32(0,saveChecksum(file.payload));file.payloadPositions.forEach((at,i)=>file.raw[at]=file.payload[i]);};

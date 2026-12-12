@@ -1,7 +1,7 @@
 // Authenticated parent TSR hash + one mutable bit per weapon record.
 // The raw disc ranges, decoded geometry, and other immutable bits are identical.
-import { KILL_EXPERIENCE_PROFILES } from './editor-kill-experience-profiles.mjs?v=20261113-alicecopies1';
-import { WEAPON_POST_MOVE_MASK } from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&editorcompat=20261125-1';
+import { KILL_EXPERIENCE_PROFILES } from './editor-kill-experience-profiles.mjs?v=20261113-alicecopies1&h=61dcd834';
+import { WEAPON_POST_MOVE_MASK } from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&h=e54f966a';
 
 const pins = [
   {"base":"b2a67ed2a409c95de7226d33f2ab934012e93199afb7284bb710c81b6f0223b9","parent":"17bde18b6f0058e62c6054c46d4880d2b2a1b28532ac0c75702b9114058afeff","hash":"1158d22e16133cf1cedce6ff7d50c7a4b14123a7e4f75e78368910dda8736e0e","ranges":[[270663,1029],[288173,250]]},

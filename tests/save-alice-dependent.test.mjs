@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {openSave,saveChecksum} from '../assets/save-core.mjs';
-import {createSavePilotAuthority} from '../assets/save-pilot-support.mjs?v=20261113-alicecopies1';
+const {createSavePilotAuthority} = await import(assetUrl('save-pilot-support.mjs'));
 import {syntheticSave} from './helpers/synthetic-save.mjs';
+import {assetUrl} from './helpers/asset-url.mjs';
 const hash='d'.repeat(64),growth={supported:true,experience:Array.from({length:100},(_,i)=>700+i),spCurves:Array.from({length:16},()=>Array(99).fill(2))};
 const units=[{recordIndex:23,name:'ordinary',hp:2000,en:80},{recordIndex:300,name:'S',srw4Native:true,construction:{preset:'s-gundam'},constructionGroup:'s-cruiser',constructionGroupRoot:300,saveUnitKind:1,saveUnitForm:0,hp:4000,en:180},{recordIndex:301,name:'S cruiser',srw4Native:true,construction:{preset:'s-g-cruiser'},constructionGroup:'s-cruiser',constructionGroupRoot:300,saveUnitKind:1,saveUnitForm:1,hp:4000,en:180},{recordIndex:310,name:'Ex-S',srw4Native:true,construction:{preset:'ex-s-gundam'},constructionGroup:'ex-s-cruiser',constructionGroupRoot:310,saveUnitKind:1,saveUnitForm:0,hp:4300,en:220},{recordIndex:311,name:'G cruiser',srw4Native:true,construction:{preset:'g-cruiser'},constructionGroup:'ex-s-cruiser',constructionGroupRoot:310,saveUnitKind:1,saveUnitForm:1,hp:4300,en:220}];
 function catalog(gameId='srwf-final'){return Object.freeze({version:1,gameId,growth,pilots:[{id:399,name:'ALICE',identity:`alice:${gameId}`,mp:300,mindGrowth:0,subpilot:true}],aliceDependent:{pilotId:399,targetIds:[300,301,310,311],roots:[300,310],families:[{root:300,members:[300,301]},{root:310,members:[310,311]}]}});}

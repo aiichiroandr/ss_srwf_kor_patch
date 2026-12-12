@@ -1,7 +1,7 @@
 // The IDs on the two discs are independent allocations. Never recover
 // identity from a receiving ROM or from a name or guessed numeric range.
-import {SRW4_START_PRESETS} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1';
-import {saveUnitGroup} from './save-unit-groups.mjs?v=20261113-alicecopies1';
+import {SRW4_START_PRESETS} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=c543d14c';
+import {saveUnitGroup} from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
 
 const PRESETS=new Set(SRW4_START_PRESETS);
 function need(ok,message){if(!ok)throw Error(message);}

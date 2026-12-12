@@ -5898,6 +5898,10 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 .collection-unlock-panel h3,.collection-unlock-panel p { margin:0; }
 .collection-unlock-panel p { color:#aec3cb; line-height:1.35; font-size:11px; }
 #nightlyFChoice p,#criticalFixUnsupported { color:var(--ed-muted,#aec3cb); }
+/* F link requirements and errors stay readable on phones (the other misc
+   panels keep their compact 10-11 px layout). */
+#miscEditorPanel #nightlyFChoice #nightlyFChoiceHelp { font-size:12px; line-height:1.45; }
+#miscEditorPanel #nightlyFChoice .nightly-f-choice-state { font-size:13px; line-height:1.45; color:var(--ed-text,inherit); }
 .collection-unlock-choice { display:flex; align-items:center; gap:8px; line-height:1.5; }
 .collection-unlock-panel button { justify-self:start; }
 .critical-fix-heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }

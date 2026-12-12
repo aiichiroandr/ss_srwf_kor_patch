@@ -1,5 +1,5 @@
-import {inspectPatchedImage,isLatestEditorBase,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1';
-import {openSave} from './save-core.mjs?v=20261113-alicecopies1&saveturns=20261116-1&carryover=20261117-1';
+import {inspectPatchedImage,isLatestEditorBase,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {openSave} from './save-core.mjs?v=20261113-alicecopies1&h=acaf0c03';
 
 const looksLikeFile=(value,max)=>value instanceof Blob&&value.size>0&&value.size<=max;
 const DEFAULT_RELEASE=Object.freeze({'srwf-f':'srwf-f-20260928-v0-5-a','srwf-final':'srwf-final-20261005-v0-3-c'});
@@ -23,7 +23,7 @@ async function readCatalog(blob,gameId){
 // personalized linked targets. Size is only an optimization, not trust.
 async function readReceivingCatalog(blob,baseBlob){
  if(blob.size!==644650272)return readCatalog(blob,'srwf-final');
- const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=qa-optional-f&solo=20261206-1&solohud=4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2');
+ const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=66560fa6');
  return readNightlyCarryoverCatalog(blob,{baseBlob});
 }
 // Shared with the private end-to-end runner, without relaxing the browser's

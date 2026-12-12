@@ -12,8 +12,8 @@ import {
   prepareFCampaignEditorSource,
   attachFCampaignEditorSource,
   clearFCampaignEditorSource,
-} from "./editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&srw4=20261207-1&srw4fast=20261207-1&blobread=20261208-1";
-import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
+} from "./editor-core.mjs?v=20261113-alicecopies1&h=1eec602d";
+import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=12fdafa7';
 
 // The worker body takes its scope and the three core operations so that a test can drive it with a fake scope and fake
 // operations. The page's worker starts it below with the real ones.
@@ -453,7 +453,7 @@ function makeError(code, message) {
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
   let nightly;
-  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=4&markers=20261211-5&srw4=20261207-1&savefeedback=20261207-1&srw4fast=20261207-1&srw4grant=20261209-2').then(module=>nightly=module);
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=650376c2').then(module=>nightly=module);
   const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
   const unsupportedNightly=()=>{throw makeError('EDITOR_REQUEST_INVALID','이 Nightly에서 검증되지 않은 기능은 사용할 수 없습니다.');};
   createEditorWorker(self, {
@@ -469,7 +469,7 @@ if (new URL(import.meta.url).searchParams.get('factory') !== '1'
     preflightEditedImage:(session,...args)=>isNightly(session)?nightly.preflightNightlyMainEditor(session,...args):preflightEditedImage(session,...args),
     readEditorSourceImage:session=>isNightly(session)?null:readEditorSourceImage(session),
     previewEditorRecord:(session,...args)=>isNightly(session)?nightly.previewNightlyMainRecord(session,...args):previewEditorRecord(session,...args),
-    previewEditorBattle:(session,...args)=>isNightly(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&sprite=20261126-1').then(m=>m.previewEditorBattle(session,...args)),
+    previewEditorBattle:(session,...args)=>isNightly(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=a7b54ea9').then(m=>m.previewEditorBattle(session,...args)),
     readBattleDialogue:(session,...args)=>isNightly(session)?unsupportedNightly():readBattleDialogue(session,...args),
     prepareSrw4EditorSource:(blob,options)=>isNightly(options.session)?blob:prepareSrw4EditorSource(blob,options),
     preflightSrw4HandPoints:(session,...args)=>isNightly(session)?unsupportedNightly():preflightSrw4HandPoints(session,...args),

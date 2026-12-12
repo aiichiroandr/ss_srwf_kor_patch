@@ -1,8 +1,8 @@
-import { objectiveContextFor } from './editor-scenario-region-context.mjs?v=20261113-alicecopies1';
-import {readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1';
-import {unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1';
-import {criticalPercentLabel, criticalValues} from './editor-critical-values.mjs?v=20261113-alicecopies1';
-import { objectiveRuleLabel, decodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1';
+import { objectiveContextFor } from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=41c3f3bb';
+import {readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
+import {unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=029f71d8';
+import {criticalPercentLabel, criticalValues} from './editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4';
+import { objectiveRuleLabel, decodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=dccec82a';
 // The change list of the editor and its preset file: the button at the bottom of the editor (the change count) opens a
 // dialog that lists every changed record grouped by unit, pilot and weapon; an entry jumps to that record and field. The
 // footer saves the changes as a preset file (.json) and loads one: a loaded file is checked, judged against the open
@@ -15,8 +15,8 @@ import {
   gradeLabel,
   splitWeaponTerrain,
   weaponGradeLabel,
-} from "./editor-grades.mjs?v=20261113-alicecopies1";
-import { skillDiff } from "./editor-skill-list.mjs?v=20261113-alicecopies1";
+} from "./editor-grades.mjs?v=20261113-alicecopies1&h=25031ff9";
+import { skillDiff } from "./editor-skill-list.mjs?v=20261113-alicecopies1&h=30e83c63";
 import {
   PresetError,
   applyPreset,
@@ -28,7 +28,7 @@ import {
   presetChangeCount,
   presetFileName,
   serializePreset,
-} from "./editor-preset.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1";
+} from "./editor-preset.mjs?v=20261113-alicecopies1&h=168d0e44";
 
 export const CHANGE_KINDS = Object.freeze(["unit", "pilot", "weapon", "upgrade", "reward", "terrain", "deployment", "event", "objective", "reinforcement", "roster", "dialogue", "glyph", "map", "collection", "alice", "debug", "critical", "beam"]);
 const KIND_HEADINGS = Object.freeze({beam:"Ex-S 빔포 연출 보정",critical:"크리티컬 보정 오류 수정",debug:"디버그 메뉴",alice:"ALICE 등록",collection:"도감·영상 해금", unit: "기체", pilot: "파일럿", weapon: "무기", upgrade: "개조 비용", reward: "격추 보상", terrain: "지형 효과", deployment: "기체 배치", event: "이벤트 조건", objective: "작전 목적", reinforcement: "새 아군 증원", roster: "로스터 초기 레벨", dialogue: "시나리오 대사", glyph: "추가 글자", map: "맵 타일" });
@@ -476,7 +476,7 @@ export function createEditorChanges(host) {
         host.preparePreset?.(preset);
       }
       const transferOptions = preset.gameId === 'srwf-f' && host.gameId() === 'srwf-final'
-        ? {finalTransferMap:(await import('./editor-f-final-transfer-map.mjs?v=20261113-alicecopies1&editorcompat=20261125-1')).verifiedFinalTransfer} : undefined;
+        ? {finalTransferMap:(await import('./editor-f-final-transfer-map.mjs?v=20261113-alicecopies1&h=7e66597c')).verifiedFinalTransfer} : undefined;
       if (!current()) return false;
       const plan = planPresetApplication(preset, session(), transferOptions);
       pending = { preset, plan, transferOptions, sessionToken, fileName: typeof file.name === "string" ? file.name : "" };

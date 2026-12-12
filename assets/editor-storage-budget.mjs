@@ -1,8 +1,8 @@
-import {tsrRuntimeLimit} from './editor-storage-safety.mjs?v=20261113-alicecopies1';
-import {unitStorageUsage,fUnitOffsetLedgerDiagnostics,finalInlineLedgerBytes,isFinalReferenceInlineUnitStorage,isFinalInlineUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1';
-import {fInlineAuxiliaryUsage} from './editor-f-inline.mjs?v=20261113-alicecopies1';
-import {finalInlineAuxiliaryUsage} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1';
-import {pilotLayout,pilotPaddingPairs} from './editor-pilot-layout.mjs?v=20261113-alicecopies1';
+import {tsrRuntimeLimit} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
+import {unitStorageUsage,fUnitOffsetLedgerDiagnostics,finalInlineLedgerBytes,isFinalReferenceInlineUnitStorage,isFinalInlineUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=b17f9060';
+import {fInlineAuxiliaryUsage} from './editor-f-inline.mjs?v=20261113-alicecopies1&h=ef156e4a';
+import {finalInlineAuxiliaryUsage} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1&h=741874f3';
+import {pilotLayout,pilotPaddingPairs} from './editor-pilot-layout.mjs?v=20261113-alicecopies1&h=88dbc8a1';
 
 const row=(id,label,usedBytes,limitBytes,fixed=false)=>Object.freeze({id,label,usedBytes,limitBytes,remainingBytes:limitBytes-usedBytes,fixed});
 function pilotPools(segment,rows,gameId){

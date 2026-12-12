@@ -38,7 +38,7 @@ test('full IMG is sliced, alternate selected only after probe, empty folders fai
  assert.equal(await selectFolderDisc([audio,cue].filter(f=>!f.name.endsWith('.cue')),opts),null);
 });
 test('ambiguity asks for manual selection instead of guessing, and scans are bounded',async()=>{
- await assert.rejects(selectFolderDisc([track,file('copy.bin',[3,4,5])],opts),/후보가 여러/);
+ await assert.rejects(selectFolderDisc([track,file('copy.bin',[3,4,5])],opts),e=>/후보가 여러/.test(e.message)&&e.code==='FOLDER_AMBIGUOUS');
  await assert.rejects(selectFolderDisc([linked,file('linked copy.bin',[0])],{...opts,isAlternate:()=>true}),/후보가 여러/);
  await assert.rejects(directDiscFiles(Array(33).fill(track)),/너무 많/);
 });

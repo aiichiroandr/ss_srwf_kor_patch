@@ -1006,3 +1006,141 @@ test("skip-to-save copy reflects included edits only when the save route keeps t
   assert.equal(prompts.length, 1, "invalid draft alone still confirms before replacing base");
   assert.equal(invalidHp.value, "", "cancelling keeps the invalid draft");
 });
+
+// ---- F link guidance and failure routing (2026-12-12 review) -------------------------------------------------------
+
+async function openSoloNightlySession() {
+ const { SOLO } = await import("../assets/nightly-solo-build.mjs");
+ const { NIGHTLY } = await import("../assets/nightly-build.mjs");
+ const { SOLO_SRW4_HASH } = await import("../assets/nightly-srw4-profile.mjs");
+ await openSession("stock", nativeView());
+ Object.assign(state, {
+  release: SOLO, editorBaseReleaseId: SOLO.id, editorBaseTargetHash: SOLO_SRW4_HASH,
+  editorProvenance: "nightly-linked", workflowBaseKind: "korean",
+ });
+ hooks.navigateWorkflow("editor");
+ return { SOLO, NIGHTLY };
+}
+
+test("F link: a folder with only an old linked BIN explains why and the next press opens the file picker", async () => {
+ reset();
+ await openSoloNightlySession();
+ try {
+  assert.equal(byId("nightlyFChoiceOpen").textContent, "F 본편 고르기");
+  assert.match(byId("nightlyFChoiceHelp").textContent, /Track 1.*기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다/);
+  picks.next.push(directory(file("SRWF-linked-old.bin", 644650272)));
+  byId("nightlyFChoiceOpen").click();
+  for (let end = Date.now() + 2000; !/찾지 못했습니다/.test(byId("nightlyFChoiceStatus").textContent) && Date.now() < end;) await settle(10);
+  const status = byId("nightlyFChoiceStatus").textContent;
+  assert.match(status, /F 본편 정품 Track 1\(Rev B 21M\)이나 F 전체 트랙 합본 BIN을 찾지 못했습니다/);
+  assert.match(status, /기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다/);
+  assert.match(status, /‘F 본편 고르기’를 다시 누르면 파일 선택 창이 열립니다/);
+  const fileInput = byId("nightlyFChoiceFile");
+  let opened = 0;
+  const click = fileInput.click;
+  fileInput.click = () => { opened++; };
+  const pickCount = picks.length;
+  try {
+   byId("nightlyFChoiceOpen").click();
+   await settle();
+   assert.equal(opened, 1, "the file picker opens instead of the folder picker");
+   assert.equal(picks.length, pickCount);
+  } finally { fileInput.click = click; }
+ } finally { reset(); }
+});
+
+test("F link: without stock Final the button names the first pick", async () => {
+ reset();
+ await openSoloNightlySession();
+ try {
+  state.workflowStockSelection = null;
+  hooks.navigateWorkflow("editor");
+  assert.equal(byId("nightlyFChoiceOpen").textContent, "① 완결편 원본 고르기");
+  assert.match(byId("nightlyFChoiceHelp").textContent, /먼저 편집하기 전의 완결편 원본을 고른 뒤/);
+ } finally { reset(); }
+});
+
+test("F link: progress announces the phase once, the percent stays outside the live region, messageerror ends the job", async () => {
+ reset();
+ const { NIGHTLY } = await openSoloNightlySession();
+ try {
+  const donorInput = byId("nightlyFChoiceFile");
+  donorInput.files = [new SizedBlob(NIGHTLY.descriptor.donorSize, "F Track 1.bin")];
+  donorInput.dispatchEvent({ type: "change", target: donorInput });
+  const worker = workers.at(-1);
+  const connect = worker.last("connect");
+  worker.emit({ type: "progress", job: connect.job, phase: "patch-download", percent: 5 });
+  assert.equal(byId("nightlyFChoiceStatus").textContent, "F 연동 패치 받는 중");
+  assert.equal(byId("nightlyFChoicePercent").textContent, " · 5%");
+  worker.emit({ type: "progress", job: connect.job, phase: "patch-download", percent: 10 });
+  assert.equal(byId("nightlyFChoiceStatus").textContent, "F 연동 패치 받는 중");
+  assert.equal(byId("nightlyFChoicePercent").textContent, " · 10%");
+  for (const listener of worker.listeners.get("messageerror") ?? []) listener({});
+  assert.match(byId("nightlyFChoiceStatus").textContent, /F 연동 작업이 멈췄습니다/);
+  assert.equal(byId("nightlyFChoicePercent").textContent, "");
+ } finally { reset(); }
+});
+
+test("F link: a wrong F file of the right size names the content mismatch", async () => {
+ reset();
+ const { NIGHTLY } = await openSoloNightlySession();
+ try {
+  const donorInput = byId("nightlyFChoiceFile");
+  donorInput.files = [new SizedBlob(NIGHTLY.descriptor.donorSize, "F Track 1.bin")];
+  donorInput.dispatchEvent({ type: "change", target: donorInput });
+  const worker = workers.at(-1);
+  worker.emit({ type: "error", job: worker.last("connect").job, code: "DONOR_HASH_MISMATCH", message: "x" });
+  assert.match(byId("nightlyFChoiceStatus").textContent, /크기는 맞지만 F 본편 Rev B 21M 정품과 내용이 다릅니다/);
+  donorInput.files = [new SizedBlob(NIGHTLY.source.size + 2352 * 10, "old linked.bin")];
+  donorInput.dispatchEvent({ type: "change", target: donorInput });
+  assert.match(byId("nightlyFChoiceStatus").textContent, /기존 F 연동 BIN이나 다른 판의 이미지는 쓸 수 없습니다/);
+ } finally { reset(); }
+});
+
+test("linked Nightly: a stock Final failure keeps the chosen F file, an F failure clears it, patch-data errors are not disc errors", async () => {
+ reset();
+ const { NIGHTLY } = await import("../assets/nightly-build.mjs");
+ await openSession("stock", nativeView());
+ const track = byId("nightlyFTrack");
+ const pick = () => { track.files = [new SizedBlob(NIGHTLY.descriptor.donorSize, "F Track 1.bin")]; track.value = "F Track 1.bin"; };
+ try {
+  pick();
+  hooks.failEditorBuild("SOURCE_HASH_MISMATCH", NIGHTLY);
+  assert.equal(track.value, "F Track 1.bin");
+  assert.match(byId("editorSourceErrorTitle").textContent, /완결편 원본/);
+  assert.match(byId("editorSourceErrorMessage").textContent, /고른 F 파일은 그대로 둡니다/);
+  hooks.failEditorBuild("DONOR_HASH_MISMATCH", NIGHTLY);
+  assert.equal(track.value, "");
+  assert.match(byId("editorSourceErrorTitle").textContent, /F 파일/);
+  assert.match(byId("editorSourceErrorMessage").textContent, /내용이 다릅니다/);
+  pick();
+  hooks.failEditorBuild("PREIMAGE_MISMATCH", NIGHTLY);
+  assert.equal(track.value, "F Track 1.bin");
+  assert.doesNotMatch(byId("editorSourceErrorTitle").textContent, /원본을 확인해 주세요/);
+ } finally { track.files = []; track.value = ""; reset(); }
+});
+
+test("a stable editor build cancelled before its prepare reply does not start the build step", async () => {
+ reset(); await openSession("stock", nativeView());
+ state.release = { ...releaseFor("c"), id: "srwf-final-20260928-v0-2-c" };
+ hooks.syncModeUi();
+ hooks.prepareWorkflow("save");
+ const build = workerNamed("srwf-local-editor-build");
+ const request = build.last("PREPARE_SOURCE");
+ byId("cancelButton").click();
+ assert.equal(build.last("CANCEL")?.jobId, request.jobId);
+ build.emit({ type: "complete", jobId: request.jobId, preparationToken: "verified" });
+ assert.equal(build.last("BUILD_PATCH_DOWNLOAD"), undefined);
+ assert.equal(build.terminated, true);
+ assert.equal(state.editorBuild, null);
+ reset();
+});
+
+test("a Nightly session hides the capacity check that would build a whole BIN", async () => {
+ reset();
+ await openSoloNightlySession();
+ try {
+  hooks.navigateWorkflow("save");
+  assert.equal(byId("editorStorageBudget").hidden, true);
+ } finally { reset(); }
+});

@@ -7,8 +7,8 @@ const HOOKS=Object.freeze([2237,2255]),HELPER=2270,LEVEL=31;
 export const SRW4_START_PRESETS=Object.freeze(['s-gundam','s-g-cruiser','ex-s-gundam','g-cruiser','sirbine','zwauss','blood-temple']);
 const BASE_INDICES=Object.freeze([0,2,4,5,6]);
 function fail(message){const error=new Error(message);error.code='EDITOR_SRW4_START_ROSTER_INVALID';throw error;}
-import {bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1';
-import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1';
+import {bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 
 const linkedRoot=15891,linkedEnd=16036;
 const linkedDispatcherHash='5d6c6448abeb8d4c7511fa59909b539d911786690da2d56d89baec4f3c3fb2f1';

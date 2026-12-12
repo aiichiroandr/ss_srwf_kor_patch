@@ -1,4 +1,4 @@
-import {Sha256} from './sha256.mjs?v=20261113-alicecopies1';
+import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 
 // Stream the immutable Blob in a disposable worker, never a whole-ROM buffer
 // on the editor's UI thread. No network, persistence or game execution here.

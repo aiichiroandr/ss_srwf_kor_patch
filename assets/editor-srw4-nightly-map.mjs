@@ -1,7 +1,7 @@
 // Nightly's map bank keeps the original 512 icons and additional runtime data.
-import {bytesEqual, hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1';
-import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1';
-import {SRW4_NATIVE_ICON_HASHES, srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1';
+import {bytesEqual, hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
+import {SRW4_NATIVE_ICON_HASHES, srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1&h=61534dd1';
 
 const sourceHash='8064c8be9d41f6b632ac055dd5fcca028a177b9176188c6ca6a9062574d3e4a1';
 const sourceDecodedHash='de6bec531322610a75b3eab261e555831ad845061a16266fb34f9451a42e54d0';

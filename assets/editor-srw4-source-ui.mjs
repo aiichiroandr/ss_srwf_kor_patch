@@ -1,6 +1,6 @@
-import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&srw4=20261207-1';
-import {alicePortrait} from './editor-alice.mjs?v=20261113-alicecopies1';
-import {decodeMapIcon} from './editor-map-icons.mjs?v=20261113-alicecopies1';
+import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=a330cb44';
+import {alicePortrait} from './editor-alice.mjs?v=20261113-alicecopies1&h=0e85775b';
+import {decodeMapIcon} from './editor-map-icons.mjs?v=20261113-alicecopies1&h=4c8aee96';
 const instructions='제4차 SFC 일본판 Rev 1 원본(SFC/SMC/ZIP)을 검증하면 기본 기체 5대와 변형 2형태를 추가합니다. 기존 기체는 중복 추가하지 않습니다.';
 const nightlyLinkedInstructions='제4차 SFC 일본판 Rev 1 원본(SFC/SMC/ZIP)을 선택한 뒤 BIN을 저장하면 기본 기체 5대와 변형 2형태를 쓸 수 있습니다.';
 const LABELS = {'s-gundam':'S건담','exs-gundam':'Ex-S건담',sirbine:'서바인',zwauss:'즈와우스','blood-temple':'블러드 템플','s-gcruiser':'S G크루저','exs-gcruiser':'Ex-S G크루저'};

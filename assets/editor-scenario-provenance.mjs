@@ -1,14 +1,14 @@
 // Bounded decoded changes accompany the compressed carrier masks. A carrier
 // mask alone never authorizes scenario code, map headers or graphic-bank edits.
-import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import { immutableBytesHash } from './editor-provenance.mjs?v=20261113-alicecopies1';
-import { Sha256 } from './sha256.mjs?v=20261113-alicecopies1';
-import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
+import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=be8328bc';
+import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=028ac9e9';
+import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=1ded735b';
+import { immutableBytesHash } from './editor-provenance.mjs?v=20261113-alicecopies1&h=90bc93d2';
+import { Sha256 } from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
+import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=94450cb1';
+import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=86c6b64c';
 
-import {buildRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1';
+import {buildRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=41c3f3bb';
 const digestJson = value => new Sha256().update(new TextEncoder().encode(JSON.stringify(value))).hex();
 export function mergeFullByteMasks(ranges) {
   const output = [];

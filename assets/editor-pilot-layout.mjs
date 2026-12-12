@@ -1,6 +1,6 @@
-import { PILOT_LAYOUT_PROFILES } from './editor-pilot-layout-profiles.mjs?v=20261113-alicecopies1';
-import { ownEntry } from './editor-own.mjs?v=20261113-alicecopies1';
-import {writeRelative32} from './editor-storage-safety.mjs?v=20261113-alicecopies1';
+import { PILOT_LAYOUT_PROFILES } from './editor-pilot-layout-profiles.mjs?v=20261113-alicecopies1&h=8fda2211';
+import { ownEntry } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
+import {writeRelative32} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
 
 const HEAD = 23;
 const MAX_RECORD = 256;

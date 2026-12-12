@@ -1,7 +1,7 @@
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261211-5&srw4grant=20261209-2';
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=4&srw4=20261207-1&srw4grant=20261209-2&markers=20261211-5';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=4';
-import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&solo=20261206-1';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=a6fd59b2';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=653fbb56';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
+import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&h=2aef48d3';
 export async function inspectSoloBase(blob,{signal}={}){
  if(!(blob instanceof Blob)||blob.size!==SOLO.target.size)throw Error('완결편 단독 검수본 크기가 맞지 않습니다.');
  const sha256=await hashNightlyBlob(blob,signal);
@@ -17,17 +17,17 @@ async function inspectSoloLayout(blob,sha256,signal){
  if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&migrationux=20261128-1&caption=20261130-4&markers=20261211-5';
-import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
+import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=1028b898';
 export {hashNightlyBlob};
-import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
-import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
-import {compressTsr,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
-import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
-import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
-import {isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
-import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
-import {WEAPON_POST_MOVE_OFFSET,WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&migrationux=20261128-1';
+import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&h=726c8d61';
+import {compressTsr,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=551ae9c3';
+import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=168d0e44';
+import {isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472';
+import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&h=13c56c98';
+import {WEAPON_POST_MOVE_OFFSET,WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&h=e54f966a';
 
 const game=NIGHTLY.gameId;
 const indexBasis='4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a';
@@ -76,6 +76,9 @@ export function isNightlyFieldEditAllowed(kind,field,to,baseline){
 }
 const error=(message,code='NIGHTLY_MIGRATION_BLOCKED')=>Object.assign(Error(message),{code});
 const abort=signal=>{if(signal?.aborted)throw signal.reason??new DOMException('취소됨','AbortError')};
+const READ_FAILURE_NAMES=new Set(['NotReadableError','NotFoundError','NotAllowedError']);
+const READ_FAILURE_CODES=new Set(['EDITOR_IMAGE_READ_FAILED','SOURCE_FILE_READ_FAILED']);
+export const isReadFailure=e=>READ_FAILURE_NAMES.has(e?.name)||READ_FAILURE_CODES.has(e?.code);
 const get=(o,k)=>Object.hasOwn(o,k)?o[k]:null;
 
 async function cleanStable(stock,font,signal){
@@ -201,7 +204,12 @@ export async function getNightlyPreset(source,stock,{signal}={}){
  const preset=parsePreset(serializePreset(fromPair(clean,inspected)),{gameId:game});
  if(!await proveStableNumericScope(stable,source,preset,{signal})){
   let proved=false;
-  if(font==='a')try{proved=await verifyStableAReplay(stable,preset,inspected.targetHash,{signal});}catch(e){abort(signal);}
+  if(font==='a')try{proved=await verifyStableAReplay(stable,preset,inspected.targetHash,{signal});}
+  catch(e){
+   abort(signal);
+   // A replay that cannot be read is not evidence of an unsupported edit.
+   if(isReadFailure(e))throw error('편집 BIN을 다시 만들어 확인하는 중 파일을 읽지 못했습니다. 원본 BIN은 그대로입니다. 파일을 다시 골라 시도해 주세요.','NIGHTLY_MIGRATION_READ_FAILED');
+  }
   if(!proved)throw error('지원 범위 밖의 변경을 잃지 않도록 이관을 중단했습니다. 원본 BIN은 그대로입니다.');
  }
  return preset;

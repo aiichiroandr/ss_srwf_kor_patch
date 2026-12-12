@@ -1,6 +1,6 @@
-import {planUnitConceptUpgrade,applyUnitConceptUpgrade} from './editor-unit-upgrade.mjs?v=20261113-alicecopies1';
-import {CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1';
-import {GRADE_CHOICES} from './editor-grades.mjs?v=20261113-alicecopies1';
+import {planUnitConceptUpgrade,applyUnitConceptUpgrade} from './editor-unit-upgrade.mjs?v=20261113-alicecopies1&h=71db60c8';
+import {CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=029f71d8';
+import {GRADE_CHOICES} from './editor-grades.mjs?v=20261113-alicecopies1&h=25031ff9';
 
 export function createUnitUpgradeUI(host){
  const $=id=>document.getElementById(id),dialog=$('unitUpgradeDialog');let plan=null,selected=new Set(),checks=new Map();

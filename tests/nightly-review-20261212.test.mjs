@@ -1,0 +1,68 @@
+// Fixes from the 2026-12-12 review that have no disc-free end-to-end path.
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import test from 'node:test';
+import {carryoverSlotLabel} from '../assets/save-carryover-format.mjs';
+import {isReadFailure} from '../assets/nightly-migration.mjs';
+
+const source=name=>readFile(new URL(`../assets/${name}`,import.meta.url),'utf8');
+
+test('a cut or failing Nightly patch download is reported as a network problem',async()=>{
+ const {SOLO}=await import('../assets/nightly-solo-build.mjs');
+ const d=SOLO.descriptor;
+ const posted=[];let handler=null;
+ const saved={self:globalThis.self,postMessage:globalThis.postMessage,fetch:globalThis.fetch};
+ globalThis.self={location:{href:'https://example.test/assets/patch-worker-v3.mjs'},addEventListener:(type,fn)=>{if(type==='message')handler=fn;}};
+ globalThis.postMessage=message=>posted.push(message);
+ try{
+  await import(`../assets/patch-worker-v3.mjs?review=${Date.now()}`);
+  const run=async (jobId,read)=>{
+   globalThis.fetch=async()=>({ok:true,body:{getReader:()=>({read,cancel:async()=>{},releaseLock(){}})}});
+   await handler({data:{type:'PREPARE_SOURCE',jobId,releaseKey:SOLO.id+':'+SOLO.patch.sha256,descriptor:{...d},sourceFile:{size:d.sourceSize}}});
+   return posted.filter(m=>m.jobId===jobId&&m.type==='error').at(-1)?.error;
+  };
+  let sent=false;
+  const truncated=await run('cut',async()=>{if(sent)return {done:true};sent=true;return {done:false,value:new Uint8Array(10)};});
+  assert.equal(truncated?.code,'PATCH_FETCH_FAILED');
+  const dropped=await run('drop',async()=>{throw new TypeError('network error');});
+  assert.equal(dropped?.code,'PATCH_FETCH_FAILED');
+  const oversized=await run('big',async()=>({done:false,value:new Uint8Array(d.patchSize+1)}));
+  assert.equal(oversized?.code,'PATCH_FETCH_FAILED');
+ }finally{
+  for(const [key,value] of Object.entries(saved)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
+ }
+});
+
+test('carryover slots with the same name and turns stay distinguishable',()=>{
+ const slot={key:7,name:'아무로',totalTurns:300,dateMinutes:24*60};
+ const a=carryoverSlotLabel(slot,0),b=carryoverSlotLabel({...slot,dateMinutes:0},1);
+ assert.equal(a,'1번 슬롯 · 아무로 · 34화 완료 · 총 300턴 · 저장 1980-01-02 00:00');
+ assert.equal(b,'2번 슬롯 · 아무로 · 34화 완료 · 총 300턴');
+ assert.notEqual(a.replace(/^\d+번 슬롯 · /,''),'');
+});
+
+test('the a-font replay tells a read failure apart from an unsupported edit',()=>{
+ assert.equal(isReadFailure(new DOMException('gone','NotReadableError')),true);
+ assert.equal(isReadFailure(Object.assign(Error('x'),{code:'EDITOR_IMAGE_READ_FAILED'})),true);
+ assert.equal(isReadFailure(Object.assign(Error('x'),{code:'EDITOR_REQUEST_INVALID'})),false);
+ assert.equal(isReadFailure(undefined),false);
+});
+
+test('BFCache restore resets the carryover dialog instead of keeping a dead worker',async()=>{
+ const ui=await source('save-srw4-carryover-ui.mjs');
+ assert.match(ui,/addEventListener\('pagehide',\(\)=>reset\(\)\)/);
+ assert.match(ui,/carryoverSlotLabel\(slot,index\)/);
+});
+
+test('reopening a Nightly edit hashes each 644 MB image once',async()=>{
+ const [reedit,main,catalog,srw4]=await Promise.all(['nightly-reedit.mjs','nightly-main-editor.mjs','nightly-carryover-catalog.mjs','nightly-srw4-editor.mjs'].map(source));
+ // openNightlyEditor reports the custom image hash it already computed.
+ assert.match(reedit,/customSha256:customHash/);
+ assert.match(main,/bounded\.customSha256\?\?await hashNightlyBlob\(src,signal\)/);
+ // The carryover catalog hands over its own full hash of the same Blob.
+ assert.match(catalog,/openNightlyEditor\(baseBlob,blob,\{signal,customSha256:targetHash\}\)/);
+ // Fourth SRW linking reuses the session's base proof and stops both reads on the first failure.
+ assert.match(main,/connectNightlySrw4Source\([^)]*verifyBuiltBase:isHashedBase\}/);
+ assert.match(srw4,/prepareLinkedSrw4Roster\(base\.outputBlob,\{signal:controller\.signal,expectSha256:base\.targetSha256,verifyBuiltBase\}\)/);
+ assert.match(srw4,/promise\.catch\(error=>\{controller\.abort\(error\);throw error;\}\)/);
+});

@@ -1,6 +1,6 @@
-import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1';
-import { COMPLETION_TITLE_HINT_BINDINGS } from './editor-scenario-completion-title-bindings.mjs?v=20261113-alicecopies1';
-import {rosterLevelSourceBodyPin} from './editor-scenario-roster-level-pins.mjs?v=20261113-alicecopies1';
+import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
+import { COMPLETION_TITLE_HINT_BINDINGS } from './editor-scenario-completion-title-bindings.mjs?v=20261113-alicecopies1&h=cf91eb2a';
+import {rosterLevelSourceBodyPin} from './editor-scenario-roster-level-pins.mjs?v=20261113-alicecopies1&h=487d879b';
 const freeze = Object.freeze;
 const SOURCE = 'source-local-completion-title';
 const KNOWN_GAMES = freeze(['srwf-f', 'srwf-final']);

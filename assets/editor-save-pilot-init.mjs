@@ -6,12 +6,12 @@ const CATEGORY_COUNT = 8;
 const GROWTH_COUNT = 16;
 const CURVE_COUNT = 99;
 
-import { ALICE_EDITOR_IDENTITY } from './editor-alice-crew-data.mjs?v=20261113-alicecopies1';
-import { ALICE_F_PROFILE } from './editor-alice-f-profile.mjs?v=20261113-alicecopies1';
-import { getAliceFSavePilotState } from './editor-alice-f-data.mjs?v=20261113-alicecopies1';
-import { getAliceFV2SavePilotState } from './editor-alice-f-storage.mjs?v=20261113-alicecopies1';
-import { aliceUnitTargets } from './editor-alice-targets.mjs?v=20261113-alicecopies1';
-import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1';
+import { ALICE_EDITOR_IDENTITY } from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=7be135ff';
+import { ALICE_F_PROFILE } from './editor-alice-f-profile.mjs?v=20261113-alicecopies1&h=8494b176';
+import { getAliceFSavePilotState } from './editor-alice-f-data.mjs?v=20261113-alicecopies1&h=0506e450';
+import { getAliceFV2SavePilotState } from './editor-alice-f-storage.mjs?v=20261113-alicecopies1&h=2dbaf0af';
+import { aliceUnitTargets } from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=9f714753';
+import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
 
 // This is deliberately distinct from Final's face-342 identity.  The F profile
 // pins face 338; a catalog cannot silently turn a Final ALICE into an F ALICE.

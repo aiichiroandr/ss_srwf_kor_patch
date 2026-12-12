@@ -1,5 +1,5 @@
-import { decodeMapIcon } from './editor-map-icons.mjs?v=20261113-alicecopies1';
-import { paintTilePreview } from './editor-map-graphics.mjs?v=20261113-alicecopies1';
+import { decodeMapIcon } from './editor-map-icons.mjs?v=20261113-alicecopies1&h=4c8aee96';
+import { paintTilePreview } from './editor-map-graphics.mjs?v=20261113-alicecopies1&h=a58980b1';
 
 export function paintEntityPortrait(canvas, result) {
   const image = result?.image, ctx = canvas.getContext?.('2d');

@@ -1,14 +1,16 @@
-import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261211-5&srw4grant=20261209-2';
-import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2&markers=20261211-5&srw4grant=20261209-2';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=4';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=4&srw4=20261207-1&srw4grant=20261209-2&markers=20261211-5';
-import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&markers=20261211-5';
-import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&nightlyedit=20261130-linked1&caption=20261130-4&solo=20261206-1&mobile28=1&solohud=4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&nightlymain=1&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
+import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=a6fd59b2';
+import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=2cf68874';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=653fbb56';
+import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=1028b898';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
+import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=b9864148';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=1530959b';
 
 const sha=NIGHTLY.target.sha256;
 const owners=new WeakMap();
+const hashedBases=new WeakMap();
+const isHashedBase=(blob,sha256)=>typeof sha256==='string'&&hashedBases.get(blob)===sha256;
 const kinds=['unit','pilot','weapon'];
 function fail(message){throw Object.assign(Error(message),{code:'EDITOR_REQUEST_INVALID'});}
 export function acceptsNightlyMainEditor(blob,descriptor,base){
@@ -40,7 +42,8 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBas
   if(!names[kind]||fields.some(field=>!Object.hasOwn(fieldSpecs[kind],field)))fail('Nightly 대응표를 읽지 못했습니다.');
   rows[names[kind]].push({recordIndex:id,name,identity,editable:true,...values,nightlyEditableFields:fields,nightlyStock:stock});
  }
- const actual=base===src?baseSha:await hashNightlyBlob(src,signal);
+ // openNightlyEditor already hashed a custom image in full; do not read it twice.
+ const actual=base===src?baseSha:bounded.customSha256??await hashNightlyBlob(src,signal);
  const sessionToken='nightly-linked:'+actual+':'+globalThis.crypto.randomUUID();
  const session={sessionToken,sourceBlob:src,descriptor:{...descriptor,targetSha256:actual,targetSize:src.size,baseTargetSha256:baseSha}};
  const view={
@@ -50,6 +53,8 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBas
   pilotAliases:[],unitAbilityNames:[],pilotAbilityNames:[],partNames:[],
  };
  owners.set(session,{bounded,base,view});
+ // Same-worker proof that this exact linked base Blob hashed to baseSha here.
+ if(base.size===NIGHTLY.target.size&&!verifiedBuiltSolo)hashedBases.set(base,baseSha);
  return {session,view};
 }
 function requireRequest(session,request){
@@ -108,7 +113,7 @@ export async function attachNightlyMainSrw4(session,prepared,{signal,onProgress,
  const base={outputBlob:data.base,targetSha256:data.view.baseTargetSha256};
  const linkedPreview=solo&&linkedPreviewBlob instanceof Blob&&linkedPreviewBlob.size===NIGHTLY.target.size
   ?linkedPreviewBlob:undefined;
- const connection=await connectNightlySrw4Source(base,prepared,{signal,onProgress,solo,linkedPreviewBlob:linkedPreview});
+ const connection=await connectNightlySrw4Source(base,prepared,{signal,onProgress,solo,linkedPreviewBlob:linkedPreview,verifyBuiltBase:isHashedBase});
  signal?.throwIfAborted();
  clearNightlySrw4Source(data.srw4);
  data.srw4=connection;

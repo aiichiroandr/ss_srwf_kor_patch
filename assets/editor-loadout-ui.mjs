@@ -1,4 +1,4 @@
-import { scrollTopToReveal } from './editor-list.mjs?v=20261113-alicecopies1';
+import { scrollTopToReveal } from './editor-list.mjs?v=20261113-alicecopies1&h=e9c622b3';
 
 // Keep every slot available in one bounded, scrollable grid.
 export function createUnitWeaponScroller({ list }) {

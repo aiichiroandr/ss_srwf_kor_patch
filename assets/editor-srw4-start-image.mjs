@@ -1,12 +1,12 @@
 // The new-game roster is a bounded Final74 script extension. The ordinary
 // scenario provenance still authenticates every canonical decoded byte.
-import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&srw4fast=20261207-1';
-import {applySrw4StartRosterBody,isLinkedSrw4RosterBody,normalizeSrw4StartRosterBody} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&srw4=20261207-1';
-import {applySrw4RosterRetentionBody,normalizeSrw4RosterRetentionBody} from './editor-srw4-roster-retention.mjs?v=20261113-alicecopies1&srw4=20261207-1';
-import {applySrw4RosterDepartureBody,normalizeSrw4RosterDepartureBody} from './editor-srw4-roster-departure.mjs?v=20261113-alicecopies1&srw4=20261207-1';
+import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=be8328bc';
+import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {applySrw4StartRosterBody,isLinkedSrw4RosterBody,normalizeSrw4StartRosterBody} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=c543d14c';
+import {applySrw4RosterRetentionBody,normalizeSrw4RosterRetentionBody} from './editor-srw4-roster-retention.mjs?v=20261113-alicecopies1&h=3c08ca7e';
+import {applySrw4RosterDepartureBody,normalizeSrw4RosterDepartureBody} from './editor-srw4-roster-departure.mjs?v=20261113-alicecopies1&h=cefa5828';
 
-import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1';
+import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
 function fail(message){const e=Error(message);e.code='EDITOR_SRW4_START_INVALID';throw e;}
 
 async function replaceBody(bytes,body,decoded,{signal,neighbor}={}){

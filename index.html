@@ -15,16 +15,16 @@
       content="보유한 세가새턴판 슈퍼로봇대전 F·F 완결편 디스크 이미지를 기기 안에서 검증하고, 한글화 또는 게임 데이터 편집 후 BIN/CUE로 저장합니다."
     >
     <title>세가새턴 슈퍼로봇대전 F 한글패치</title>
-    <link rel="stylesheet" href="assets/style.css?v=20261113-alicecopies1">
-    <link rel="stylesheet" href="assets/editor-battle-preview.css?v=20261113-alicecopies1&amp;sprite=20261126-1">
-    <link rel="stylesheet" href="assets/editor-runtime.css?v=20261113-alicecopies1&amp;savefast=20261114-6&amp;carryover=20261117-1&amp;saveux=20261123-6&amp;sourceerror=20261126-1&amp;header=20261207-1">
-    <link rel="stylesheet" href="assets/editor-graphite.css?v=20261113-alicecopies1&amp;graphite=20261125-1">
-    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;savefast=20261114-6&amp;f65fix=20261116-1&amp;saveturns=20261116-1&amp;saveux=20261123-6&amp;editorcompat=20261125-1&amp;noticesreturn=20261125-3&amp;overnight=20261126-1&amp;ready=20261126-1&amp;list=20261126-2&amp;sprite=20261126-1&amp;nightly=20261130-1&amp;nightlymain=2&amp;files=20261130-1&amp;carryfilename=20261128-1&amp;caption=20261130-4&amp;json=1&amp;filecopy=1&amp;savestep=1&amp;saveretry=1&amp;nightlynotes=1&amp;verify-progress=1&amp;solo=20261206-1&amp;mobile28=1&amp;best=20261206-1&amp;preview=20261206-1&amp;ffolder=20261206-1&amp;f03=1&amp;solohud=4&amp;nightlyread=20261206-1&amp;soloread=1&amp;markers=20261211-5&amp;header=20261207-1&amp;srw4=20261207-1&amp;savefeedback=20261207-1&amp;onesave=20261207-1&amp;gamezip=20261207-3&amp;blobread=20261208-1&amp;srw4grant=20261209-2"></script>
-    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;carryformat=20261128-1&amp;carryover=20261117-1&amp;saveux=20261123-2&amp;editorcompat=20261125-1&amp;solo=20261206-1&amp;solohud=4&amp;markers=20261211-5&amp;srw4grant=20261209-2"></script>
-    <script type="module" src="assets/user-guide.mjs?v=20261113-alicecopies1&amp;guide=20261126-2"></script>
-  <link rel="stylesheet" href="assets/saturn-theme.css?v=20261113-alicecopies1&amp;theme=20261126-3&amp;nightly=20261128-1&amp;carryfilename=20261128-1">
-  <script type="module" src="assets/saturn-theme.mjs?v=20261113-alicecopies1&amp;theme=20261126-1"></script>
-    <script type="module" src="assets/notice-return.mjs?v=20261113-alicecopies1&amp;noticesreturn=20261125-3"></script>
+    <link rel="stylesheet" href="assets/style.css?v=20261113-alicecopies1&amp;h=2457c848">
+    <link rel="stylesheet" href="assets/editor-battle-preview.css?v=20261113-alicecopies1&amp;h=76b0e545">
+    <link rel="stylesheet" href="assets/editor-runtime.css?v=20261113-alicecopies1&amp;h=816e082e">
+    <link rel="stylesheet" href="assets/editor-graphite.css?v=20261113-alicecopies1&amp;h=1d130016">
+    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;h=a1eb1503"></script>
+    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;h=329960b7"></script>
+    <script type="module" src="assets/user-guide.mjs?v=20261113-alicecopies1&amp;h=370bf504"></script>
+  <link rel="stylesheet" href="assets/saturn-theme.css?v=20261113-alicecopies1&amp;h=22090525">
+  <script type="module" src="assets/saturn-theme.mjs?v=20261113-alicecopies1&amp;h=dfcbeaa3"></script>
+    <script type="module" src="assets/notice-return.mjs?v=20261113-alicecopies1&amp;h=6526ed9c"></script>
   </head>
   <body data-mode="editor" data-view="setup" data-patch-settings="choose">
     <a class="skip-link" href="#main">패처로 바로가기</a>
@@ -86,6 +86,49 @@
               </button>
             </div>
             <section
+              class="source-zone workflow-zone is-active"
+              id="editorSourceRegion"
+              data-state="active"
+              aria-labelledby="editor-source-heading"
+              aria-describedby="editorSourceState editorSourceHelp"
+              aria-busy="false"
+              hidden
+            >
+              <div class="source-zone-body">
+                <div class="zone-heading">
+                  <h3 id="editor-source-heading">1. 게임 폴더 열기</h3>
+                  <span class="zone-state" id="editorSourceState" role="status" aria-live="polite">선택 대기</span>
+                </div>
+                <div class="saturn-disc" aria-hidden="true"><span class="saturn-disc-label">SEGA SATURN</span><span class="saturn-disc-hub"></span><span class="saturn-disc-caption">COMPACT DISC</span></div>
+                <p class="editor-source-help" id="editorSourceHelp">정품 원본·한글 패치본·개인 편집본 폴더를 선택하세요. 파일은 이 기기 안에서만 확인합니다.</p>
+                <button class="file-button" type="button" id="editorSourceButton" disabled>
+                  <span class="button-symbol" aria-hidden="true">＋</span>
+                  <span id="editorSourceButtonText">폴더 찾기</span>
+                </button>
+                <input id="editorSourceFiles" type="file" accept=".bin,.img,.cue,.bkr,.bcr,.sav,.ram,.srm,.ss,.mcr" multiple hidden>
+                <div class="file-selection" id="editorSourceSelection" hidden>
+                  <span class="file-type" aria-hidden="true">RAW</span>
+                  <div>
+                    <strong id="editorSourceName"></strong>
+                    <span id="editorSourceMeta"></span>
+                  </div>
+                  <span class="file-check" id="editorSourceCheck" aria-hidden="true">…</span>
+                </div>
+                <div class="card-feedback" id="editorSourceFeedback">
+                  <p class="editor-fallback-note" id="editorSourceFallback" role="status" hidden></p>
+                  <p class="card-wait" id="editorSourceWait" hidden></p>
+                  <section class="message-panel is-error" id="editorSourceError" role="alert" hidden>
+                    <span aria-hidden="true">!</span>
+                    <div>
+                      <strong id="editorSourceErrorTitle"></strong>
+                      <p id="editorSourceErrorMessage"></p>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </section>
+
+            <section
               class="release-card workflow-zone is-busy"
               id="releaseRegion"
               data-workflow-zone="release"
@@ -102,7 +145,7 @@
               <fieldset class="workflow-language" id="workflowLanguage">
                 <legend>한글화 여부</legend>
                 <label title="한글 패치 적용"><input type="radio" name="workflow-language" id="languageKorean" value="korean" aria-label="한글 패치 적용" checked><span>한글 패치</span></label>
-                <label title="원본 언어 유지"><input type="radio" name="workflow-language" id="languageOriginal" value="original" aria-label="원본 언어 유지"><span>원본 유지</span></label>
+                <label title="원본 언어 유지"><input type="radio" name="workflow-language" id="languageOriginal" value="original"><span>원본 언어 유지</span></label>
                 <p id="workflowLanguageNote">게임 파일을 연 뒤 한글 패치 적용 여부를 선택하세요.</p>
               </fieldset>
               <div class="selector-grid">
@@ -137,9 +180,15 @@
               <section class="nightly-notice" id="nightlyNotice" hidden aria-label="Nightly 안내">
                 <strong>Nightly · 안정판 아님</strong>
                 <span>수시 갱신되는 검수판입니다. 플레이 전 세이브를 백업하세요.</span>
-                <span>단독판 HUD 수정판은 첫 전투 맵에서 아군·적군 기체색이 켜집니다. Y+L로 맵 HP/EN 설정, Y+R로 기체색 설정을 엽니다.</span>
-                <span>F 연동판의 전투맵에서 Y+START를 누른 뒤 L·R로 개선 팝업 2페이지를 엽니다. ‘기체 색’에서 L 또는 R을 길게 누르면 소속 표식의 표시방법 창이 열립니다. A를 누를 때마다 2×2 → 3×3 → 외곽선 1px → OFF 순서로 바뀌고, 위·아래로도 바꿀 수 있습니다. B로 닫으면 고른 표시가 그대로 남습니다. 기본은 기체 그림 오른쪽 아래의 2×2입니다.</span>
-                <span>F·제4차 연동판에서 기존 인터미션 저장을 불러오면 제4차 기체 5대를 받을 수 있습니다. 이미 받은 기체가 있으면 추가 지급되지 않습니다.</span>
+                <span>기본 결과는 완결편 단독입니다. F 연동은 3단계 롬 에디터의 기타 탭에서 합니다.</span>
+                <span id="nightlyDonorNeed">F 연동에는 F 본편 정품(Rev B 21M) Track 1 또는 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다.</span>
+                <details class="nightly-controls">
+                  <summary>게임 안 조작·지급 안내</summary>
+                  <span>단독판 HUD 수정판은 첫 전투 맵에서 아군·적군 기체색이 켜집니다. Y+L로 맵 HP/EN 설정, Y+R로 기체색 설정을 엽니다.</span>
+                  <span>F 연동판의 전투맵에서 Y+START를 누른 뒤 L·R로 개선 팝업 2페이지를 엽니다. ‘기체 색’에서 L 또는 R을 길게 누르면 소속 표식의 표시방법 창이 열립니다. A를 누를 때마다 2×2 → 3×3 → 외곽선 1px → OFF 순서로 바뀌고, 방향키로도 바로 바꿀 수 있습니다. B는 닫기(취소 아님)라서 고른 표시가 그대로 남고, OFF는 소속 표식만 끕니다. 기본은 기체 그림 오른쪽 아래의 2×2입니다.</span>
+                  <span>F·제4차 연동판에서 기존 인터미션 저장을 불러오면 제4차 기체 5대를 받을 수 있습니다. 이미 받은 기체가 있으면 추가 지급되지 않습니다.</span>
+                  <span>맵 시작 이벤트 중에는 원래 기체색으로 보이고, 조작할 수 있게 되면 고른 기체색이 적용됩니다.</span>
+                </details>
                 <label id="nightlyFTrackRow"><span id="nightlyFTrackLabel">F 본편 Track 1 (Rev B 21M) 또는 F 전체 트랙 합본 BIN</span><input id="nightlyFTrack" type="file" accept=".bin" aria-describedby="nightlyFileStatus"></label>
                 <span id="nightlyFileStatus" role="status"></span>
               </section>
@@ -317,49 +366,6 @@
             </section>
 
             <section
-              class="source-zone workflow-zone is-active"
-              id="editorSourceRegion"
-              data-state="active"
-              aria-labelledby="editor-source-heading"
-              aria-describedby="editorSourceState editorSourceHelp"
-              aria-busy="false"
-              hidden
-            >
-              <div class="source-zone-body">
-                <div class="zone-heading">
-                  <h3 id="editor-source-heading">1. 게임 폴더 열기</h3>
-                  <span class="zone-state" id="editorSourceState" role="status" aria-live="polite">선택 대기</span>
-                </div>
-                <div class="saturn-disc" aria-hidden="true"><span class="saturn-disc-label">SEGA SATURN</span><span class="saturn-disc-hub"></span><span class="saturn-disc-caption">COMPACT DISC</span></div>
-                <p class="editor-source-help" id="editorSourceHelp">정품 원본·한글 패치본·개인 편집본 폴더를 선택하세요. 파일은 이 기기 안에서만 확인합니다.</p>
-                <button class="file-button" type="button" id="editorSourceButton" disabled>
-                  <span class="button-symbol" aria-hidden="true">＋</span>
-                  <span id="editorSourceButtonText">폴더 찾기</span>
-                </button>
-                <input id="editorSourceFiles" type="file" accept=".bin,.img,.cue,.bkr,.bcr,.sav,.ram,.srm,.ss,.mcr" multiple hidden>
-                <div class="file-selection" id="editorSourceSelection" hidden>
-                  <span class="file-type" aria-hidden="true">RAW</span>
-                  <div>
-                    <strong id="editorSourceName"></strong>
-                    <span id="editorSourceMeta"></span>
-                  </div>
-                  <span class="file-check" id="editorSourceCheck" aria-hidden="true">…</span>
-                </div>
-                <div class="card-feedback" id="editorSourceFeedback">
-                  <p class="editor-fallback-note" id="editorSourceFallback" role="status" hidden></p>
-                  <p class="card-wait" id="editorSourceWait" hidden></p>
-                  <section class="message-panel is-error" id="editorSourceError" role="alert" hidden>
-                    <span aria-hidden="true">!</span>
-                    <div>
-                      <strong id="editorSourceErrorTitle"></strong>
-                      <p id="editorSourceErrorMessage"></p>
-                    </div>
-                  </section>
-                </div>
-              </div>
-            </section>
-
-            <section
               class="editor-entry workflow-zone is-pending"
               id="editorEntryRegion"
               data-session-ready="false"
@@ -492,13 +498,13 @@
               <section class="game-panel collection-unlock-panel" id="fCampaignSourcePanel" aria-label="F 원본 시나리오 연결" hidden></section>
               <section class="game-panel collection-unlock-panel" id="nightlyFChoice" aria-label="F 연동" hidden>
                 <h3>F 연동</h3>
-                <p>F 본편 원본이 들어 있는 폴더를 고르세요. 연결한 뒤 저장하면 F부터 또는 완결편부터 시작할 수 있습니다.</p>
+                <p id="nightlyFChoiceHelp">F 본편 원본이 들어 있는 폴더를 고르세요. F 본편 정품(Rev B 21M) Track 1 또는 F 정품 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다. 연결한 뒤 저장하면 F부터 또는 완결편부터 시작할 수 있습니다.</p>
                 <input id="nightlyFChoiceFolder" type="file" webkitdirectory hidden>
                 <input id="nightlyFChoiceFile" type="file" accept=".bin,.img" hidden>
                 <input id="nightlyFChoiceStock" type="file" accept=".bin,.img" hidden>
-                <button id="nightlyFChoiceOpen" type="button" class="record-tool">F ROM 연동</button>
+                <button id="nightlyFChoiceOpen" type="button" class="record-tool">F 본편 고르기</button>
                 <button id="nightlyFChoiceCancel" type="button" class="record-tool" hidden>취소</button>
-                <p id="nightlyFChoiceStatus" role="status">완결편 단독</p>
+                <p class="nightly-f-choice-state"><span id="nightlyFChoiceStatus" role="status">완결편 단독</span><span id="nightlyFChoicePercent" aria-hidden="true"></span></p>
               </section>
               <section class="game-panel srw4-source-panel" id="srw4SourcePanel" aria-label="제4차 원본 자료 연결"></section>
               <section class="game-panel collection-unlock-panel critical-fix-panel" id="exsBeamPoseSettings" aria-labelledby="exsBeamPoseHeading" hidden>

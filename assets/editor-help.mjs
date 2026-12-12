@@ -9,9 +9,9 @@
 import {
   CUT_CHANCE_TABLE, FACT_BADGE_LABELS, GAME_IDS, SHIELD_CHANCE_TABLE, badgeLabel, factFor, factHelpText, factOrUnknown,
   pilotLadderId, skillChancePercent, weakestBadge,
-} from "./editor-facts.mjs?v=20261113-alicecopies1";
-import { ownEntry } from "./editor-own.mjs?v=20261113-alicecopies1";
-import { GRADE_PERCENT, WEAPON_GRADE_PERCENT } from "./editor-grades.mjs?v=20261113-alicecopies1";
+} from "./editor-facts.mjs?v=20261113-alicecopies1&h=a3a1ef0c";
+import { ownEntry } from "./editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d";
+import { GRADE_PERCENT, WEAPON_GRADE_PERCENT } from "./editor-grades.mjs?v=20261113-alicecopies1&h=25031ff9";
 
 const GAME_LABEL = Object.freeze({ 'srwf-f': 'F', 'srwf-final': '완결편' });
 const EMPTY_SLOT = '이 슬롯에는 특수능력을 넣지 않습니다.';

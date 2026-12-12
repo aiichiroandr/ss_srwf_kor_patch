@@ -470,7 +470,7 @@ test("static entry assets share an explicit cache revision", async () => {
   const revision = STATIC_ASSET_REVISION;
   // v2 모듈은 워커와 같은 patch-core 인스턴스(같은 ?v=)를 공유해야 새 export를 찾는다.
   assert.match(workerSource, new RegExp(`patch-core-v2\\.mjs\\?v=${revision}`));
-  assert.match(v2Source, new RegExp(`from './patch-core\\.mjs\\?v=${revision}'`));
+  assert.match(v2Source, new RegExp(`from './patch-core\\.mjs\\?v=${revision}&h=[0-9a-f]{8}'`));
 
   assert.match(html, new RegExp(`assets/style\\.css\\?v=${revision}`));
   assert.match(html, new RegExp(`assets/app\\.mjs\\?v=${revision}`));
@@ -1800,8 +1800,12 @@ test("Nightly notes lead with standalone editing and explain optional F, carryov
   __testHooks.renderPatchNotesForRelease(NIGHTLY.id);
   assert.match(summary(), /F부터 하기.+F완부터 하기/);
   assert.match(summary(), /완결편 원본만으로 롬·세이브 에디터/);
-  assert.match(summary(), /기타 → F ROM 연동/);
-  assert.match(summary(), /Y\+L·Y\+R/);
+  assert.match(summary(), /기타 → F 연동/);
+  assert.match(summary(), /기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다/);
+  assert.match(summary(), /Y\+L로 맵 HP\/EN 설정, Y\+R로 기체색 설정/);
+  assert.match(summary(), /「표시방법」 창.*방향키로도 바로 바뀝니다.*B는 닫기\(취소 아님\)/);
+  assert.match(summary(), /알려진 점: 맵 시작 이벤트 중에는 원래 기체색/);
+  assert.doesNotMatch(summary(), /F ROM 연동|R로 개선 2쪽을 열고, 방향키로 기체색/);
   assert.match(summary(), /이동 후 사용\(P\).*이관/);
   assert.match(summary(), /폰트나 모든 커스텀 기능을 옮기는 것은 아닙니다/);
   assert.doesNotMatch(summary(), /이전 버전 커스텀 이관은 별도 검수 중/);
@@ -3241,7 +3245,7 @@ test("desktop folder success locks the primary button as finished and offers a f
     );
     assert.equal(
       element("downloadHelp").textContent,
-      "두 파일은 다운로드 폴더처럼 원본 폴더가 아닌 한곳에 함께 두세요. 원본 폴더에 저장한 BIN/CUE는 지우지 마세요.",
+      "두 파일은 다운로드 폴더처럼 원본 폴더가 아닌 한곳에 함께 두세요. 다운로드 폴더에 같은 이름의 이전 다운로드가 있으면 먼저 지워 이름 뒤에 (1)이 붙지 않게 해 주세요. 원본 폴더에 저장한 BIN/CUE는 지우지 마세요.",
     );
     for (const id of ["applyHint", "successMessage", "downloadHelp"]) {
       assert.doesNotMatch(element(id).textContent, /같은 폴더|삭제/, `${id} must not point at the saved folder files`);
@@ -3285,7 +3289,7 @@ test("a desktop save that falls back to downloads before checking the folder kee
     assert.equal(element("applyHint").textContent, "아래 두 다운로드는 원본 폴더 밖 한곳에 함께 두세요.");
     assert.equal(
       element("downloadHelp").textContent,
-      "두 파일은 다운로드 폴더처럼 원본 폴더가 아닌 한곳에 함께 두세요.",
+      "두 파일은 다운로드 폴더처럼 원본 폴더가 아닌 한곳에 함께 두세요. 다운로드 폴더에 같은 이름의 이전 다운로드가 있으면 먼저 지워 이름 뒤에 (1)이 붙지 않게 해 주세요.",
     );
     assert.match(element("successMessage").textContent, / 아래 BIN과 CUE를 모두 받으세요\.$/);
     for (const id of ["applyHint", "successMessage", "downloadHelp"]) {
@@ -3594,7 +3598,7 @@ test("a re-download that loses the prepared source keeps the finished state and 
     assert.equal(element("successTitle").textContent, "검증 완료 · BIN/CUE 다운로드 준비");
     assert.equal(
       element("downloadHelp").textContent,
-      "두 파일은 다운로드 폴더처럼 원본 폴더가 아닌 한곳에 함께 두세요. 원본 폴더에 저장한 BIN/CUE는 지우지 마세요.",
+      "두 파일은 다운로드 폴더처럼 원본 폴더가 아닌 한곳에 함께 두세요. 다운로드 폴더에 같은 이름의 이전 다운로드가 있으면 먼저 지워 이름 뒤에 (1)이 붙지 않게 해 주세요. 원본 폴더에 저장한 BIN/CUE는 지우지 마세요.",
     );
     assert.equal(element("patchButtonText").textContent, "패치 완료");
     await settle();
@@ -3895,7 +3899,7 @@ test("when only the BIN reached the folder, every re-download message says BIN, 
     );
     assert.equal(
       element("downloadHelp").textContent,
-      "두 파일은 다운로드 폴더처럼 원본 폴더가 아닌 한곳에 함께 두세요. 원본 폴더에 저장한 BIN은 지우지 마세요.",
+      "두 파일은 다운로드 폴더처럼 원본 폴더가 아닌 한곳에 함께 두세요. 다운로드 폴더에 같은 이름의 이전 다운로드가 있으면 먼저 지워 이름 뒤에 (1)이 붙지 않게 해 주세요. 원본 폴더에 저장한 BIN은 지우지 마세요.",
     );
     for (const id of ["applyHint", "successMessage", "downloadHelp"]) noSavedCueClaim(id);
     await settle();
@@ -4455,11 +4459,49 @@ test("Nightly F panel presents one connection action and keeps its file and fold
   const panel=html.match(/<section[^>]*id="nightlyFChoice"[^>]*>([\s\S]*?)<\/section>/)?.[1];
   assert.ok(panel);
   assert.equal((panel.match(/<button[^>]*id="nightlyFChoiceOpen"/g)??[]).length,1);
-  assert.match(panel,/<button[^>]*id="nightlyFChoiceOpen"[^>]*>F ROM 연동<\/button>/);
+  assert.match(panel,/<button[^>]*id="nightlyFChoiceOpen"[^>]*>F 본편 고르기<\/button>/);
+  assert.match(panel,/<p id="nightlyFChoiceHelp">[^<]*Track 1[^<]*기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다/);
+  // Only the phase is announced; the percent is beside the live region.
+  assert.match(panel,/<span id="nightlyFChoiceStatus" role="status">[^<]*<\/span><span id="nightlyFChoicePercent" aria-hidden="true"><\/span>/);
   assert.doesNotMatch(panel,/nightlyFChoiceClear/);
   for (const id of ["nightlyFChoiceFolder","nightlyFChoiceFile","nightlyFChoiceStock"]) {
     assert.match(panel,new RegExp(`<input[^>]*id="${id}"[^>]*hidden>`));
   }
   const active=panel.match(/<button(?![^>]*\bhidden\b)[^>]*>/g)??[];
   assert.equal(active.length,1);
+});
+
+test("the patch page reads and tabs in the order it shows: 1 open, 2 settings, 3 edit", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const at = (id) => html.indexOf(`id="${id}"`);
+  assert.ok(at("editorSourceRegion") > 0);
+  assert.ok(at("editorSourceRegion") < at("releaseRegion"), "1. 게임 폴더 열기 comes first in the DOM");
+  assert.ok(at("releaseRegion") < at("editorEntryRegion"));
+  // The visible language choice and its accessible name agree (WCAG 2.5.3).
+  assert.match(html, /id="languageOriginal" value="original"><span>원본 언어 유지<\/span>/);
+  assert.doesNotMatch(html, /aria-label="원본 언어 유지"/);
+});
+
+test("the Nightly notice states the F requirement up front and folds the in-game controls", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const notice = html.match(/<section class="nightly-notice" id="nightlyNotice"[\s\S]*?<\/section>/)?.[0];
+  assert.ok(notice);
+  const [visible, folded] = notice.split('<details class="nightly-controls">');
+  assert.match(visible, /기본 결과는 완결편 단독입니다\. F 연동은 3단계 롬 에디터의 기타 탭에서 합니다\./);
+  assert.match(visible, /F 본편 정품\(Rev B 21M\) Track 1 또는 전체 트랙 합본 BIN이 필요합니다\. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다\./);
+  assert.match(folded, /<summary>게임 안 조작·지급 안내<\/summary>/);
+  assert.match(folded, /Y\+L로 맵 HP\/EN 설정/);
+  assert.match(folded, /방향키로도 바로 바꿀 수 있습니다\. B는 닫기\(취소 아님\)/);
+  assert.match(folded, /맵 시작 이벤트 중에는 원래 기체색/);
+  assert.doesNotMatch(visible, /Y\+START/);
+});
+
+test("the header theme toggle's focus ring follows the header (backdrop) theme", async () => {
+  const css = await readFile(new URL("../assets/saturn-theme.css", import.meta.url), "utf8");
+  assert.match(css, /html\[data-srwf-backdrop="graphite"\] \.site-header \.saturn-theme-toggle:focus-visible \{ outline-color: #e8cf7d; \}/);
+  assert.match(css, /html\[data-srwf-backdrop="beige"\] \.site-header \.saturn-theme-toggle:focus-visible \{ outline-color: #2D5B99; \}/);
+  const runtime = await readFile(new URL("../assets/editor-runtime.css", import.meta.url), "utf8");
+  // Beats the 10 px phone rule (#miscEditorPanel .collection-unlock-panel p).
+  assert.match(runtime, /#miscEditorPanel #nightlyFChoice \.nightly-f-choice-state \{ font-size:13px;/);
+  assert.match(runtime, /#miscEditorPanel #nightlyFChoice #nightlyFChoiceHelp \{ font-size:12px;/);
 });

@@ -1,11 +1,11 @@
 // Bytecode composition only. The event writer must authorize the callback,
 // the pilot lifetime and the corresponding exact native preflight overlay.
-import {compileNewPilotPresenceBranch,compileReinforcementPairEntry} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import {compileRegionPresenceBranch} from './editor-scenario-objectives.mjs?v=20261113-alicecopies1';
-import {regionContextOf} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1';
-import {ownData} from './editor-own.mjs?v=20261113-alicecopies1';
-import {EDITOR_SPAWN_CAPACITY_INFO} from './editor-spawn-capacity.mjs?v=20261113-alicecopies1';
-import {inspectPendingObjectiveHook} from './editor-scenario-objective-base.mjs?v=20261113-alicecopies1';
+import {compileNewPilotPresenceBranch,compileReinforcementPairEntry} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=303696f7';
+import {compileRegionPresenceBranch} from './editor-scenario-objectives.mjs?v=20261113-alicecopies1&h=12fddeca';
+import {regionContextOf} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=41c3f3bb';
+import {ownData} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
+import {EDITOR_SPAWN_CAPACITY_INFO} from './editor-spawn-capacity.mjs?v=20261113-alicecopies1&h=1d6bfffa';
+import {inspectPendingObjectiveHook} from './editor-scenario-objective-base.mjs?v=20261113-alicecopies1&h=59461dc4';
 
 // Existing F maps have flag prefixes and nontrivial result actions. Hook only
 // their authenticated pending loop; never replace the original result paths

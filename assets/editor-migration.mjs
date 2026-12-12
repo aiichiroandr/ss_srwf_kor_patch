@@ -1,9 +1,9 @@
-import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import {findPatchedEditorImage} from './editor-directory.mjs?v=20261113-alicecopies1';
+import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&h=c4ac16ad';
+import {findPatchedEditorImage} from './editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63';
 // Semantic transfer only: old disc offsets and compressed bytes are never copied.
-import {buildPreset,parsePreset,serializePreset,PRESET_TABLE_KEYS} from './editor-preset.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1';
-import {inspectMigrationImage,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1';
-import {constructUnitRow,unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1';
+import {buildPreset,parsePreset,serializePreset,PRESET_TABLE_KEYS} from './editor-preset.mjs?v=20261113-alicecopies1&h=168d0e44';
+import {inspectMigrationImage,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {constructUnitRow,unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=029f71d8';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function extractMigrationPreset(base,edited){
  if(base.gameId!==edited.gameId||base.targetHash!==edited.baseTargetSha256||!['accepted','stock'].includes(base.provenanceMode))throw Error('편집본과 정확히 같은 버전·글꼴의 편집 전 기준 BIN이 필요합니다.');

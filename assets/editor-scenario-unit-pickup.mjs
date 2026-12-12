@@ -1,9 +1,9 @@
 // Composes the native region query and hangar constructor. Installing this
 // program requires a separately authenticated, persistent event callback.
 // It is deliberately not a browser writer or a new story-flag allocator.
-import {compileRegionPresenceBranch,inspectDefaultObjective} from './editor-scenario-objectives.mjs?v=20261113-alicecopies1';
-import {compileHangarUnitRewardEffect} from './editor-scenario-unit-rewards.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import {ownData} from './editor-own.mjs?v=20261113-alicecopies1';
+import {compileRegionPresenceBranch,inspectDefaultObjective} from './editor-scenario-objectives.mjs?v=20261113-alicecopies1&h=12fddeca';
+import {compileHangarUnitRewardEffect} from './editor-scenario-unit-rewards.mjs?v=20261113-alicecopies1&h=eac863c6';
+import {ownData} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 
 export function compileHangarPickupProgram(input,{root,context}={}){
  const keys=['unitId','unitIdentity','x','y','baseOffset'];

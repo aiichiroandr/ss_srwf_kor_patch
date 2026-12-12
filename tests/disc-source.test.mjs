@@ -721,3 +721,83 @@ test("directory discovery rejects cooked ISO/CHD, no match, invalid handles, and
     "SOURCE_DIRECTORY_READ_FAILED",
   );
 });
+
+test("a complete CUE/BIN set wins without opening other raw BINs in the folder", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "srwf-disc-directory-unread-"));
+  try {
+    const cue = new File([cueText()], SRWF_REV_B_CUE_NAME);
+    const tracks = await Promise.all(SRWF_REV_B_TRACKS.map(
+      (track, index) => sparseFile(directory, track.name, track.size, index + 1),
+    ));
+    // e.g. a cloud placeholder that cannot be read: it must not block the set.
+    const unreadable = Object.freeze({
+      kind: "file",
+      name: "cloud-placeholder.bin",
+      async getFile() { throw new DOMException("offline", "NotReadableError"); },
+    });
+    const normalized = await normalizeSourceDirectory(directoryHandle([
+      unreadable, fileHandle(cue), ...tracks.map(fileHandle),
+    ]), SRWF_REV_B_MERGED_SIZE);
+    assert.equal(normalized.format, "cue-bin");
+    // Without a CUE set the same file is still a read failure.
+    await expectDiscError(
+      normalizeSourceDirectory(directoryHandle([unreadable]), SRWF_REV_B_MERGED_SIZE),
+      "SOURCE_FILE_READ_FAILED",
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("a merged Final 10M BIN beside the 11M BIN is not a second candidate", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "srwfin-disc-10m-beside-11m-"));
+  try {
+    const raw11M = await sparseFile(directory, FINAL_DISC_SET.mergedName, FINAL_DISC_SET.mergedSize, 0x11);
+    const raw10M = await sparseFile(directory, FINAL_10M_CANONICAL.mergedName, FINAL_DISC_SET.mergedSize);
+    const normalized = await normalizeSourceDirectory(
+      directoryHandle([fileHandle(raw10M), fileHandle(raw11M)]),
+      FINAL_DISC_SET.mergedSize,
+      FINAL_DISC_SET.profileId,
+    );
+    assert.equal(normalized.format, "raw");
+    assert.equal(normalized.blob.name, FINAL_DISC_SET.mergedName);
+    // Only the 10M merged BIN: keep the existing "10M needs its CUE and tracks" answer.
+    await expectDiscError(
+      normalizeSourceDirectory(directoryHandle([fileHandle(raw10M)]), FINAL_DISC_SET.mergedSize, FINAL_DISC_SET.profileId),
+      "SOURCE_PROFILE_UNSUPPORTED",
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test("an unreadable CUE is a read failure, not an encoding error", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "srwf-disc-cue-read-"));
+  try {
+    const tracks = await Promise.all(SRWF_REV_B_TRACKS.map(
+      (track, index) => sparseFile(directory, track.name, track.size, index + 1),
+    ));
+    const cue = new File([cueText()], SRWF_REV_B_CUE_NAME);
+    const unreadableCue = Object.freeze({
+      kind: "file",
+      name: cue.name,
+      async getFile() {
+        return Object.assign(Object.create(File.prototype), {
+          name: cue.name, size: cue.size, type: "",
+          arrayBuffer: async () => { throw new DOMException("gone", "NotReadableError"); },
+        });
+      },
+    });
+    await assert.rejects(
+      normalizeSelectedSource([unreadableCue, ...tracks.map(fileHandle)], SRWF_REV_B_MERGED_SIZE),
+      (error) => error instanceof DiscSourceError && error.code === "SOURCE_FILE_READ_FAILED",
+    );
+    const badText = new File([Uint8Array.of(0xff, 0xfe, 0xfd)], SRWF_REV_B_CUE_NAME);
+    await expectDiscError(
+      normalizeSelectedSource([fileHandle(badText), ...tracks.map(fileHandle)], SRWF_REV_B_MERGED_SIZE),
+      "CUE_ENCODING_INVALID",
+    );
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

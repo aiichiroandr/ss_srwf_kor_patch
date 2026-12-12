@@ -395,6 +395,16 @@ export function parseSrwfRevBCue(text) {
   return parsePinnedCue(text, PINNED_DISC_SETS[0]);
 }
 
+// The merged-BIN name of a pinned representation whose track 3 needs a shift
+// (the Final 10M pressing). Such a raw file has the same size as the 11M one
+// but is supported only as its CUE and three BIN tracks.
+function isKnownShiftedRawName(discSet, name) {
+  return Boolean(discSet) && cueRepresentationsForDiscSet(discSet).some(
+    (representation) => representation.track3Transform !== null
+      && representation.mergedName === name,
+  );
+}
+
 async function normalizeRaw(handles, files, expectedSize, profileId) {
   const [handle] = handles;
   const [file] = files;
@@ -405,10 +415,7 @@ async function normalizeRaw(handles, files, expectedSize, profileId) {
     fail("SOURCE_SIZE_MISMATCH", "Raw image size does not match the selected release");
   }
   const discSet = discSetForExpectedSize(expectedSize, profileId);
-  const knownShiftedRawName = discSet && cueRepresentationsForDiscSet(discSet).some(
-    (representation) => representation.track3Transform !== null
-      && representation.mergedName === file.name,
-  );
+  const knownShiftedRawName = isKnownShiftedRawName(discSet, file.name);
   // A same-size renamed raw file cannot be distinguished without hashing it;
   // leave that path as identity so the downstream canonical source hash still
   // rejects raw 10M bytes. Never apply the filename-selected shift to raw data.
@@ -484,17 +491,21 @@ async function normalizeCueBin(handles, files, expectedSize, profileId) {
     fail("CUE_SIZE_INVALID", "CUE text is empty or exceeds the safety limit");
   }
 
+  // Reading and decoding fail for different reasons: an unreadable file is a
+  // read failure, not a text-encoding problem.
+  let cueBytes;
+  try {
+    cueBytes = new Uint8Array(await cueEntry.file.arrayBuffer());
+  } catch (error) {
+    fail("SOURCE_FILE_READ_FAILED", "The CUE file could not be read", { cause: error });
+  }
+  if (cueBytes.byteLength !== cueEntry.file.size) {
+    fail("CUE_SIZE_INVALID", "CUE returned a byte length different from its declared size");
+  }
   let cueText;
   try {
-    const cueBytes = new Uint8Array(await cueEntry.file.arrayBuffer());
-    if (cueBytes.byteLength !== cueEntry.file.size) {
-      fail("CUE_SIZE_INVALID", "CUE returned a byte length different from its declared size");
-    }
     cueText = new TextDecoder("utf-8", { fatal: true }).decode(cueBytes);
   } catch (error) {
-    if (error instanceof DiscSourceError) {
-      throw error;
-    }
     fail("CUE_ENCODING_INVALID", "CUE is not valid UTF-8 text", { cause: error });
   }
   const parsedCue = parsePinnedCue(cueText, discSet);
@@ -591,14 +602,22 @@ export async function normalizeSourceDirectory(directoryHandle, expectedSize, pr
     DIRECTORY_RAW_EXTENSION_PATTERN.test(handle.name)
     && (includeGeneratedOutputs || !GENERATED_PATCH_OUTPUT_PATTERN.test(handle.name))
   ));
+  // A complete CUE/BIN set wins, so other raw files are not even opened
+  // (an unrelated unreadable BIN, e.g. a cloud placeholder, must not block).
   const matchingRawHandles = [];
-  for (const handle of possibleRawHandles) {
-    if (await fileSizeForDirectoryCandidate(handle) === expectedSize) {
-      matchingRawHandles.push(handle);
+  const shiftedRawHandles = [];
+  if (!hasCompleteCueBinSet) {
+    for (const handle of possibleRawHandles) {
+      if (await fileSizeForDirectoryCandidate(handle) === expectedSize) {
+        // The 10M merged BIN has the 11M size but is not a raw source; it is
+        // only offered (to explain why) when nothing else matches.
+        (isKnownShiftedRawName(discSet, handle.name) ? shiftedRawHandles : matchingRawHandles).push(handle);
+      }
     }
   }
+  const rawCandidates = matchingRawHandles.length ? matchingRawHandles : shiftedRawHandles;
 
-  if (!hasCompleteCueBinSet && matchingRawHandles.length > 1) {
+  if (!hasCompleteCueBinSet && rawCandidates.length > 1) {
     fail(
       "SOURCE_SET_AMBIGUOUS",
       "Source directory contains more than one supported disc representation",
@@ -608,8 +627,8 @@ export async function normalizeSourceDirectory(directoryHandle, expectedSize, pr
   let normalized;
   if (hasCompleteCueBinSet) {
     normalized = await normalizeSelectedSource(cueBinHandles, expectedSize, profileId);
-  } else if (matchingRawHandles.length === 1) {
-    normalized = await normalizeSelectedSource(matchingRawHandles, expectedSize, profileId);
+  } else if (rawCandidates.length === 1) {
+    normalized = await normalizeSelectedSource(rawCandidates, expectedSize, profileId);
   } else {
     const hasUnsupportedDisc = handles.some((handle) => DIRECTORY_UNSUPPORTED_DISC_PATTERN.test(handle.name));
     if (hasUnsupportedDisc && possibleRawHandles.length === 0) {

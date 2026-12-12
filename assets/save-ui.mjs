@@ -1,14 +1,14 @@
-import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1';
-import {canAddSavePilots} from './save-pilot-support.mjs?v=20261113-alicecopies1';
-import { createUpgradeBar } from './save-upgrade-bar.mjs?v=20261113-alicecopies1';
-import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1';
-import { SAVE_SCALAR_RULES, requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&saveturns=20261116-1';
-import { saveSummary, saveHeroName } from './save-metadata.mjs?v=20261113-alicecopies1';
-import { openSave } from './save-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&saveturns=20261116-1&editorcompat=20261125-1';
-import { pageItems,fitPages } from './save-pages.mjs?v=20261113-alicecopies1';
-import { SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName } from './save-names.mjs?v=20261113-alicecopies1';
-import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1';
-import { buildSaveZip } from './save-zip.mjs?v=20261113-alicecopies1&savezip=20261115-1';
+import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1&h=32853266';
+import {canAddSavePilots} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=ebdcd025';
+import { createUpgradeBar } from './save-upgrade-bar.mjs?v=20261113-alicecopies1&h=72957d5c';
+import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1&h=24640298';
+import { SAVE_SCALAR_RULES, requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&h=9013bb4c';
+import { saveSummary, saveHeroName } from './save-metadata.mjs?v=20261113-alicecopies1&h=f74f5d05';
+import { openSave } from './save-core.mjs?v=20261113-alicecopies1&h=acaf0c03';
+import { pageItems,fitPages } from './save-pages.mjs?v=20261113-alicecopies1&h=43e62d7c';
+import { SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName } from './save-names.mjs?v=20261113-alicecopies1&h=6f1797af';
+import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
+import { buildSaveZip } from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 
 const COMMON_NUMBER_INPUTS=Object.freeze({money:'saveMoney',totalTurns:'saveTotalTurns'});
 

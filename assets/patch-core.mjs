@@ -1,4 +1,4 @@
-import { Sha256, sha256Hex } from './sha256.mjs?v=20261113-alicecopies1';
+import { Sha256, sha256Hex } from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 
 export { Sha256, sha256Hex };
 

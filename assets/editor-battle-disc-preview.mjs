@@ -1,5 +1,5 @@
 // Read-only sprite preview of the authenticated input disc, not emulation.
-import { buildEditorRows, locateIsoFiles, readCdUserExtent } from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1';
+import { buildEditorRows, locateIsoFiles, readCdUserExtent } from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
 const SECTOR_SIZE=2352, MAX_BATTLE_DISC_BYTES=32*1024*1024;
 function fail(code,message){throw Object.assign(new Error(message),{code});}
 function checkAbort(signal){signal?.throwIfAborted();}
@@ -85,7 +85,7 @@ export async function previewEditorBattle(session, request, { signal } = {}) {
   if (!weapon || !unit || !(weapon.owners ?? []).some(owner => owner.unit === unitIndex)) {
     fail('EDITOR_PREVIEW_INVALID', 'The selected unit does not have a verified link to this weapon.');
   }
-  const { resolveBattleAssetPlan } = await import('./editor-battle-mapping.mjs?v=20261113-alicecopies1&sprite=20261126-1');
+  const { resolveBattleAssetPlan } = await import('./editor-battle-mapping.mjs?v=20261113-alicecopies1&h=eb3077ed');
   const plan = await resolveBattleAssetPlan({ gameId, weapon, unit, mode, defenseId,
     decodedTsr: session.decoded, root: session.root,
     readFile: fileName => readBattleFile(session, fileName, signal) });
@@ -99,7 +99,7 @@ export async function previewEditorBattle(session, request, { signal } = {}) {
   if (!Array.isArray(plan.assets) || !plan.assets.length || plan.assets.length > 64) {
     fail('EDITOR_PREVIEW_INVALID', 'The battle picture mapping exceeds its inspection limit.');
   }
-  const { inspectBattleAssetRecord, decodeBattleAsset } = await import('./editor-battle-assets.mjs?v=20261113-alicecopies1&sprite=20261126-1');
+  const { inspectBattleAssetRecord, decodeBattleAsset } = await import('./editor-battle-assets.mjs?v=20261113-alicecopies1&h=81ee2ec5');
   const assets = [], diagnostics = [], seen = new Set(), diagnosed = new Set();
   let pixelBytes = 0;
   for (const reference of plan.assets) {

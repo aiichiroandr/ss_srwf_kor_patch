@@ -31,6 +31,10 @@
 .saturn-theme-icon { font-size: 16px; line-height: 1; }
 .notices-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .saturn-theme-toggle:focus-visible { outline: 2px solid #e8cf7d; outline-offset: 2px; }
+/* The header follows the backdrop theme, not the content theme, so the header
+   toggle's focus ring takes its colour from the backdrop (3:1 against it). */
+html[data-srwf-backdrop="graphite"] .site-header .saturn-theme-toggle:focus-visible { outline-color: #e8cf7d; }
+html[data-srwf-backdrop="beige"] .site-header .saturn-theme-toggle:focus-visible { outline-color: #2D5B99; }
 @media (max-width: 640px) {
   .site-header .saturn-theme-label { display: none; }
   .site-header .saturn-theme-toggle { padding-inline: 5px; }
@@ -274,6 +278,8 @@ html[data-srwf-theme="graphite"] body[data-view="setup"] .patch-console::after {
 .nightly-notice strong{font-weight:750}
 .nightly-notice input{display:block;width:100%;min-width:0;font-size:inherit;margin-top:4px}
 .nightly-notice label{display:block;margin-top:4px}
+.nightly-notice .nightly-controls > span{display:block;margin-top:.25rem}
+.nightly-notice .nightly-controls summary{min-height:24px;cursor:pointer;font-weight:650;text-decoration:underline;text-underline-offset:3px}
 
 .nightly-notice label[hidden]{display:none}
 

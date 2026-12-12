@@ -1,6 +1,6 @@
-import { SCENARIO_EDITOR_PROFILES } from './editor-scenario-profiles.mjs?v=20261113-alicecopies1';
-import { SCENARIO_CHAPTER_BINDINGS } from './editor-scenario-chapter-data.mjs?v=20261113-alicecopies1';
-import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1';
+import { SCENARIO_EDITOR_PROFILES } from './editor-scenario-profiles.mjs?v=20261113-alicecopies1&h=7738e861';
+import { SCENARIO_CHAPTER_BINDINGS } from './editor-scenario-chapter-data.mjs?v=20261113-alicecopies1&h=d9ace5d9';
+import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 
 const freeze = Object.freeze;
 const SOURCE = 'user-bin-scenario-chapter';

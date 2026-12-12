@@ -1,7 +1,7 @@
-import {locateIsoFiles,readCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import {nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1';
-import {decodeBattleText} from './editor-battle-timeline.mjs?v=20261113-alicecopies1';
-import {buildPilotDialoguePreview,previewPilotDialogueInfo} from './editor-pilot-dialogue.mjs?v=20261113-alicecopies1';
+import {locateIsoFiles,readCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
+import {decodeBattleText} from './editor-battle-timeline.mjs?v=20261113-alicecopies1&h=a6bdbee8';
+import {buildPilotDialoguePreview,previewPilotDialogueInfo} from './editor-pilot-dialogue.mjs?v=20261113-alicecopies1&h=4595f7fc';
 const cache=new WeakMap();
 const fail=()=>{throw Error('기존 전투대사의 범위·명령을 확인하지 못했습니다.');};
 

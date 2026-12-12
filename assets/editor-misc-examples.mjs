@@ -1,4 +1,4 @@
-import {localEditorReview} from './editor-local-config.mjs?v=20261113-alicecopies1';
+import {localEditorReview} from './editor-local-config.mjs?v=20261113-alicecopies1&h=f13e5b53';
 // Private captures stay in the local review workspace, outside the public package.
 export function createMiscExamples({criticalPanel,debugPanel}) {
  const root=document.createElement('dialog');root.className='misc-example-dialog';root.setAttribute('aria-label','게임 화면 예시');

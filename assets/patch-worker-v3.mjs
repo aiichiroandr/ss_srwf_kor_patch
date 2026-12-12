@@ -1,6 +1,6 @@
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=4';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&markers=20261211-5';
-import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&nightly=20261128-1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&solohud=4&nightlyread=20261206-1&soloread=1&markers=20261211-5';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
+import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=763f83a3';
 let prepared=null,active=null;
 const tell=(jobId,type,info={})=>postMessage({jobId,type,...info});
 self.addEventListener('message',async({data:m})=>{
@@ -21,14 +21,20 @@ self.addEventListener('message',async({data:m})=>{
    tell(id,'phase',{phase:'patch-download'});
    const res=await fetch(url,{signal,redirect:'error',referrerPolicy:'no-referrer'});
    if(!res.ok||!res.body)throw Object.assign(Error('Nightly patch unavailable'),{code:'PATCH_FETCH_FAILED'});
-   const b=new Uint8Array(d.patchSize);
+   let b=new Uint8Array(d.patchSize);
    const reader=res.body.getReader();
+   // A cut, oversized or unreadable download is a network problem, not an
+   // internal state error: report it as PATCH_FETCH_FAILED.
+   const fetchFailed=message=>Object.assign(Error(message),{code:'PATCH_FETCH_FAILED'});
    try {
     let w=0;
     while(true){
-     const {done,value}=await reader.read();
-     if(done){if(w!==b.length)throw Error('Truncated Nightly patch');break;}
-     if(value.length>b.length-w)throw Error('Oversized Nightly patch');
+     let chunk;
+     try{chunk=await reader.read();}
+     catch(error){if(signal.aborted)throw error;throw fetchFailed('Nightly patch read failed');}
+     const {done,value}=chunk;
+     if(done){if(w!==b.length)throw fetchFailed('Truncated Nightly patch');break;}
+     if(value.length>b.length-w)throw fetchFailed('Oversized Nightly patch');
      b.set(value,w);w+=value.length;
      tell(id,'progress',{processed:w,total:b.length});
     }
@@ -36,6 +42,7 @@ self.addEventListener('message',async({data:m})=>{
    if(signal.aborted)throw signal.reason??new DOMException("취소됨","AbortError");
    tell(id,'phase',{phase:'patch-parse'});
    const plan=parsePatchV3(b,d);
+   b=null; // parsePatchV3 keeps its own copy; release the download buffer.
    const token=crypto.randomUUID();
    prepared={id,token,plan,release,source:m.sourceFile,donor:m.donorFile};
    tell(id,'complete',{preparationToken:token,operation:'PREPARE_SOURCE'});

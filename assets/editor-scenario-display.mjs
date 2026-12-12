@@ -2,10 +2,10 @@
 // This runs after provenance validation and never participates in decoded
 // masks, region contexts or writer lookup tables. Calls can change the map
 // and scheduling context: their return boundary alone grants neither.
-import { decodeScenarioInstruction } from './editor-scenario-events.mjs?v=20261113-alicecopies1';
-import { DISPLAY_INSTRUCTION_LENGTHS } from './editor-scenario-display-grammar.mjs?v=20261113-alicecopies1';
-import { Sha256 } from './sha256.mjs?v=20261113-alicecopies1';
-import { ANIMATION_ROSTER_PROFILES } from './editor-animation-roster-profiles.mjs?v=20261113-alicecopies1';
+import { decodeScenarioInstruction } from './editor-scenario-events.mjs?v=20261113-alicecopies1&h=64463237';
+import { DISPLAY_INSTRUCTION_LENGTHS } from './editor-scenario-display-grammar.mjs?v=20261113-alicecopies1&h=ca8edff4';
+import { Sha256 } from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
+import { ANIMATION_ROSTER_PROFILES } from './editor-animation-roster-profiles.mjs?v=20261113-alicecopies1&h=2c8e026a';
 
 const word=(b,p)=>b[p]*256+b[p+1];
 // B1's bounded dialogue handler changes text/face state, not the loaded map.

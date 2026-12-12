@@ -1,4 +1,4 @@
-import {carryoverDownloadName,carryoverFormatLabel} from './save-carryover-format.mjs?v=20261113-alicecopies1&carryformat=20261128-1';
+import {carryoverDownloadName,carryoverFormatLabel,carryoverSlotLabel} from './save-carryover-format.mjs?v=20261113-alicecopies1&h=e8c2b3f1';
 const byId=id=>document.getElementById(id);
 const root=byId('srw4CarryoverDialog');
 if(root){
@@ -33,12 +33,14 @@ if(root){
   for(const button of openers)button.addEventListener('click',()=>{if(!root.open){lastOpener=button;root.showModal();}});
   closeBtn?.addEventListener('click',()=>root.close());
   root.addEventListener('close',()=>{if(worker||url)reset();const target=lastOpener??openBtn;lastOpener=null;target?.focus?.({preventScroll:true});});
-  window.addEventListener('pagehide',()=>{worker?.terminate();if(url)URL.revokeObjectURL(url);});
+  // reset() also clears busy/validated/worker, so a page restored from the
+  // back-forward cache does not offer a dead worker or a revoked download link.
+  window.addEventListener('pagehide',()=>reset());
   verify.addEventListener('click',()=>{
     if(busy||!canVerify())return;
     reset();busy=true;
     try{
-      const current=new Worker(new URL('./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryover=20261117-1&editorcompat=20261125-1&carryformat=20261128-1&caption=20261130-4&solo=20261206-1&solohud=4&markers=20261211-5&srw4grant=20261209-2',import.meta.url),{type:'module',name:'srwf-clear-save-carryover'});
+      const current=new Worker(new URL('./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=912b094d',import.meta.url),{type:'module',name:'srwf-clear-save-carryover'});
       worker=current;
       current.addEventListener('error',()=>{
         if(worker!==current)return;
@@ -51,7 +53,7 @@ if(root){
         if(data.type==='READY'){
           validated=true;
           const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='슬롯을 선택하세요';select.append(placeholder);
-          for(const slot of data.slots){const option=document.createElement('option');option.value=String(slot.key);option.textContent=`${slot.name} · 34화 완료 · 총 ${slot.totalTurns}턴`;select.append(option);}
+          data.slots.forEach((slot,index)=>{const option=document.createElement('option');option.value=String(slot.key);option.textContent=carryoverSlotLabel(slot,index);select.append(option);});
           note('두 BIN이 확인됐습니다. 이어할 F 클리어 저장 슬롯을 선택하세요.');
         }else if(data.type==='ERROR'){
           if(data.scope==='PREPARE')reset();

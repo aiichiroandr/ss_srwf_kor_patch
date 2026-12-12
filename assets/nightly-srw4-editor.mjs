@@ -1,16 +1,16 @@
 // Only the authenticated Nightly worker passes a sealed clean/numeric image to
 // this adapter. The regular editor still owns the unit, weapon and art writes.
-import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&srw4=20261207-1&srw4fast=20261207-1';
-import {planSrw4UnusedImport} from './editor-srw4-unused.mjs?v=20261113-alicecopies1';
-import {EDITOR_FIELD_BOUNDS} from './editor-fields.mjs?v=20261113-alicecopies1';
-import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1';
-import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1';
-import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1';
-import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1';
-import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4fast=20261207-1&markers=20261211-5&srw4grant=20261209-2';
-import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&srw4grant=20261209-2';
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261211-5&srw4grant=20261209-2';
-import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
+import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {planSrw4UnusedImport} from './editor-srw4-unused.mjs?v=20261113-alicecopies1&h=f5c06d4d';
+import {EDITOR_FIELD_BOUNDS} from './editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472';
+import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
+import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=c543d14c';
+import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=01925e56';
+import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&h=08e583b4';
+import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=66560fa6';
+import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=dd6a0874';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=a6fd59b2';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=1028b898';
 
 const gameId='srwf-final',releaseId='nightly-srw4-solo';
 const fail=message=>{throw Object.assign(Error(message),{code:'SRW4_SOURCE_INVALID'});};
@@ -56,18 +56,28 @@ export async function prepareLinkedSrw4Roster(blob,{signal,expectSha256,verifyBu
  signal?.throwIfAborted();
  return makeSrw4StartRosterConfig(installed.units,{gameId,aliceEnabled:installed.srw4Installed.aliceEnabled});
 }
-export async function connectNightlySrw4Source(base,sourceBlob,{signal,onProgress,solo,linkedPreviewBlob}={}){
+export async function connectNightlySrw4Source(base,sourceBlob,{signal,onProgress,solo,linkedPreviewBlob,verifyBuiltBase}={}){
  const handle=await prepareSrw4EditorSource(sourceBlob,{signal,onProgress});
  if(nightlySrw4Installed(base.targetSha256)){
   const catalog=await verifyNightlySrw4EditorSource(base.outputBlob,handle,{signal});
   return {catalog:{...catalog,installed:true}};
  }
  if(!solo){
-  const [catalog,roster]=await Promise.all([
-   verifyNightlySrw4EditorSource(base.outputBlob,handle,{signal}),
-   prepareLinkedSrw4Roster(base.outputBlob,{signal}),
-  ]);
-  return {catalog,roster};
+  // One failure stops the other branch at once instead of letting a full
+  // read run on. The base was hashed when the session opened (same worker),
+  // so the roster does not hash it again.
+  const controller=new AbortController();
+  const relay=()=>controller.abort(signal.reason);
+  if(signal?.aborted)controller.abort(signal.reason);
+  else signal?.addEventListener('abort',relay,{once:true});
+  const stopOnFailure=promise=>promise.catch(error=>{controller.abort(error);throw error;});
+  try{
+   const [catalog,roster]=await Promise.all([
+    stopOnFailure(verifyNightlySrw4EditorSource(base.outputBlob,handle,{signal:controller.signal})),
+    stopOnFailure(prepareLinkedSrw4Roster(base.outputBlob,{signal:controller.signal,expectSha256:base.targetSha256,verifyBuiltBase})),
+   ]);
+   return {catalog,roster};
+  }finally{signal?.removeEventListener('abort',relay);}
  }
  if(linkedPreviewBlob){
   onProgress?.({phase:'srw4-target-check',indeterminate:true});

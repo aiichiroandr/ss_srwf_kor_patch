@@ -1,7 +1,7 @@
 // RG01 is a separate wire domain. A syntactic tag never authenticates a map.
-import {ownData,readDenseList} from './editor-own.mjs?v=20261113-alicecopies1';
-import {Sha256} from './sha256.mjs?v=20261113-alicecopies1';
-import {immutableBytesHash} from './editor-provenance.mjs?v=20261113-alicecopies1';
+import {ownData,readDenseList} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
+import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
+import {immutableBytesHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=90bc93d2';
 export const REGION_RULE_TAG=0x10000000;
 const KEYS=['gameId','physicalIndex','scenarioSlots','mapIndex','mapPhysicalIndex','mapSlots','width','height','identity'];
 // Geometry is shared by map-bound editors. It does not authorize the game's

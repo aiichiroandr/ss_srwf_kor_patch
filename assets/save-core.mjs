@@ -1,11 +1,11 @@
-import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1';
-import {SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName} from './save-names.mjs?v=20261113-alicecopies1';
-import { requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&saveturns=20261116-1';
-import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1';
-import {initializeSavePilotRow} from './editor-save-pilot-init.mjs?v=20261113-alicecopies1';
-import {getSavePilotDefinitions} from './save-pilot-support.mjs?v=20261113-alicecopies1';
-import {planSrw4Carryover} from './save-srw4-carryover.mjs?v=20261113-alicecopies1&carryover=20261117-1&editorcompat=20261125-1';
-import { checkSaveBytes, repairSaveBytes } from './save-check.mjs?v=20261113-alicecopies1';
+import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1&h=32853266';
+import {SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName} from './save-names.mjs?v=20261113-alicecopies1&h=6f1797af';
+import { requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&h=9013bb4c';
+import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
+import {initializeSavePilotRow} from './editor-save-pilot-init.mjs?v=20261113-alicecopies1&h=4516e51a';
+import {getSavePilotDefinitions} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=ebdcd025';
+import {planSrw4Carryover} from './save-srw4-carryover.mjs?v=20261113-alicecopies1&h=6442d8a5';
+import { checkSaveBytes, repairSaveBytes } from './save-check.mjs?v=20261113-alicecopies1&h=4dac2016';
 // Saturn backup RAM containers; original bytes and unrelated saves stay private.
 // Contracts and source references: docs/SAVE_EDITOR.md.
 const MAGIC = new TextEncoder().encode('BackUpRam Format');

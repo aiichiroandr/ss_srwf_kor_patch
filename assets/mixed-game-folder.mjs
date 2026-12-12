@@ -80,7 +80,7 @@ export async function directDiscFiles(selection) {
 
 export async function selectFolderDisc(files, {trackSize, fullSize, isAlternate} = {}) {
   const one = candidates => {
-    if (candidates.length > 1) throw Error("이 폴더에 후보가 여러 개 있습니다. 파일을 직접 골라 주세요.");
+    if (candidates.length > 1) throw Object.assign(Error("이 폴더에 후보가 여러 개 있습니다. 파일을 직접 골라 주세요."), {code: "FOLDER_AMBIGUOUS"});
     return candidates[0] ?? null;
   };
   const track = one(files.filter(file => file.size === trackSize));

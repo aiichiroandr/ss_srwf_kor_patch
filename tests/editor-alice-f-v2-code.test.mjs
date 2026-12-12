@@ -1,6 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {ALICE_F_CODE_BASE,ALICE_F_CODE_LABELS,ALICE_F_NATIVE,aliceFNativeCode} from '../assets/editor-alice-f-code.mjs?v=20261113-alicecopies1';
-import {ALICE_F_V2_NATIVE,aliceFV2Slot,parseAliceFV2Slot,applyAliceFV2Native,normalizeAliceFV2Native} from '../assets/editor-alice-f-v2-code.mjs?v=20261113-alicecopies1';
+import {assetUrl} from './helpers/asset-url.mjs';
+const {ALICE_F_CODE_BASE,ALICE_F_CODE_LABELS,ALICE_F_NATIVE,aliceFNativeCode} = await import(assetUrl('editor-alice-f-code.mjs'));
+const {ALICE_F_V2_NATIVE,aliceFV2Slot,parseAliceFV2Slot,applyAliceFV2Native,normalizeAliceFV2Native} = await import(assetUrl('editor-alice-f-v2-code.mjs'));
 const plain=()=>{const ip=new Uint8Array(0x1800),exec=new Uint8Array(731504),v=new DataView(exec.buffer);for(const s of ALICE_F_NATIVE.callSites)v.setUint32(s.offset,s.old);v.setUint32(ALICE_F_V2_NATIVE.loaderOffset,ALICE_F_V2_NATIVE.oldLoader);return{ip,exec};};
 const signed8=value=>(value<<24)>>24;
 /* This is intentionally a small semantic executor, not an expected-word-array

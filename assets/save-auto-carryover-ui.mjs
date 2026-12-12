@@ -1,4 +1,4 @@
-import {carryoverDownloadName,carryoverFormatLabel,possibleCarryoverFile,isCarryoverSaveInput} from './save-carryover-format.mjs?v=20261113-alicecopies1&carryformat=20261128-1';
+import {carryoverDownloadName,carryoverFormatLabel,possibleCarryoverFile,isCarryoverSaveInput} from './save-carryover-format.mjs?v=20261113-alicecopies1&h=e8c2b3f1';
 const MAX_SAVE=8*1024*1024;
 const asFile=h=>h.kind==='file'&&typeof h.getFile==='function';
 const readHeader=async f=>new TextDecoder('latin1').decode(await f.slice(16,128).arrayBuffer());

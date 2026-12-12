@@ -1,4 +1,4 @@
-import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&nightly=20261128-1';
+import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 const RAW=2352,USER=2048;
 const live=s=>{if(s?.aborted)throw s.reason??new DOMException("취소됨","AbortError");};
 const check=v=>{if(!v)throw Object.assign(Error('No matching F movie data in selected file'),{code:'DONOR_HASH_MISMATCH'});};

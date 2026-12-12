@@ -1,7 +1,7 @@
-import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&flink=20261206-1&markers=20261211-5';
-import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&best=20261206-1&solohud=4';
-import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
-import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&nightly=20261128-1&fork=1';
+import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&h=d5c37ffa';
+import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=9c918f0e';
+import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=d59361b6';
+import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 
 // Bounded subset of RFC 3284 VCDIFF: default table, no secondary codecs,
 // no external/previous target windows. xdelta's optional window checksum is

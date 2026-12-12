@@ -1,9 +1,9 @@
-import { prepareFinalBalanceTransfer } from './editor-f-final-transfer.mjs?v=20261113-alicecopies1&editorcompat=20261125-1';
-import {exSBeamCloneIds} from './editor-exs-beam-ui.mjs?v=20261113-alicecopies1';
-import {encodeEditorText,editorTextMetrics} from './editor-text-codec.mjs?v=20261113-alicecopies1';
-import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1';
-import {canonicalAfterDialogueJson,readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1';
-import {ALLY_REINFORCEMENT_FIELDS,validateAllyReinforcement} from './editor-scenario-reinforcement-data.mjs?v=20261113-alicecopies1';
+import { prepareFinalBalanceTransfer } from './editor-f-final-transfer.mjs?v=20261113-alicecopies1&h=6b0ff95d';
+import {exSBeamCloneIds} from './editor-exs-beam-ui.mjs?v=20261113-alicecopies1&h=bf899f39';
+import {encodeEditorText,editorTextMetrics} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
+import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=86c6b64c';
+import {canonicalAfterDialogueJson,readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
+import {ALLY_REINFORCEMENT_FIELDS,validateAllyReinforcement} from './editor-scenario-reinforcement-data.mjs?v=20261113-alicecopies1&h=a81e39dd';
 // Editor presets: the changes of one editor session as a small JSON file that can be saved and loaded into another session
 // of the same game (for example the next public patch with the same personal balance changes). Pure functions over plain
 // rows: no DOM, no files, no game text. The format is documented in docs/LOCAL_EDITOR.md ("변경 내용 목록·저장·불러오기").
@@ -26,14 +26,14 @@ import {ALLY_REINFORCEMENT_FIELDS,validateAllyReinforcement} from './editor-scen
 // still has the `from` value, is a conflict when it has another value, is already done when it has the `to` value, and is
 // skipped (with a reason) when the session could not take it: a record that does not exist or is read-only, a structural
 // unit ability (editor-locks.mjs), a terrain grade the writer refuses, a skill list the record cannot hold.
-import { objectiveContextFor, REGION_RULE_TAG } from './editor-scenario-region-context.mjs?v=20261113-alicecopies1';
-import { EVENT_CRITERIA_FIELDS, snapshotEventCriteria } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1';
-import { EVENT_PHASE_FIELDS, snapshotPhaseEvent } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1';
-import { CRITERIA_FIELDS, snapshotScenarioCriteria, criteriaPurpose, encodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1';
-import { EDITOR_FIELD_BOUNDS, isFieldValueInBounds, isStoredFieldValueInBounds, isObjectiveRuleValueInBounds, isScreenFieldEditAllowed } from "./editor-fields.mjs?v=20261113-alicecopies1&editorcompat=20261125-1";
-import { TERRAIN_DATA_ORDER, isGradeEditAllowed } from "./editor-grades.mjs?v=20261113-alicecopies1";
-import { UNIT_ABILITY_SLOT_COUNT, findUnitAbilityLockViolation, isLockedUnitAbility } from "./editor-locks.mjs?v=20261113-alicecopies1";
-import { ownData, readDenseList } from "./editor-own.mjs?v=20261113-alicecopies1";
+import { objectiveContextFor, REGION_RULE_TAG } from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=41c3f3bb';
+import { EVENT_CRITERIA_FIELDS, snapshotEventCriteria } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=0766e4ff';
+import { EVENT_PHASE_FIELDS, snapshotPhaseEvent } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=992b7429';
+import { CRITERIA_FIELDS, snapshotScenarioCriteria, criteriaPurpose, encodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=dccec82a';
+import { EDITOR_FIELD_BOUNDS, isFieldValueInBounds, isStoredFieldValueInBounds, isObjectiveRuleValueInBounds, isScreenFieldEditAllowed } from "./editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472";
+import { TERRAIN_DATA_ORDER, isGradeEditAllowed } from "./editor-grades.mjs?v=20261113-alicecopies1&h=25031ff9";
+import { UNIT_ABILITY_SLOT_COUNT, findUnitAbilityLockViolation, isLockedUnitAbility } from "./editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88";
+import { ownData, readDenseList } from "./editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d";
 import {
   DEFAULT_CONSUMER_LIMIT,
   countConsumers,
@@ -45,18 +45,18 @@ import {
   skillRequest,
   spiritRequest, spiritCatalog, isSpiritLocked,
   pilotPairRequirement, syncPilotExpansionBudget,
-} from "./editor-skill-list.mjs?v=20261113-alicecopies1";
+} from "./editor-skill-list.mjs?v=20261113-alicecopies1&h=30e83c63";
 
-import { isWeaponRequiredSkillEditable } from "./editor-facts.mjs?v=20261113-alicecopies1";
-import { costValueAllowed } from "./editor-costs.mjs?v=20261113-alicecopies1";
-import { isUnitWeaponField, pendingUnitWeapons,unitWeaponFamily } from './editor-loadout.mjs?v=20261113-alicecopies1';
-import { rewardValueAllowed } from "./editor-rewards.mjs?v=20261113-alicecopies1";
+import { isWeaponRequiredSkillEditable } from "./editor-facts.mjs?v=20261113-alicecopies1&h=a3a1ef0c";
+import { costValueAllowed } from "./editor-costs.mjs?v=20261113-alicecopies1&h=eca5deba";
+import { isUnitWeaponField, pendingUnitWeapons,unitWeaponFamily } from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
+import { rewardValueAllowed } from "./editor-rewards.mjs?v=20261113-alicecopies1&h=9545a862";
 
-import {constructUnitRow,constructUnitUpgradeRow,replaceUnitRow,unitConstructionPreset,unitConstructionLoadout,unitConstructionRewards,linkExSCruiserRows,tagConstructionWeaponClones,requireAircraftGraphicCompatibility,UNIT_CONCEPTS} from './editor-unit-construction.mjs?v=20261113-alicecopies1';
-import {createWeaponCloneRow,weaponCloneIds} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&editorcompat=20261125-1';
-import {previousUnitConcept} from './editor-unit-upgrade.mjs?v=20261113-alicecopies1';
-import {srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1';
-import {bytesEqual as sameWeaponIds} from './editor-bytes.mjs?v=20261113-alicecopies1';
+import {constructUnitRow,constructUnitUpgradeRow,replaceUnitRow,unitConstructionPreset,unitConstructionLoadout,unitConstructionRewards,linkExSCruiserRows,tagConstructionWeaponClones,requireAircraftGraphicCompatibility,UNIT_CONCEPTS} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=029f71d8';
+import {createWeaponCloneRow,weaponCloneIds} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=fd8807a3';
+import {previousUnitConcept} from './editor-unit-upgrade.mjs?v=20261113-alicecopies1&h=71db60c8';
+import {srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1&h=61534dd1';
+import {bytesEqual as sameWeaponIds} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
 
 export const PRESET_FORMAT = "srwf.editor-preset";
 export const PRESET_VERSION = 1;

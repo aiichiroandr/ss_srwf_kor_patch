@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { createSavePilotAuthority, getSavePilotDefinitions } from '../assets/save-pilot-support.mjs?v=20261113-alicecopies1';
+const { createSavePilotAuthority, getSavePilotDefinitions } = await import(assetUrl('save-pilot-support.mjs'));
 import { openSave } from '../assets/save-core.mjs';
 import { createSaveEditor } from '../assets/save-ui.mjs';
 import { FakeElement, installFakeDom, loadHtml } from './helpers/fake-dom.mjs';
 import { syntheticSave } from './helpers/synthetic-save.mjs';
+import {assetUrl} from './helpers/asset-url.mjs';
 
 const hash='b'.repeat(64);
 const catalog=Object.freeze({version:1,gameId:'srwf-final',growth:{supported:true,experience:Array.from({length:100},(_,i)=>1000+i),spCurves:Array.from({length:16},(_,kind)=>Array(99).fill(kind+1))},pilots:[
