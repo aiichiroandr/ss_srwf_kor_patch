@@ -1,14 +1,14 @@
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=a6fd59b2';
-import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&h=b9864148';
-import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&h=1f03555b';
+import {nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
+import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&h=96bf0e22';
+import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&h=08c5b26f';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=653fbb56';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=37435118';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=72bcc66d';
 import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=d59361b6';
 import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=763f83a3';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
-import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=1028b898';
+import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=56675302';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&h=0ee37694';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1&h=32853266';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=ebdcd025';
@@ -24,7 +24,7 @@ import {aliceEditorRow,aliceCrewRequest,ALICE_EDITOR_FIELDS} from './editor-alic
 import {createAliceCrewEditor} from './editor-alice-crew-ui.mjs?v=20261113-alicecopies1&h=71f2a4da';
 import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=f6acc47c';
 import {criticalValues,criticalChoices,criticalPercentLabel,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4';
-import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&h=d6e27605';
+import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&h=da49c7ca';
 import {createFCampaignSourcePanel,campaignCanonicalTracks,campaignDownloadCue,ingameCanonicalTracks,ingameDownloadCue} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1&h=b6cee305';
 import {aliceUnitTargets} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=9f714753';
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1&h=7749a6d7';
@@ -874,7 +874,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=1d88356c',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=4b1dba8e',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -1035,7 +1035,20 @@ byId('nightlyFChoiceFile').addEventListener('change',e=>{
 byId('nightlyFChoiceCancel').addEventListener('click',()=>stopOptionalF('F 연동을 중단했습니다. 완결편 편집은 그대로 유지됩니다.'));
 const miscExamples=createMiscExamples({criticalPanel:byId('criticalFixSettings'),debugPanel:byId('debugEntrySettings')});
 const srw4SourcePanel=createSrw4SourcePanel(byId('srw4SourcePanel'),{
- nightly:()=>state.editorProvenance==='nightly-linked'?(mountedSoloEditor()?'solo':'linked'):null,
+ nightly:()=>{
+   if(state.editorProvenance!=='nightly-linked')return null;
+   if(optionalFLinked())return 'linked';
+   if(mountedSoloEditor())return 'solo';
+   const hash=state.editorBaseTargetHash;
+   return hash===NIGHTLY.target.sha256||nightlySrw4GrantsOnLoad(hash)?'linked':'legacy-linked';
+ },
+ // Match attachNightlyMainSrw4 before asking for a cartridge file.
+ unavailableReason:()=>{
+   const hash=state.editorBaseTargetHash;
+   if(state.editorProvenance!=='nightly-linked'||hash===SOLO.target.sha256||
+      hash===NIGHTLY.target.sha256||nightlySrw4Installed(hash))return null;
+   return '이전판에는 제4차 기체를 추가할 수 없습니다. 완결편 원본이나 최신 나이틀리 BIN을 열어 주세요.';
+ },
   canConnect:()=>Boolean(state.editorSessionToken)&&!anyJobBusy(),connect:connectEditorSrw4Source,cancel:cancelEditorOperation,
   canUndo:canUndoSrw4Import,undo:undoEditorSrw4Import,
 });
@@ -1471,7 +1484,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=912b094d",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=7bd58415",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin,baseBlob){
  void autoCarryover.start({bin,baseBlob,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -2680,6 +2693,7 @@ function editorOriginText() {
   if (state.editorProvenance === "accepted") return `공개 한글 패치본 ${tag} → 편집`;
   if (state.editorProvenance === "nightly-linked") {
     const version = nightlyRevisionLabel(state.editorBaseTargetHash);
+    if(state.editorDisc?.srw4Base)return `${version} · 미편집 BIN → 편집`;
     return state.editorDisc?.kind === "nightly" ? `공개 한글 패치본 ${version} → 편집` : `수치가 조정된 BIN(기반 ${version}) → 이어서 편집`;
   }
   const base = parts ? `${parts.version}${parts.font ? ` 폰트 ${parts.font}` : ""}` : tag;
@@ -2960,6 +2974,7 @@ function syncModeUi() {
   if (skipPatchSettings) {
     const base = releaseVersionParts(state.editorBaseReleaseId);
     elements.workflowDetectedSummary.textContent = reviewSession() ? `${localEditorSupport.label(state.editorBaseTargetHash)} · 검수본` : state.workflowBaseKind === "stock" ? "원본 언어 편집본 · 기존 변경값 유지"
+      : state.editorDisc?.srw4Base ? nightlyRevisionLabel(state.editorBaseTargetHash)
       : `${base?.version ?? releaseTag(state.editorBaseReleaseId)}${base?.font ? ` · 폰트 ${base.font}` : ""} · ${state.editorProvenance === "accepted" || state.editorDisc?.kind === "nightly" ? "한글 패치본" : "개인 편집본"}`;
     elements.workflowDetectedSummary.title = editorOriginText() ?? "";
   }
@@ -2969,6 +2984,7 @@ function syncModeUi() {
     const base = releaseVersionParts(state.workflowDirectOutput ? state.release.id : state.editorBaseReleaseId);
     const version = base ? `${base.version}${base.font ? ` ${base.font}` : ""}` : "";
     const language = reviewSession() ? localEditorSupport.label(state.editorBaseTargetHash) : state.workflowDirectOutput ? "한글 패치"
+      : state.editorDisc?.srw4Base ? nightlyRevisionLabel(state.editorBaseTargetHash)
       : state.editorProvenance === "nightly-linked" ? `${nightlyRevisionLabel(state.editorBaseTargetHash)} · ${state.editorDisc?.kind === "nightly" ? "한글 패치" : "개인 편집본"}`
       : state.workflowBaseKind === "stock" ? state.editorProvenance === "stock" ? "원본 언어" : "원본 언어 · 편집본"
         : `${version} · ${state.editorProvenance === "accepted" ? "한글 패치" : "개인 편집본"}`;
@@ -3096,7 +3112,7 @@ function syncModeUi() {
   );
   const srw4 = state.editorProvenance === "nightly-linked" && (state.editorSrw4Connected
     || Boolean(nightlySrw4Installed(state.editorBaseTargetHash)));
-  const saveMode = srw4 ? saveLanguage + " · 제4차 연동" : saveLanguage;
+  const saveMode = srw4 ? saveLanguage + " · 제4차 연동" + (state.editorBaseTargetHash===BROKEN_SRW4_HASH?" · 1화 멈춤 자동 수정":"") : saveLanguage;
   elements.workflowSaveSummary.textContent = loaded ? `${saveMode} · 변경 ${state.editorChangeCount.toLocaleString()}건` : "파일 대기";
   elements.workflowSaveSummary.title = loaded ? `${editorGameLabel(state.editorGameId)} · ${saveMode} · 이번 변경 ${state.editorChangeCount.toLocaleString()}건` : "";
   renderEditorFallbackNotice();
@@ -3119,8 +3135,9 @@ function showIdleSourceCopy() {
 // 에디터에서 쓰는 파일 상태 문구. 정확히 공개 해시와 같은 파일만 "일치"라고 하고,
 // 개인 수정본은 어떤 공개 버전에서 파생됐는지만 알려 준다.
 function nightlyRevisionLabel(hash) {
-  if(nightlySrw4Installed(hash)?.aliceEnabled===false)return 'v0.4 Nightly · 완결편 단독 · 제4차 연동';
-  if(nightlySrw4Installed(hash)?.aliceEnabled)return 'v0.4 Nightly · F 연동 · 제4차 편성';
+  if(hash===BROKEN_SRW4_HASH)return 'v0.4 Nightly · F·제4차 구판 · 저장 시 1화 멈춤 수정';
+  if(nightlySrw4Installed(hash)?.aliceEnabled===false)return 'v0.4 Nightly · 완결편 단독 · 제4차 연동'+(hash===SOLO_SRW4_HASH?'':' · 이전판');
+  if(nightlySrw4Installed(hash)?.aliceEnabled)return 'v0.4 Nightly · F 연동 · 제4차 편성'+(hash===LINKED_SRW4_HASH?'':' · 이전판');
   if(soloTargetStem(hash))return hash===SOLO.target.sha256?"v0.4 Nightly · 완결편 단독 HUD 수정판":"v0.4 Nightly · 이전 완결편 단독";
   if (hash === NIGHTLY.target.sha256) {
     const revision = /-(r\d+)\.bin$/i.exec(NIGHTLY.target.filename)?.[1];
@@ -3131,6 +3148,12 @@ function nightlyRevisionLabel(hash) {
 
 function editorDiscDescription(disc = state.editorDisc) {
   if (!disc) return null;
+  if(state.editorProvenance==='nightly-linked'&&state.editorBaseTargetHash===BROKEN_SRW4_HASH){
+    return {chip:'F·제4차 구판 확인',chipClass:'zone-state is-personal',check:'i',checkClass:'file-check is-personal',
+      meta:'BIN/CUE를 저장하면 편집값을 유지하고 슈퍼계 1화 시작 전 멈춤을 수정합니다. 원본 파일은 그대로입니다.'};
+  }
+  if(disc.srw4Base)return {chip:'제4차 연동판 확인',chipClass:'zone-state is-complete',check:'✓',checkClass:'file-check',
+    meta:`${nightlyRevisionLabel(state.editorBaseTargetHash)} · 미편집 BIN 해시 일치`};
   if(reviewSession())return {chip:localEditorSupport.label(state.editorBaseTargetHash),chipClass:'zone-state is-personal',check:'i',checkClass:'file-check is-personal',meta:state.editorProvenance==='private-candidate'?'검수본 원본 해시 확인':'검수본 기반 편집 BIN 확인'};
   if (disc.kind === "native") return {chip: state.editorProvenance === "stock" ? "정품 원본 확인" : "원본 언어 편집본", chipClass: "zone-state is-complete", check: "✓", checkClass: "file-check", meta: "원본 언어 유지 · 기존 변경값 유지"};
   const tag = releaseTag(disc.baseReleaseId);
@@ -3890,7 +3913,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=cddba42d',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=7a5a3ad3',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -5377,7 +5400,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=cddba42d`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=7a5a3ad3`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -5812,6 +5835,7 @@ function handleEditorWorkerMessage(event) {
     state.editorCueTracks = cueTracks;
     state.editorDisc = {
       kind: isCleanNightly ? "nightly" : native ? "native" : fromStock ? "stock" : isPublic ? "accepted" : "personal",
+      srw4Base: Boolean(isNightly && nightlySrw4Installed(view.baseTargetSha256) && view.targetHash === view.baseTargetSha256),
       baseReleaseId: view.baseReleaseId,
     };
     if(view.gameId==="srwf-f" && view.srw4Installed && context.plan?.patched?.file instanceof Blob)
@@ -5836,7 +5860,7 @@ function handleEditorWorkerMessage(event) {
     elements.editorWorkspace.dataset.baseReleaseId = view.baseReleaseId;
     elements.editorError.hidden = true;
     // 전체 개수는 목록마다 아래 줄이 말해 주므로 되풀이하지 않는다(좁은 화면의 아래 줄에 잘리지 않고 들어가게).
-    setEditorStatus(`${editorGameLabel(view.gameId)} · ${reviewSession() ? localEditorSupport.label(state.editorBaseTargetHash) : native ? "원본 언어 유지" : (isPublic||isCleanNightly) ? "공개 패치 해시 일치" : `개인 BIN · ${isNightly ? nightlyRevisionLabel(view.baseTargetSha256) : releaseTag(view.baseReleaseId)} 기반`}`);
+    setEditorStatus(`${editorGameLabel(view.gameId)} · ${reviewSession() ? localEditorSupport.label(state.editorBaseTargetHash) : native ? "원본 언어 유지" : (isPublic||isCleanNightly) ? "공개 패치 해시 일치" : state.editorDisc.srw4Base ? "제4차 연동판 해시 일치" : `개인 BIN · ${isNightly ? nightlyRevisionLabel(view.baseTargetSha256) : releaseTag(view.baseReleaseId)} 기반`}`);
     selectEditorTab("unit", { render: false });
     updateControls();
     const readyAnnouncement = state.workflowStage === "editor" ? "에디터를 열었습니다." : "게임 파일을 확인했습니다.";
@@ -10735,7 +10759,8 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "- F 연동판: 슈퍼계 3화 대설산오로시 수련에서 메카자우루스가 세 번째에 격추되도록 수정했습니다. 기체색을 ‘전체’로 설정하면 노란 제3세력에도 적용됩니다.",
     "- F 연동판: 77클리어 적 턴, 중단 저장 재개, 마징가 START 스킵, 한글화 엔딩 2편을 각각 검수했습니다. 단독판은 52화 전투 맵 진입과 특정 185화 저장에서 다음 전장으로 넘어갈 때의 BGM 정지 수정을 확인했습니다.",
     "- 단독판·연동판: 적 페이즈 동안 맵 HP/EN 표시를 숨기고, 정신기 이펙트가 첫 프레임부터 기체 위에 나옵니다. F 연동판은 맵 피해 표시를 되살렸습니다.",
-    "- F·제4차 연동판: 기존 인터미션 저장을 불러오면 제4차 기체 5대를 받을 수 있습니다. 이미 받은 기체가 있으면 추가 지급되지 않습니다.",
+    "- F·제4차 연동판에서 기존 인터미션 일반 저장을 불러오면 기본 5대를 한 번만 받습니다. 제4차 기체나 변형이 하나라도 있으면 지급하지 않습니다. 기체 5대와 필요한 파일럿을 넣을 빈칸이 부족하면 지급을 보류합니다. 받은 뒤 게임에서 다시 일반 저장하세요.",
+    "- 슈퍼계 1화 시작 전에 멈추던 F·제4차 구판은 BIN/CUE를 다시 저장하면 해당 오류가 수정됩니다. 개인 편집본은 같은 차수의 미편집 BIN과 함께 열어 주세요.",
     "- 알려진 점: 맵 시작 이벤트 중에는 원래 기체색으로 보이고, 조작이 가능해지면 고른 기체색이 적용됩니다.",
     "- 최종전 승리에서 엔딩까지의 연속 진행과 새턴 실기는 미검증입니다.",
   ].join("\n"),

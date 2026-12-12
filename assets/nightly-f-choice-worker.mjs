@@ -1,8 +1,8 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=a6fd59b2';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=2cf68874';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=63922dca';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
 import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=763f83a3';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=1530959b';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=727321b5';
 const linkedSha='3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5';
 const linkedSrw4Sha='255fcfa3d411a9cc6c65913ae43ed634cc47e72255d6410e7f02bf5e4897ed44';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already

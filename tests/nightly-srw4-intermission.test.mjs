@@ -2,12 +2,52 @@ import assert from 'node:assert/strict';
 import {existsSync,openAsBlob} from 'node:fs';
 import {join} from 'node:path';
 import test from 'node:test';
-import {NIGHTLY_SRW4_INTERMISSION_LAYOUT as layout} from '../assets/nightly-srw4-intermission.mjs';
+import {NIGHTLY_SRW4_INTERMISSION_LAYOUT as layout,relocateNightlySrw4Dispatch} from '../assets/nightly-srw4-intermission.mjs';
+import {BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4GrantsOnLoad} from '../assets/nightly-srw4-profile.mjs';
+import {createMode1Sector,readCdUserExtent} from '../assets/editor-core.mjs';
 
 const be32=(bytes,at)=>((bytes[at]<<24)|(bytes[at+1]<<16)|(bytes[at+2]<<8)|bytes[at+3])>>>0;
 // The former dispatch site: zero on disc, but runtime data in RAM (the game
 // writes fixed-point values there). The dispatch was overwritten and sub-op 0 hung.
 const runtimeData=[0x060b6d90,0x060b6dc0];
+
+// Small synthetic sectors cover both the relocation and all preimages
+// without shipping an executable or needing an image on CI.
+function oldDispatchFixture(corrupt){
+ const bytes=new Uint8Array(386*2352);
+ for(const lba of [134,381,385]){
+  const payload=new Uint8Array(2048);
+  if(lba===381)payload.set(layout.dispatch,0x590);
+  if(lba===385)new DataView(payload.buffer).setUint32(0x464,runtimeData[0]);
+  if(lba===corrupt)payload[lba===134?0x408:lba===381?0x590:0x464]^=1;
+  payload[0x7ff]=0x5a;
+  bytes.set(createMode1Sector(lba,payload),lba*2352);
+ }
+ return new Blob([bytes]);
+}
+
+test('old Fourth SRW grant relocation restores runtime data, checks all three sectors and preserves the source',async()=>{
+ const base=oldDispatchFixture();
+ const {outputBlob,changedSectors}=await relocateNightlySrw4Dispatch(base);
+ assert.deepEqual(changedSectors,[134,381,385]);
+ const sector=lba=>readCdUserExtent(outputBlob,lba,2048);
+ assert.deepEqual((await sector(134)).slice(0x420,0x448),layout.dispatch);
+ assert.deepEqual((await sector(381)).slice(0x590,0x5b8),new Uint8Array(40));
+ assert.equal(be32(await sector(385),0x464),0x0603b420);
+ assert.equal(be32(await readCdUserExtent(base,385,2048),0x464),runtimeData[0]);
+ for(const lba of changedSectors){
+  assert.equal((await sector(lba))[0x7ff],0x5a);
+  await assert.rejects(relocateNightlySrw4Dispatch(oldDispatchFixture(lba)),/원본 실행 코드/);
+ }
+ await assert.rejects(relocateNightlySrw4Dispatch(outputBlob),/원본 실행 코드/);
+ await assert.rejects(relocateNightlySrw4Dispatch(base,{signal:AbortSignal.abort()}),{name:'AbortError'});
+});
+
+test('only Fourth SRW outputs with the intermission grant advertise it',()=>{
+ for(const sha of [BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH,LINKED_SRW4_HASH])assert.equal(nightlySrw4GrantsOnLoad(sha),true);
+ for(const sha of [SOLO_SRW4_HASH,'edede127087919543318c316b58c64f01778ea969d16376c11319f5298c57f54',null])
+  assert.equal(nightlySrw4GrantsOnLoad(sha),false);
+});
 
 test('srw4 intermission dispatch stays inside the zero-filled Nightly gap',()=>{
  const {execBase,gapAddress,gapBytes,dispatchAddress,hookAddress,dispatch,stockHook}=layout;
@@ -44,7 +84,6 @@ test('golden Nightly linked: 4th SRW export writes the dispatch into the gap',{
  timeout:180000,skip:!linkedImage||!existsSync(linkedImage),
 },async()=>{
  const {NIGHTLY}=await import('../assets/nightly-build.mjs');
- const {LINKED_SRW4_HASH}=await import('../assets/nightly-srw4-profile.mjs');
  const {prepareLinkedSrw4Roster,writeNightlySrw4Image}=await import('../assets/nightly-srw4-editor.mjs');
  const signal=new AbortController().signal;
  const base=await openAsBlob(linkedImage);
@@ -62,4 +101,40 @@ test('golden Nightly linked: 4th SRW export writes the dispatch into the gap',{
  assert.deepEqual([...gap],[...expected]);
  assert.ok((await exec(runtimeData[0],runtimeData[1]-runtimeData[0])).every(byte=>byte===0));
  assert.equal(be32(await exec(layout.hookAddress,4),0),layout.dispatchAddress);
+});
+
+const legacy=process.env.SRWF_GOLDEN_SRW4_INTERMISSION_V1;
+test('golden old SRW4 BIN and edits resave as verified r2 and reopen with either base',{
+ timeout:240000,skip:!legacy||!existsSync(legacy),
+},async()=>{
+ const {inspectNightlyMainEditor,exportNightlyMainEditor,attachNightlyMainSrw4}=await import('../assets/nightly-main-editor.mjs');
+ const {writeNightlyPreset}=await import('../assets/nightly-migration.mjs');
+ const {openNightlyEditor}=await import('../assets/nightly-reedit.mjs');
+ const original=await openAsBlob(legacy);
+ const inspect=(blob,base)=>inspectNightlyMainEditor(blob,{gameId:'srwf-final',imageKind:'local',targetSize:blob.size},{nightlyBaseBlob:base});
+ const save=(session,nightlyEdits=[])=>exportNightlyMainEditor(session,{sessionToken:session.sessionToken,nightlyEdits});
+ const {session,view}=await inspect(original);
+ assert.equal(view.baseTargetSha256,BROKEN_SRW4_HASH);
+ const clean=await save(session);
+ assert.equal(clean.sha256,REPAIRED_SRW4_HASH);
+ assert.equal(clean.receipt.baseTargetSha256,BROKEN_SRW4_HASH);
+ assert.equal(clean.bytesChanged,3*2352);
+ const cartridge=process.env.SRWF_GOLDEN_SRW4_ROM;
+ if(cartridge&&existsSync(cartridge)){
+  assert.equal((await attachNightlyMainSrw4(session,await openAsBlob(cartridge))).installed,true);
+  assert.equal((await save(session)).sha256,REPAIRED_SRW4_HASH);
+ }
+ const edits=[{kind:'unit',id:1,field:'hp',value:2999}];
+ const old=await openNightlyEditor(original,null);
+ const oldEdit=await writeNightlyPreset(original,old.preset(edits));
+ const fixed=await save((await inspect(oldEdit.outputBlob,original)).session);
+ assert.notEqual(fixed.sha256,oldEdit.targetSha256);
+ assert.equal(fixed.sha256,(await save(session,edits)).sha256);
+ for(const base of [original,clean.outputBlob]){
+  const reopened=await openNightlyEditor(base,fixed.outputBlob);
+  assert.equal(reopened.rows.find(r=>r.kind==='unit'&&r.id===1).values.hp,2999);
+  assert.equal((await reopened.save([])).targetSha256,fixed.sha256);
+ }
+ const tampered=new Blob([fixed.outputBlob.slice(0,-1),Uint8Array.of(new Uint8Array(await fixed.outputBlob.slice(-1).arrayBuffer())[0]^1)]);
+ await assert.rejects(openNightlyEditor(original,tampered),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
 });

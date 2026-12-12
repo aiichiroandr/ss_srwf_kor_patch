@@ -1,9 +1,11 @@
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
-import {inspectSoloBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&h=b9864148';
+import {inspectSoloBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&h=96bf0e22';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
-import {fieldSpecs,hashNightlyBlob,nightlyTables,readNightlyScalar,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=b9864148';
+import {fieldSpecs,hashNightlyBlob,nightlyTables,readNightlyScalar,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=96bf0e22';
 import {decompressTsr,locateIsoFiles,previewEditorRecord,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
-import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=1028b898';
+import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=56675302';
+import {BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
+import {hasRelocatedSrw4Hook,relocateNightlySrw4Dispatch} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=a214815b';
 
 const kinds=['unit','pilot','weapon'];
 async function decoded(blob,file,signal){
@@ -44,11 +46,33 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
    rows.set(kind+':'+id,{kind,id:Number(id),identity,name:name||'#'+id,fields,values});
   }
  }
+ // Keep the original base for authenticating old edits and for the input
+ // receipt. Only the verified, fixed counterpart may be used for export.
+ const originalBase={outputBlob:base,targetSha256:profile.sha256,bytesChanged:0};
+ let repairedBase;
+ async function outputBase(saveSignal){
+  saveSignal?.throwIfAborted();
+  if(profile.sha256!==BROKEN_SRW4_HASH)return originalBase;
+  if(repairedBase)return repairedBase;
+  const {outputBlob,changedSectors}=await relocateNightlySrw4Dispatch(base,{signal:saveSignal});
+  const targetSha256=await hashNightlyBlob(outputBlob,saveSignal);
+  saveSignal?.throwIfAborted();
+  if(targetSha256!==REPAIRED_SRW4_HASH)throw Error('제4차 연동 구판의 1화 멈춤 수정 결과가 검증본과 다릅니다.');
+  repairedBase={outputBlob,targetSha256,bytesChanged:changedSectors.length*2352};
+  return repairedBase;
+ }
+ async function applyPreset(clean,preset,saveSignal){
+  if(!Object.values(preset.entries).some(list=>list.length))return {...clean,changeCount:0};
+  const edited=await writeNightlyPreset(clean.outputBlob,preset,{signal:saveSignal});
+  return {...edited,bytesChanged:clean.bytesChanged+edited.bytesChanged};
+ }
  if(custom){
   const before=presetFor(rows), expected=typeof customSha256==='string'&&/^[0-9a-f]{64}$/.test(customSha256)?customSha256:await hashNightlyBlob(custom,signal);
   customHash=expected;
-  const changed=Object.values(before.entries).some(list=>list.length);
-  const rebuilt=changed?await writeNightlyPreset(base,before,{signal}):{targetSha256:profile.sha256};
+  // A user may have kept only the original unedited BIN after repair.
+  // Select one reconstruction instead of rebuilding a 644 MB image twice.
+  const corrected=profile.sha256===BROKEN_SRW4_HASH&&await hasRelocatedSrw4Hook(custom,{signal});
+  const rebuilt=await applyPreset(corrected?await outputBase(signal):originalBase,before,signal);
   if(rebuilt.targetSha256!==expected) throw Object.assign(Error('기준 BIN과 차수가 다르거나 지원 범위 밖의 편집이 있습니다. 편집할 때 쓴 같은 날짜·차수의 미편집 BIN을 함께 골라 주세요. 기존 파일은 그대로입니다.'),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
  }
  // Use only the locally verified base disc and its authentic record pointers.
@@ -88,8 +112,7 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
   preset:editPreset,
   async save(edits,{signal:saveSignal=signal}={}){
    const preset=editPreset(edits);
-   if(!Object.values(preset.entries).some(list=>list.length))return {outputBlob:base,targetSha256:profile.sha256,changeCount:0};
-   return writeNightlyPreset(base,preset,{signal:saveSignal});
+   return applyPreset(await outputBase(saveSignal),preset,saveSignal);
   },
  };
 }

@@ -1,4 +1,4 @@
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=a6fd59b2';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
 import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 export const LINKED_NIGHTLY_SIZE=644650272;

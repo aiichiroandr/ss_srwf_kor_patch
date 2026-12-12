@@ -1022,6 +1022,24 @@ async function openSoloNightlySession() {
  return { SOLO, NIGHTLY };
 }
 
+test("only the affected F + Fourth base shows the episode 1 repair at open and save", async () => {
+ reset();
+ const {NIGHTLY}=await openSoloNightlySession();
+ const {BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH,LINKED_SRW4_HASH}=await import("../assets/nightly-srw4-profile.mjs");
+ try {
+  Object.assign(state,{release:NIGHTLY,editorDisc:{kind:"personal",srw4Base:true,baseReleaseId:NIGHTLY.id},workflowStockSelection:null});
+  for(const hash of [BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH,LINKED_SRW4_HASH]){
+   state.editorBaseTargetHash=hash;
+   hooks.syncModeUi();
+   const needsRepair=hash===BROKEN_SRW4_HASH;
+   assert.equal(hooks.editorDiscDescription().meta.includes("1화 시작 전 멈춤"),needsRepair);
+   assert.doesNotMatch(hooks.editorDiscDescription().meta,/수치가 조정된/);
+   assert.equal(hooks.editorDiscDescription().chip,needsRepair?"F·제4차 구판 확인":"제4차 연동판 확인");
+   assert.equal(byId("workflowSaveSummary").textContent.includes("1화 멈춤 자동 수정"),needsRepair);
+  }
+ } finally { reset(); }
+});
+
 test("F link: a folder with only an old linked BIN explains why and the next press opens the file picker", async () => {
  reset();
  await openSoloNightlySession();
@@ -1052,8 +1070,11 @@ test("F link: a folder with only an old linked BIN explains why and the next pre
 test("F link: save descriptions and the Nightly status follow the real output, solo or linked", async () => {
  reset();
  const { NIGHTLY } = await openSoloNightlySession();
+ const fourthNotes = () => byId("srw4SourcePanel").querySelectorAll(".srw4-source-note")
+  .filter(node => !node.hidden).map(node => node.textContent).join(" ");
  try {
   hooks.syncModeUi();
+  assert.doesNotMatch(fourthNotes(), /기존 인터미션/);
   assert.match(byId("workflowSkipEditorDesc").textContent, /완결편 단독 BIN\/CUE를 만들어 ZIP/);
   assert.match(byId("workflowLanguageNote").textContent, /완결편 단독 BIN\/CUE를 만듭니다/);
   // The notice already says the default is solo and where the F link is: no second copy.
@@ -1070,7 +1091,9 @@ test("F link: save descriptions and the Nightly status follow the real output, s
   assert.equal(byId("nightlyNotice").hidden, false);
   assert.match(byId("nightlyFileStatus").textContent, /F 연동 확인됨/);
   assert.match(byId("workflowLanguageNote").textContent, /F 연동 BIN\/CUE를 만듭니다/);
+  assert.match(fourthNotes(), /기존 인터미션.*다시 일반 저장/);
   byId("nightlyFChoiceOpen").click();
+  assert.doesNotMatch(fourthNotes(), /기존 인터미션/);
   assert.match(byId("workflowSkipEditorDesc").textContent, /완결편 단독 BIN\/CUE를 만들어 ZIP/);
  } finally { reset(); }
 });

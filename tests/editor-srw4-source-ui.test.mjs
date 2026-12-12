@@ -5,6 +5,61 @@ import {createSrw4SourcePanel} from '../assets/editor-srw4-source-ui.mjs';
 
 const document=installFakeDom();
 const wait=()=>new Promise(resolve=>setTimeout(resolve,0));
+test('Nightly Fourth guidance follows F linking in either order without reading the cartridge again',async()=>{
+ for(const first of ['solo','linked']){
+  let mode=first, reads=0;
+  const root=document.createElement('section');
+  const panel=createSrw4SourcePanel(root,{
+   canConnect:()=>true,nightly:()=>mode,
+   connect:async()=>{reads++;return {identity:{sha256:'a'.repeat(64)},assets:[],addedUnitCount:7,beamApplied:true,
+    aliceHint:first==='solo'?'단독판 ALICE 동승 미지원':undefined};},
+  });
+  const status=root.querySelector('#srw4SourceStatus');
+  const notes=()=>root.querySelectorAll('.srw4-source-note').filter(n=>!n.hidden).map(n=>n.textContent).join(' ');
+  const input=root.querySelector('input[type="file"]');
+  input.files=[{name:'rev1.zip'}];input.dispatchEvent({type:'change',target:input});await wait();
+  for(mode of [first,'linked','solo','linked']){
+   panel.refresh();
+   assert.equal(root.querySelector('#srw4SourceOpen').textContent,'연결 해제');
+   if(mode==='linked'){
+    assert.match(status.textContent,/ALICE 동승 ON/);
+    assert.doesNotMatch(status.textContent,/미지원/);
+    assert.match(notes(),/슈퍼계·리얼계.*기존 인터미션 일반 저장.*5대를 한 번만.*하나라도.*추가 지급되지.*다시 일반 저장/);
+   }else{
+    assert.match(status.textContent,/단독판 ALICE 동승 미지원/);
+    assert.match(notes(),/완결편 새 게임/);
+    assert.doesNotMatch(notes(),/기존 인터미션|슈퍼계/);
+   }
+  }
+  assert.equal(reads,1);
+ }
+});
+
+test('an installed solo image previews linked ALICE and a pre-grant build does not promise existing-save grants',()=>{
+ let mode='solo';
+ const root=document.createElement('section');
+ const panel=createSrw4SourcePanel(root,{canConnect:()=>true,nightly:()=>mode});
+ const badge=root.querySelector('#srw4InstalledStatus');
+ panel.reset({aliceEnabled:false});
+ assert.equal(root.querySelector('#srw4SourceOpen').textContent,'제4차 원본 대조');
+ assert.match(root.querySelector('#srw4SourceStatus').textContent,/원본을 다시 선택하지 않아도/);
+ mode='linked';panel.refresh();
+ assert.match(badge.textContent,/F 연동 저장 시 ALICE 동승 ON/);
+ mode='solo';panel.refresh();
+ assert.match(badge.textContent,/ALICE 동승 OFF/);
+ mode='legacy-linked';panel.reset({aliceEnabled:true});
+ const notes=root.querySelectorAll('.srw4-source-note').filter(n=>!n.hidden).map(n=>n.textContent).join(' ');
+ assert.match(notes,/지급하지 않습니다.*최신 연동판/);
+ assert.doesNotMatch(notes,/한 번만|다시 일반 저장/);
+});
+
+test('the Fourth panel uses the editor palette in both light and dark themes',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const css=await readFile(new URL('../assets/editor-runtime.css',import.meta.url),'utf8');
+ assert.match(css,/\.srw4-source-installed\s*\{[^}]*color:\s*var\(--ed-text\)/);
+ assert.match(css,/\.srw4-source-note\s*\{[^}]*color:\s*var\(--ed-muted\)/);
+});
+
 test('an unsupported editor mode explains fourth-game availability before selecting a file',async()=>{
  const root=document.createElement('section');
  let unavailable='안정판에서 제4차 Rev 1 ZIP을 선택하세요.';

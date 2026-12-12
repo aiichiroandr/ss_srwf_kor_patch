@@ -65,6 +65,14 @@ function dispatchEdit() {
   return execEdit(gapAddress, new Uint8Array(gapBytes), after);
 }
 
+// A hint for choosing which clean BIN to rebuild when a custom BIN is
+// paired with the old base. Acceptance always requires the full rebuilt SHA.
+export async function hasRelocatedSrw4Hook(blob, {signal} = {}) {
+  const {file, sectorOffset, after} = execEdit(hookAddress, stockHook, be32(dispatchAddress));
+  const bytes = await readCdUserExtent(blob, file.extentLba, file.byteLength, {signal});
+  return after.every((byte, i) => bytes[sectorOffset + i] === byte);
+}
+
 // The caller authenticates the completed BIN after the linked roster stage.
 export async function installNightlySrw4IntermissionGrant(blob, {signal} = {}) {
   const files = await locateIsoFiles(blob, signal, ['0', 'TSR.BIN']);
@@ -78,10 +86,27 @@ export async function installNightlySrw4IntermissionGrant(blob, {signal} = {}) {
   ];
   const packed = await readCdUserExtent(blob, tsrLba, tsrSize, {signal});
   const tsr = await packIntermissionGrant(packed, signal);
-  let {outputBlob, changedSectors} = await rewriteCdUserExtent(blob, files.tsr, tsr, {signal});
+  const written = await rewriteCdUserExtent(blob, files.tsr, tsr, {signal});
+  return writeExecutableEdits(written, edits, signal);
+}
+
+// The old BIN already contains the resident grant and the roster. Relocate
+// only the overwritten dispatch, leaving its old runtime-data slot empty.
+// The caller verifies the full base and the resulting corrected image.
+export function relocateNightlySrw4Dispatch(blob, {signal} = {}) {
+  const oldAddress = 0x060b6d90;
+  return writeExecutableEdits({outputBlob: blob, changedSectors: []}, [
+    dispatchEdit(),
+    execEdit(oldAddress, dispatch, new Uint8Array(dispatch.length)),
+    execEdit(hookAddress, be32(oldAddress), be32(dispatchAddress)),
+  ], signal);
+}
+
+async function writeExecutableEdits({outputBlob, changedSectors}, edits, signal) {
   const sectors = new Set(changedSectors);
   for (const {file, sectorOffset, before, after} of edits) {
-    const original = await readCdUserExtent(blob, file.extentLba, file.byteLength, {signal});
+    signal?.throwIfAborted();
+    const original = await readCdUserExtent(outputBlob, file.extentLba, file.byteLength, {signal});
     if (before.some((byte, i) => original[sectorOffset + i] !== byte)) {
       throw new Error('제4차 인터미션 지급의 원본 실행 코드가 다릅니다.');
     }
