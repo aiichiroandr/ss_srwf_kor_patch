@@ -5,8 +5,9 @@ export const PREVIOUS_SOLO_SRW4_TARGETS=Object.freeze({
  'bf3940d4765c48b1db85419d7acf51e07c579663d247f05b18cbcd3b91c85df1':'SRWFIN-KOR-v0.4-nightly-20261208-solo-phase-hud-srw4',
  'f086208fe7755afa68fd816edd3b8a2d228a9bf8cac8653eb452551eedd33236':'SRWFIN-KOR-v0.4-nightly-solo-srw4',
 });
-export const LINKED_SRW4_HASH='57f34f5126fd89c45751a1ce45fe7bb91628f81cd4c98d6d0e7142febe60846c';
+export const LINKED_SRW4_HASH='255fcfa3d411a9cc6c65913ae43ed634cc47e72255d6410e7f02bf5e4897ed44';
 export const PREVIOUS_LINKED_SRW4_TARGETS=Object.freeze({
+ '57f34f5126fd89c45751a1ce45fe7bb91628f81cd4c98d6d0e7142febe60846c':'SRWFIN-KOR-v0.4-nightly-20261211-r4-spirit-effect-srw4',
  'b7f0d1cccb993bf042fbf2790f1d319a2e0d8f9d6f83c7c45b5ead5a2cafc040':'SRWFIN-KOR-v0.4-nightly-20261209-r4-srw4-intermission-r2',
  // Hangs before F Super episode 1: its intermission dispatch sat in runtime data.
  'e782ffe647e1bb781a51d3ef6f423a720fb6ffbdd40ef3308b5a835d5bcb3add':'SRWFIN-KOR-v0.4-nightly-20261209-r4-srw4-intermission',

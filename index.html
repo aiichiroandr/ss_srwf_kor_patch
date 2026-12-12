@@ -19,8 +19,8 @@
     <link rel="stylesheet" href="assets/editor-battle-preview.css?v=20261113-alicecopies1&amp;sprite=20261126-1">
     <link rel="stylesheet" href="assets/editor-runtime.css?v=20261113-alicecopies1&amp;savefast=20261114-6&amp;carryover=20261117-1&amp;saveux=20261123-6&amp;sourceerror=20261126-1&amp;header=20261207-1">
     <link rel="stylesheet" href="assets/editor-graphite.css?v=20261113-alicecopies1&amp;graphite=20261125-1">
-    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;savefast=20261114-6&amp;f65fix=20261116-1&amp;saveturns=20261116-1&amp;saveux=20261123-6&amp;editorcompat=20261125-1&amp;noticesreturn=20261125-3&amp;overnight=20261126-1&amp;ready=20261126-1&amp;list=20261126-2&amp;sprite=20261126-1&amp;nightly=20261130-1&amp;nightlymain=2&amp;files=20261130-1&amp;carryfilename=20261128-1&amp;caption=20261130-4&amp;json=1&amp;filecopy=1&amp;savestep=1&amp;saveretry=1&amp;nightlynotes=1&amp;verify-progress=1&amp;solo=20261206-1&amp;mobile28=1&amp;best=20261206-1&amp;preview=20261206-1&amp;ffolder=20261206-1&amp;f03=1&amp;solohud=3&amp;nightlyread=20261206-1&amp;soloread=1&amp;markers=20261211-1&amp;header=20261207-1&amp;srw4=20261207-1&amp;savefeedback=20261207-1&amp;onesave=20261207-1&amp;gamezip=20261207-3&amp;blobread=20261208-1&amp;srw4grant=20261209-2"></script>
-    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;carryformat=20261128-1&amp;carryover=20261117-1&amp;saveux=20261123-2&amp;editorcompat=20261125-1&amp;solo=20261206-1&amp;solohud=3&amp;markers=20261211-1&amp;srw4grant=20261209-2"></script>
+    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;savefast=20261114-6&amp;f65fix=20261116-1&amp;saveturns=20261116-1&amp;saveux=20261123-6&amp;editorcompat=20261125-1&amp;noticesreturn=20261125-3&amp;overnight=20261126-1&amp;ready=20261126-1&amp;list=20261126-2&amp;sprite=20261126-1&amp;nightly=20261130-1&amp;nightlymain=2&amp;files=20261130-1&amp;carryfilename=20261128-1&amp;caption=20261130-4&amp;json=1&amp;filecopy=1&amp;savestep=1&amp;saveretry=1&amp;nightlynotes=1&amp;verify-progress=1&amp;solo=20261206-1&amp;mobile28=1&amp;best=20261206-1&amp;preview=20261206-1&amp;ffolder=20261206-1&amp;f03=1&amp;solohud=4&amp;nightlyread=20261206-1&amp;soloread=1&amp;markers=20261211-5&amp;header=20261207-1&amp;srw4=20261207-1&amp;savefeedback=20261207-1&amp;onesave=20261207-1&amp;gamezip=20261207-3&amp;blobread=20261208-1&amp;srw4grant=20261209-2"></script>
+    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;carryformat=20261128-1&amp;carryover=20261117-1&amp;saveux=20261123-2&amp;editorcompat=20261125-1&amp;solo=20261206-1&amp;solohud=4&amp;markers=20261211-5&amp;srw4grant=20261209-2"></script>
     <script type="module" src="assets/user-guide.mjs?v=20261113-alicecopies1&amp;guide=20261126-2"></script>
   <link rel="stylesheet" href="assets/saturn-theme.css?v=20261113-alicecopies1&amp;theme=20261126-3&amp;nightly=20261128-1&amp;carryfilename=20261128-1">
   <script type="module" src="assets/saturn-theme.mjs?v=20261113-alicecopies1&amp;theme=20261126-1"></script>
@@ -138,9 +138,9 @@
                 <strong>Nightly · 안정판 아님</strong>
                 <span>수시 갱신되는 검수판입니다. 플레이 전 세이브를 백업하세요.</span>
                 <span>단독판 HUD 수정판은 첫 전투 맵에서 아군·적군 기체색이 켜집니다. Y+L로 맵 HP/EN 설정, Y+R로 기체색 설정을 엽니다.</span>
-                <span>F 연동판의 전투맵에서 Y+START를 누른 뒤 L·R로 개선 팝업 2페이지를 엽니다. ‘기체 색’에서 L 또는 R을 길게 누르면 소속 표식 2차 팝업이 열립니다. 기본 표식은 기체 그림 오른쪽 아래에 붙는 2×2입니다.</span>
+                <span>F 연동판의 전투맵에서 Y+START를 누른 뒤 L·R로 개선 팝업 2페이지를 엽니다. ‘기체 색’에서 L 또는 R을 길게 누르면 소속 표식의 표시방법 창이 열립니다. A를 누를 때마다 2×2 → 3×3 → 외곽선 1px → OFF 순서로 바뀌고, 위·아래로도 바꿀 수 있습니다. B로 닫으면 고른 표시가 그대로 남습니다. 기본은 기체 그림 오른쪽 아래의 2×2입니다.</span>
                 <span>F·제4차 연동판에서 기존 인터미션 저장을 불러오면 제4차 기체 5대를 받을 수 있습니다. 이미 받은 기체가 있으면 추가 지급되지 않습니다.</span>
-                <label id="nightlyFTrackRow">F 본편 Track 1 (Rev B 21M) 또는 기존 F 연동 BIN<input id="nightlyFTrack" type="file" accept=".bin" aria-describedby="nightlyFileStatus"></label>
+                <label id="nightlyFTrackRow"><span id="nightlyFTrackLabel">F 본편 Track 1 (Rev B 21M) 또는 F 전체 트랙 합본 BIN</span><input id="nightlyFTrack" type="file" accept=".bin" aria-describedby="nightlyFileStatus"></label>
                 <span id="nightlyFileStatus" role="status"></span>
               </section>
               <div class="release-detected" id="releaseDetected" hidden>

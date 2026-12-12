@@ -1,23 +1,23 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261211-1&srw4grant=20261209-2';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2&markers=20261211-1&srw4grant=20261209-2';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&markers=20261211-1';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=3&nightlyread=20261206-1&soloread=1&markers=20261211-1&fread=20261207-1';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=3&markers=20261211-1&srw4=20261207-1&srw4grant=20261209-2';
-const linkedSha='fdd7accff5ded18e2682d2bd660bc839ea6499555d198016a0de188016981fbc';
-const linkedSrw4Sha='57f34f5126fd89c45751a1ce45fe7bb91628f81cd4c98d6d0e7142febe60846c';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261211-5&srw4grant=20261209-2';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&srw4=20261207-1&srw4save=20261207-2&markers=20261211-5&srw4grant=20261209-2';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&solo=20261206-1&markers=20261211-5';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&f03=1&solohud=4&nightlyread=20261206-1&soloread=1&markers=20261211-5&fread=20261207-1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&flink=20261206-1&solohud=4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
+const linkedSha='3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5';
+const linkedSrw4Sha='255fcfa3d411a9cc6c65913ae43ed634cc47e72255d6410e7f02bf5e4897ed44';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
 // authenticates its output in this worker before a CRC can be reused.
 const linkedZipCrcs=new Map([
- [linkedSha,0x691a9800],
- [linkedSrw4Sha,0x2c1e79ec],
+ [linkedSha,0x58ba5011],
+ [linkedSrw4Sha,0xb60124c1],
 ]);
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
 const srw4ChangedBlocks=new Map([
  [0,'eaa99bab55c082495849819f676d34fd3d4422ee3713ae90bf93d4ba40d5b274'],
- [1,'80357fb3dc179fc10e18200ad0294fdf58cc2bdec50db6bf4456e5003218e127'],
+ [1,'b99823ef26c6370b5ad5d36d28041de1b0bd56df996874a65d7ade80a4ac8087'],
  [306,'04408e8634f3ced499b697564af457a3c4a3ab1c5516395780cf9b52038a5a2f'],
- [307,'2cc4156212f4a5a3913e674e7edf400512b8786b7e03a89798279a7c24f3b556'],
+ [307,'a711f17acb78afc27225461f89bea382b2ac6e7652c0af6afa15a32d005454e2'],
 ]);
 let linked=null,linkedBaseBlob=null,linkedSrw4Output=null,controller=null;
 async function verifyLinkedSrw4Output(base,output,sectors,signal){

@@ -11,27 +11,27 @@ export const NIGHTLY = Object.freeze({
     "sha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb"
   },
   "target": {
-    "filename": "SRWFIN-KOR-v0.4-nightly-20261211-r4-spirit-effect.bin",
-    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261211-r4-spirit-effect.cue",
+    "filename": "SRWFIN-KOR-v0.4-nightly-20261211-r4-popup-cycle.bin",
+    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261211-r4-popup-cycle.cue",
     "size": 644650272,
-    "sha256": "fdd7accff5ded18e2682d2bd660bc839ea6499555d198016a0de188016981fbc"
+    "sha256": "3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5"
   },
   "patch": {
     "url": "patches/srwf-final-20261128-v0-4-nightly.srwfp",
-    "size": 25357023,
-    "sha256": "7b6cc30430a89e495001f5062dc22defb320094d8fe3b29dc09961bf0489cdbf",
-    "format": "srwf.sparse-byte-delta.v3"
+    "size": 20582277,
+    "sha256": "4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496",
+    "format": "srwf.sparse-byte-delta.v3.1"
   },
   "descriptor": {
-    "format": "srwf.sparse-byte-delta.v3",
+    "format": "srwf.sparse-byte-delta.v3.1",
     "sourceSize": 520408224,
     "sourceSha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb",
     "donorSize": 238711536,
     "donorSha256": "66fe113b6c0d99dc74c9f32e587466877719ecd67a59a7c1adea1b71f5e5707a",
     "targetSize": 644650272,
-    "targetSha256": "fdd7accff5ded18e2682d2bd660bc839ea6499555d198016a0de188016981fbc",
-    "patchSize": 25357023,
-    "patchSha256": "7b6cc30430a89e495001f5062dc22defb320094d8fe3b29dc09961bf0489cdbf"
+    "targetSha256": "3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5",
+    "patchSize": 20582277,
+    "patchSha256": "4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496"
   },
   "movies": [
     {

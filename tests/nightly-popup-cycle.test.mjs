@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {existsSync,openAsBlob,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import zlib from 'node:zlib';
+import test from 'node:test';
+import {NIGHTLY} from '../assets/nightly-build.mjs';
+import {decompressTsr,readCdUserExtent} from '../assets/editor-core.mjs';
+import {parsePackage,provenance} from './helpers/vcdiff-provenance.mjs';
+
+// Regression guard for the faction-marker sub-popup of the F-linked Nightly
+// (표시방법: A cycles 2x2 -> 3x3 -> 외곽선 1px -> OFF with the window open, UP/DOWN
+// apply at once, B closes). Since 20261211 r2 the popup is a small window
+// centred over improvement page 2, which stays on screen behind it; since
+// 20261212 r4 it is 19x16 at x 10 (the narrowest odd width that holds
+// 'Ⓐ 변경  Ⓑ 닫기', 112 px, with the frame and one margin cell each side). The popup
+// lives in C6X.BIN (LBA 258095, Mode 1): the resident settings hooks
+// (0x25c63df0-0x25c63ffc, re-laid out with render_wrap), glyph_wrap in the session
+// gap 0x25c65f4c, labels, and settings-bank literals; its two new glyphs live in
+// the TSR.BIN font atlas (LBA 886, compressed).
+//  - Disc-free: every popup byte below must be package ADD/RUN data with the
+//    expected value (also through target COPY). A COPY from a source disc cannot
+//    be checked without the discs and fails unless that package SHA-256 is in
+//    GOLDEN_VERIFIED after the golden test passed.
+//  - Golden (SRWF_GOLDEN_NIGHTLY_DIR/linked.bin): the same bytes on the decoded
+//    image, the settings-bank and resident CRCs against their C6B pins, the
+//    session block CRC, and the two atlas cells in the decoded TSR.
+// 곽 sits in cell 0x886 (code F386, an all-zero cell of the v0.4 strong glyph
+// pool). Cell 0x8FF (code F3FF) is reserved: a lone F3 lead byte followed by
+// an FF terminator draws it. p sits in the single-byte cell 0xF9 (byte F9 is a
+// control code in every text engine; no text uses code EBF9).
+const root=fileURLToPath(new URL('..',import.meta.url));
+const RAW=2352, C6X_LBA=258095, C6X_SIZE=0x1f000, C6B_LBA=2835, C6B_SIZE=40960;
+const TSR_LBA=886, TSR_SIZE=0x34800, ATLAS=321732;
+const GOLDEN_VERIFIED=new Set(['4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496']);
+const GOLDEN_HINT='Decode the package to linked.bin, run this test with SRWF_GOLDEN_NIGHTLY_DIR set, '
+ +'and if it passes add this package SHA-256 to GOLDEN_VERIFIED.';
+const h=hex=>Uint8Array.from(hex.match(/../g),b=>parseInt(b,16));
+// C6X file offsets of the popup edits (RAM address in the comment).
+const EDITS=[
+ ['resident settings hooks 0x25c63df0',0x13df0,'d164841320088b32508988018b26508120088b236053c98863038412600c2338891930308908508a20088b196033888889148012e000801184117001801188158b31e0018013e0008012d25f1205601070ffa025c90320088902250be00080126053c98863032008d04b402b518a6098c8018b0f5481c8048b04c8f08913c850890074fe740160437001c903210070ffa006c903e00080136053c988180ae0001801a001e002e001d13c412b0009d13f1f1fe1031f16d13784132008de40dc3ed13be9058d07e0257e18dc3cd139e907e80a1782e01317041f031f181f94399c79021f974e2be9068f0651f4d129841320088d01e102e10452f56c23321cd131412b1f2c64837402e509d1322aa88d0671ee7112d01f8403200889007504412b0009d12952f5112360a388018902d027402b51f4d117841320088d01eb06eb0ad023402b0009d113841320088b07d122601288018b03d621d021402b65b3d121412b00094f22d00e400b00094f26d109841188158b0bd40bd20be080e523634622314329023545108ff972028011000b0009000925c68aac260e58cc260e5810260db9c4260e3bc425e7aa8425c6edbc25c63fd825c63ff0260e5dfc25c68afc260e4b54260e4fb0260e3830260e4dc8260e4dce260e4d9a260e3abc260e5db4260e4d58260e4d7eb10021220000b000963600ae01ad00a584001c3b0052b3b2b10021220000b0009636b200'],
+ ['glyph_wrap 0x25c65f4c',0x11f4c,'6243729f729fe10332168904322cc704002d000b600dd001402b0009260e0d7802f8000a088600f9'],
+ ['choice table 0x25c68aec',0x17aec,'25c68b0125c68b0925c68b1125c68b19'],
+ // 표시방법 / 우하단 2x2 / 우하단 3x3 / 외곽선 1px / OFF, each ending in b2
+ ['labels 0x25c68afc',0x17afc,'522925c2b21e57430009c309b21e5743000ac30ab258c4240008c5c3b2050202b2'],
+ ['bank literal 0x260e4098 glyph_wrap',0xa16c,'25c65f4c'],
+ ['bank literal 0x260e44fc glyph_wrap',0xa5d0,'25c65f4c'],
+ ['bank literal 0x260e4828 glyph_wrap',0xa8fc,'25c65f4c'],
+ ['bank literal 0x260e4c58 settings_layout',0xad2c,'25c63e9e'],
+ ['bank literal 0x260e4d54 settings_header',0xae28,'25c63f36'],
+ ['bank literal 0x260e4d84 settings_controls',0xae58,'25c63ef4'],
+ ['bank literal 0x260e4e8c render_wrap',0xaf60,'25c63f54'],
+ ['bank literal 0x260e4fd8 settings_divider',0xb0ac,'25c63f12'],
+ ['bank literal 0x260e5168 settings_row_count',0xb23c,'25c63ed8'],
+ ['bank 0x260e4cec per-row renderer load from 0x260e50b8',0xadc0,'ddf2'],
+];
+// Unused zero padding after the labels: the encoder may COPY it from a disc, so only the golden run checks it.
+const PADDING=[['labels padding 0x25c68b1d',0x17b1d,'000000'],['session gap tail 0x25c65f74',0x11f74,'00'.repeat(20)]];
+const CELLS=[
+ ['곽 cell 0x886 (F386)',0x886,'00000000fc800480048014e01080fe8000007f80008000800080000000000000'],
+ ['p cell 0x0F9',0x0f9,'000000000000000000000000b000c800840084008400c800b000800080000000'],
+];
+const rawOffset=fileOffset=>(C6X_LBA+Math.floor(fileOffset/2048))*RAW+16+fileOffset%2048;
+
+test('overlay hooks: placement and page-2 row restore',()=>{
+ const res=h(EDITS[0][2]), at=a=>a-0x25c63df0, word=a=>new DataView(res.buffer).getUint32(at(a));
+ // render_wrap literals: renderer, highlight save table (0x260e3b60 + 0x64), NBG1 map y 21 x 2
+ assert.equal(word(0x25c63f90),0x260db9c4);
+ assert.equal(word(0x25c63f94),0x260e3bc4);
+ assert.equal(word(0x25c63f98),0x25e7a000+2*(64*21+2));
+ // overlay layout: add #24,r14 (0x260e4b54 -> 0x260e4b6c) / title / controls / 7 rows / x 10 / 19 columns
+ assert.equal(word(0x25c63fb0),0x260e4b54);
+ assert.equal(Buffer.from(res.subarray(at(0x25c63eb8),at(0x25c63ec6))).toString('hex'),'7e18dc3cd139e907e80a1782e013');
+ // the opening hold clears the highlighted-row index 0x260e3830+20
+ assert.equal(word(0x25c63fb8),0x260e3830);
+ assert.equal(Buffer.from(res.subarray(at(0x25c63e3a),at(0x25c63e3e))).toString('hex'),'d25f1205');
+});
+
+test('popup glyph cells avoid the reserved F3FF cell and match the glyph_wrap table',()=>{
+ const wrap=h(EDITS[1][2]), table=[];
+ assert.equal(new DataView(wrap.buffer).getUint32(28),0x260e0d78,'other indices fall through to glyph_code');
+ for(let i=32;i<40;i+=2)table.push(wrap[i]<<8|wrap[i+1]);
+ assert.deepEqual(table,[0x02f8,0x000a,0x0886,0x00f9]);
+ assert.ok(!table.includes(0x08ff),'cell 0x8FF = code F3FF is reserved');
+ assert.deepEqual(CELLS.map(([,cell])=>cell),[0x886,0x0f9]);
+ for(const [label,,bitmap] of CELLS)assert.ok(h(bitmap).some(Boolean),label);
+});
+
+test('linked Nightly package carries the popup bytes',()=>{
+ const bytes=new Uint8Array(readFileSync(root+NIGHTLY.patch.url));
+ const sha=createHash('sha256').update(bytes).digest('hex');
+ assert.equal(sha,NIGHTLY.patch.sha256);
+ const {header,body}=parsePackage(bytes);
+ assert.equal(header.targetSha256,NIGHTLY.target.sha256);
+ const unknown=[];
+ const windows=new Map();
+ for(const [label,fileOffset,expected] of EDITS){
+  h(expected).forEach((want,j)=>{
+   const at=rawOffset(fileOffset+j), lba=Math.floor(at/RAW);
+   const ref=header.refs.find(r=>r.targetLba<=lba&&lba<r.targetLba+r.sectors);
+   if(ref){unknown.push(`${label}+${j}: header ref from ${ref.disc} LBA ${ref.originLba}`);return;}
+   let win=[...windows.values()].find(w=>at>=w.start&&at<w.start+w.value.length);
+   if(!win){win=provenance(body,at);windows.set(win.start,win);}
+   const value=win.value[at-win.start];
+   if(value>=0)assert.equal(value,want,`${label}+${j}: package data 0x${value.toString(16)}, expected 0x${want.toString(16)}`);
+   else unknown.push(`${label}+${j}: COPY from source offset ${win.source[at-win.start]}`);
+  });
+ }
+ if(unknown.length&&!GOLDEN_VERIFIED.has(sha))
+  assert.fail(`linked package ${sha}: popup bytes not verifiable without discs:\n  ${unknown.slice(0,8).join('\n  ')}\n${GOLDEN_HINT}`);
+});
+
+const dir=process.env.SRWF_GOLDEN_NIGHTLY_DIR;
+const image=dir&&join(dir,'linked.bin');
+test('golden Nightly linked: popup code, labels, CRC pins and atlas cells',{skip:!image||!existsSync(image)},async()=>{
+ const blob=await openAsBlob(image);
+ const c6x=await readCdUserExtent(blob,C6X_LBA,C6X_SIZE);
+ for(const [label,fileOffset,expected] of [...EDITS,...PADDING])
+  assert.equal(Buffer.from(c6x.subarray(fileOffset,fileOffset+expected.length/2)).toString('hex'),expected,label);
+ const c6b=await readCdUserExtent(blob,C6B_LBA,C6B_SIZE);
+ const pin=o=>new DataView(c6b.buffer,c6b.byteOffset+o,4).getUint32(0);
+ assert.equal(zlib.crc32(c6x.subarray(0xa000,0xc000))>>>0,pin(0x8b4c),'settings-bank CRC');
+ assert.equal(zlib.crc32(c6x.subarray(0x12000,0x14000))>>>0,pin(0x714a),'resident CRC');
+ assert.equal(zlib.crc32(c6x.subarray(0x10000,0x12000))>>>0,0x6b07f15e,'session block CRC');
+ const tsr=decompressTsr(await readCdUserExtent(blob,TSR_LBA,TSR_SIZE));
+ assert.equal(144+new DataView(tsr.buffer,tsr.byteOffset).getInt32(144),ATLAS);
+ for(const [label,cell,bitmap] of CELLS)
+  assert.equal(Buffer.from(tsr.subarray(ATLAS+cell*32,ATLAS+cell*32+32)).toString('hex'),bitmap,label);
+ assert.ok(tsr.subarray(ATLAS+0x8ff*32,ATLAS+0x8ff*32+32).every(b=>b===0),'cell 0x8FF (F3FF) stays blank');
+});

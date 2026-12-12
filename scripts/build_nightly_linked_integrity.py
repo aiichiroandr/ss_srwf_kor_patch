@@ -28,7 +28,10 @@ def generate(donor, masked, target, patch, output):
         if f.read(8) != b"SRWFKP3\0":
             raise ValueError("Not a v3 patch")
         m = json.loads(f.read(int.from_bytes(f.read(4), "big")))
-    if m["format"] != "srwf.sparse-byte-delta.v3" or not any(r["disc"]=="f" for r in m["refs"]):
+    # v3.1 only changes the VCDIFF source (Final || F Track 1); donor, masked
+    # and result fingerprints are computed the same way for both formats.
+    if m["format"] not in ("srwf.sparse-byte-delta.v3", "srwf.sparse-byte-delta.v3.1") \
+            or not any(r["disc"]=="f" for r in m["refs"]):
         raise ValueError("Not an F-linked patch")
     d = block_hashes(donor, DONOR_BLOCK, m["donorSize"], m["donorSha256"])
     mask = block_hashes(masked, TARGET_BLOCK, m["targetSize"], m["maskedSha256"])

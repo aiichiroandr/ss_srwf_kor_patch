@@ -18,8 +18,8 @@ export const SOLO = Object.freeze({
   },
   "patch": {
     "url": "patches/srwf-final-20261206-v0-4-nightly-solo.srwfp",
-    "size": 6298083,
-    "sha256": "adcd7554a2ae5948123ab46fbd5bd60c0468c722989e33c4ac815fa037a03a89",
+    "size": 6221721,
+    "sha256": "229e46189c19ab98da2f7ea3bca16c720017891c3a86b6d2e06aef9ad26db3b2",
     "format": "srwf.sparse-byte-delta.v3"
   },
   "descriptor": {
@@ -31,8 +31,8 @@ export const SOLO = Object.freeze({
     "targetSize": 522435648,
     "targetSha256": "ade54446e2df84eb9e4c5819d813f9db25cac56d872e6f2b6ef4b327c1097715",
     "standalone": true,
-    "patchSize": 6298083,
-    "patchSha256": "adcd7554a2ae5948123ab46fbd5bd60c0468c722989e33c4ac815fa037a03a89"
+    "patchSize": 6221721,
+    "patchSha256": "229e46189c19ab98da2f7ea3bca16c720017891c3a86b6d2e06aef9ad26db3b2"
   },
   "movies": [],
   "solo": true

@@ -1,13 +1,14 @@
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261211-1&srw4grant=20261209-2';
-import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=3&markers=20261211-1&srw4=20261207-1&srw4grant=20261209-2';
-import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=3&markers=20261211-1&srw4=20261207-1&srw4grant=20261209-2';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=3';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=3&srw4=20261207-1&srw4grant=20261209-2';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&srw4=20261207-1&markers=20261211-5&srw4grant=20261209-2';
+import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&solo=20261206-1&mobile28=1&solohud=4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
+import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=4';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&solo=20261206-1&solohud=4&srw4=20261207-1&srw4grant=20261209-2&markers=20261211-5';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&carryfilename=20261128-1&solo=20261206-1';
 import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&gamezip=20261207-2';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&markers=20261211-1';
-import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&markers=20261211-1&srw4=20261207-1&srw4grant=20261209-2';
+import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&nightly=20261128-1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&solohud=4&nightlyread=20261206-1&soloread=1&markers=20261211-5';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&markers=20261211-5';
+import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&caption=20261130-4&markers=20261211-5&srw4=20261207-1&srw4grant=20261209-2';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&sprite=20261126-1';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1';
@@ -837,7 +838,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=3&nightlyread=20261206-1&soloread=1&markers=20261211-1&srw4=20261207-1&savefeedback=20261207-1&fread=20261207-1&srw4fast=20261207-1&srw4grant=20261209-2',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&solo=20261206-1&best=20261206-1&flink=20261206-1&f03=1&solohud=4&nightlyread=20261206-1&soloread=1&markers=20261211-5&srw4=20261207-1&savefeedback=20261207-1&fread=20261207-1&srw4fast=20261207-1&srw4grant=20261209-2',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -854,7 +855,8 @@ function getOptionalFWorker(){
    return;
   }
   if(m.type==='error'){
-   const message=m.code==='DONOR_SIZE_MISMATCH'||m.code==='DONOR_HASH_MISMATCH'?'F 원본이나 연동 BIN을 확인하지 못했습니다. 기존 편집 내용은 유지됩니다.':m.message;
+   const message=m.code==='DONOR_SIZE_MISMATCH'||m.code==='DONOR_HASH_MISMATCH'?(nightlyVideoOnlyDonor?'F 원본이나 연동 BIN을 확인하지 못했습니다.'
+    :m.code==='DONOR_SIZE_MISMATCH'?nightlyDonorRejectMessage(job.donorSize??0):`${nightlyDonorHint}을 확인하지 못했습니다.`)+' 기존 편집 내용은 유지됩니다.':m.message;
    if(job.exporting)showEditorError('F 연동본을 저장하지 못했습니다',message);
    else optionalFStatus(message);
    return;
@@ -879,7 +881,7 @@ function getOptionalFWorker(){
 }
 function runOptionalF(type,payload){
  const worker=getOptionalFWorker(),id=globalThis.crypto.randomUUID();
- optionalFJob={id,token:state.editorSessionToken,revision:state.editorEditRevision,exporting:type==='export'};
+ optionalFJob={id,token:state.editorSessionToken,revision:state.editorEditRevision,exporting:type==='export',donorSize:payload?.donor?.size};
  state.editorBusy=true;
  if(optionalFJob.exporting){
   elements.editorError.hidden=true;
@@ -901,6 +903,7 @@ function trimOptionalFDonor(file){
 function connectOptionalF(donor){
  const source=optionalFSource();
  if(!donor||!mountedSoloEditor()||anyJobBusy()||!(source instanceof Blob))return;
+ if(!nightlyDonorSizeOk(donor.size)){optionalFStatus(nightlyDonorRejectMessage(donor.size)+' 기존 편집 내용은 유지됩니다.');return;}
  optionalFStatus('F 파일을 검증하고 있습니다.');
  runOptionalF('connect',{source,donor:trimOptionalFDonor(donor)});
 }
@@ -931,7 +934,7 @@ async function acceptOptionalFFolder(selection, needsSource, token){
   selected=await selectFolderDisc(files,needsSource?{trackSize:SOLO.descriptor.sourceSize}:{
    trackSize:NIGHTLY.descriptor.donorSize,fullSize:optionalFFullSize,
    isAlternate:async file=>{
-    if(file.size<=NIGHTLY.source.size||file.size%2352!==0)return false;
+    if(!nightlyVideoOnlyDonor||file.size<=NIGHTLY.source.size||file.size%2352!==0)return false;
     try{await probeLinkedNightlyDonor(file,NIGHTLY.movies);return true;}catch{return false;}
    }
   });
@@ -1007,6 +1010,24 @@ const currentPreviewResources=()=>reviewSession()?localPreviewResources:previewR
 const localPreviewPage=()=>reviewSession()?localEditorSupport.previewPage:null;
 let nightlyDonor=null;
 let nightlyDonorLabel="";
+// The one switch is VIDEO_ONLY_DONOR_FORMATS in patch-core-v3.mjs: only a v3
+// linked package can be built from a video-only "existing F-linked BIN".
+// v3.1 copies other F bytes too and needs F Track 1 or the F all-tracks image.
+// The wording below and the index.html donor label follow the same list.
+const nightlyVideoOnlyDonor=VIDEO_ONLY_DONOR_FORMATS.includes(NIGHTLY.descriptor.format);
+const nightlyDonorSizeOk=size=>size===NIGHTLY.descriptor.donorSize||(nightlyVideoOnlyDonor
+  ?size>NIGHTLY.source.size&&size%2352===0:size===optionalFFullSize);
+const nightlyDonorHint=nightlyVideoOnlyDonor?"F 본편 Track 1 또는 기존 F 연동 BIN":"F 본편 정품 Track 1 또는 F 정품 전체 트랙 합본 BIN";
+// Wrong-size donor. Under v3.1 a raw BIN larger than stock Final (what the v3
+// rule accepted, e.g. an existing F-linked BIN) gets its own wording.
+function nightlyDonorRejectMessage(size){
+ if(nightlyVideoOnlyDonor)return `선택한 파일의 크기가 맞지 않습니다. ${nightlyDonorHint}을 다시 골라 주세요.`;
+ const need="F 본편 정품 Track 1(Rev B 21M) 또는 F 정품 전체 트랙 합본 BIN을 골라 주세요.";
+ return size>NIGHTLY.source.size&&size%2352===0
+  ? `기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다. ${need}`
+  : `선택한 파일의 크기가 맞지 않습니다. 기존 F 연동 BIN도 쓸 수 없습니다. ${need}`;
+}
+byId("nightlyFTrackLabel").textContent=nightlyVideoOnlyDonor?"F 본편 Track 1 (Rev B 21M) 또는 기존 F 연동 BIN":"F 본편 Track 1 (Rev B 21M) 또는 F 전체 트랙 합본 BIN";
 function setNightlyDonor(file,label){nightlyDonor=file;nightlyDonorLabel=label;}
 function activeNightlyDonor(){return byId("nightlyFTrack").files?.[0]??nightlyDonor;}
 async function reuseNightlyDonor(handles, signal){
@@ -1021,6 +1042,7 @@ async function reuseNightlyDonor(handles, signal){
     try {
       const f=await h.getFile();
       if (f.size===NIGHTLY.descriptor.donorSize)matches.push([f,"이 폴더의 F 원본"]);
+      else if (!nightlyVideoOnlyDonor) { if (f.size===optionalFFullSize)matches.push([f.slice(0,NIGHTLY.descriptor.donorSize),"이 폴더의 F 합본"]); }
       else if (f.size>NIGHTLY.source.size && f.size%2352===0) {
         await probeLinkedNightlyDonor(f,NIGHTLY.movies);
         matches.push([f,"이 폴더의 F 연동 BIN"]);
@@ -1400,7 +1422,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryformat=20261130-1&caption=20261130-4&solo=20261206-1&solohud=3&markers=20261211-1&srw4grant=20261209-2",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&carryformat=20261130-1&caption=20261130-4&solo=20261206-1&solohud=4&markers=20261211-5&srw4grant=20261209-2",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin,baseBlob){
  void autoCarryover.start({bin,baseBlob,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -2969,13 +2991,13 @@ function syncModeUi() {
   const nightly=stockChoices && korean && state.release?.nightly === true;
   byId("nightlyNotice").hidden=!nightly;
   const donor=activeNightlyDonor();
-  const donorMatchesSize=donor?.size===NIGHTLY.descriptor.donorSize||(donor?.size>NIGHTLY.source.size && donor.size%2352===0);
+  const donorMatchesSize=nightlyDonorSizeOk(donor?.size);
   const donorFromSession=Boolean(nightlyDonor)&&!byId("nightlyFTrack").files?.[0];
   byId("nightlyFTrackRow").hidden=donorFromSession||state.release?.solo===true;
   const donorRequiredText = "F 연동은 롬 에디터의 기타에서 선택할 수 있습니다.";
   byId("nightlyFileStatus").textContent = !nightly ? "" : state.release?.solo ? "완결편 단독 · F 연동은 롬 에디터의 기타에서 선택합니다." : !donor ? donorRequiredText
     : donorMatchesSize ? (donorFromSession ? nightlyDonorLabel + " 재사용" : "F 파일 선택됨") + " · 저장 전에 검증합니다."
-    : "선택한 파일의 크기가 맞지 않습니다. F 본편 Track 1 또는 기존 F 연동 BIN을 다시 골라 주세요.";
+    : nightlyDonorRejectMessage(donor.size);
   byId("nightlyFTrack").disabled=busy;
   byId("workflowRomAction").hidden=false;
   if((nightly||state.editorProvenance==="nightly-linked") && loaded){
@@ -3810,7 +3832,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=3&markers=20261211-1&srw4fast=20261207-1&blobread=20261208-1&srw4grant=20261209-2',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&savefast=20261114-6&f65fix=20261116-1&editorcompat=20261125-1&sprite=20261126-1&caption=20261130-4&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=4&markers=20261211-5&srw4fast=20261207-1&blobread=20261208-1&srw4grant=20261209-2',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -3881,7 +3903,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&solohud=3&nightlyread=20261206-1&soloread=1&markers=20261211-1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&nightly=20261130-1&caption=20261130-4&verify-progress=1&solo=20261206-1&mobile28=1&best=20261206-1&flink=20261206-1&solohud=4&nightlyread=20261206-1&soloread=1&markers=20261211-5" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -3952,7 +3974,7 @@ function handleEditorBuildMessage(event) {
         detail: "패치 파일의 해시와 변경 항목을 확인합니다.",
       },
       "source-verify": { title: "완결편 원본 검사 중", detail: "선택한 완결편 파일의 모든 바이트가 공개 원본과 일치하는지 확인합니다." },
-      "donor-verify": { title: "F 연동 파일 검사 중", detail: "F 원본 또는 기존 연동 BIN의 영상 데이터를 확인합니다." },
+      "donor-verify": { title: "F 연동 파일 검사 중", detail: nightlyVideoOnlyDonor ? "F 원본 또는 기존 연동 BIN의 영상 데이터를 확인합니다." : "F 본편 Track 1의 모든 바이트가 정품과 일치하는지 확인합니다." },
       "source-apply": build.release.solo
         ? { title: "완결편 한글 패치 적용 중", detail: "원본 검사를 마쳤습니다. 패치를 적용한 BIN을 만들면서 결과 해시도 확인합니다." }
         : EDITOR_STAGES.build,
@@ -4064,7 +4086,7 @@ function failEditorBuild(code, release) {
       state.workflowStage="setup";
       state.editorSetupOpen=true;
     }
-    failEditorSource("Nightly 원본을 확인해 주세요","완결편 정품 원본과, 영상이 확인되는 기존 F 연동 BIN 또는 F 원본 Track 1을 선택하세요.");return;
+    failEditorSource("Nightly 원본을 확인해 주세요",nightlyVideoOnlyDonor?"완결편 정품 원본과, 영상이 확인되는 기존 F 연동 BIN 또는 F 원본 Track 1을 선택하세요.":"완결편 정품 원본과 F 본편 정품 Track 1(또는 F 정품 전체 트랙 합본 BIN)을 선택하세요. 기존 F 연동 BIN으로는 만들 수 없습니다.");return;
   }
   if (SOURCE_MISMATCH_CODES.has(code)) {
     // 합본 BIN 하나가 정품 원본이 아니면 한글패치를 적용한 파일일 수 있다: 같은 파일을 패치본으로 읽어 본다.
@@ -5243,7 +5265,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=3&markers=20261211-1&srw4=20261207-1&savefeedback=20261207-1&srw4fast=20261207-1&blobread=20261208-1&srw4grant=20261209-2`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&savefast=20261114-6&editorcompat=20261125-1&sprite=20261126-1&nightlymain=2&caption=20261130-4&json=1&solo=20261206-1&mobile28=1&preview=20261206-1&solohud=4&markers=20261211-5&srw4=20261207-1&savefeedback=20261207-1&srw4fast=20261207-1&blobread=20261208-1&srw4grant=20261209-2`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();

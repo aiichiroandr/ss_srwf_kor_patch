@@ -1,7 +1,7 @@
 // Generated review fingerprints only. No game image bytes are included.
 export const SOLO_INTEGRITY = Object.freeze({
   image: Object.freeze({
-  "patchSha256": "adcd7554a2ae5948123ab46fbd5bd60c0468c722989e33c4ac815fa037a03a89",
+  "patchSha256": "229e46189c19ab98da2f7ea3bca16c720017891c3a86b6d2e06aef9ad26db3b2",
   "sourceSize": 520408224,
   "targetSize": 522435648,
   "sourceSha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb",

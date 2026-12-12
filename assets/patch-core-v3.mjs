@@ -1,5 +1,5 @@
-import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&flink=20261206-1&markers=20261211-1';
-import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&best=20261206-1&solohud=3';
+import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&flink=20261206-1&markers=20261211-5';
+import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&best=20261206-1&solohud=4';
 import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&nightly=20261128-1';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&nightly=20261128-1&fork=1';
 
@@ -7,7 +7,23 @@ import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&nightly=20261128-1&fo
 // no external/previous target windows. xdelta's optional window checksum is
 // covered by immutable patch SHA-256 and mandatory final whole-image SHA-256.
 export const PATCH_FORMAT_V3='srwf.sparse-byte-delta.v3';
+// v3.1 (linked only): the VCDIFF source is the authenticated Final stock
+// followed by the authenticated F Rev B Track 1, so bytes that exist on the
+// F disc are COPYs and never ship as patch data. Refs and checks are as v3.
+export const PATCH_FORMAT_V3_1='srwf.sparse-byte-delta.v3.1';
 export const V3_PATCH_MAX=80*1024*1024;
+// The published v3.1 descriptor pins this exact donor (scripts/nightly_gate.py
+// and the native block pins); the parser itself also accepts small fixtures.
+export const V31_DONOR=Object.freeze({size:238711536,sha256:'66fe113b6c0d99dc74c9f32e587466877719ecd67a59a7c1adea1b71f5e5707a'});
+// The F stock profile (all tracks joined) starts with exactly Track 1.
+export const F_ALL_TRACKS_SIZE=578512032;
+// The single switch for the video-only donor ("existing F-linked BIN",
+// authenticated by its six movie payloads only). It cannot supply the other F
+// bytes a v3.1 window copies, so v3.1 fails closed (never list v3.1 here).
+// To keep that path, publish the linked package as v3 (package_full.py
+// --linked-format v3); the site then accepts it again without a code change.
+export const VIDEO_ONLY_DONOR_FORMATS=Object.freeze([PATCH_FORMAT_V3]);
+export const DONOR_TRACK1_REQUIRED_MESSAGE='이 Nightly 연동 패치는 F 본편 정품 Track 1(Rev B 21M) 또는 F 정품 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN으로는 만들 수 없습니다.';
 const WINDOW=2*1024*1024, MAX_DISC=333000*2352;
 const err=(code,message)=>Object.assign(new Error(message),{code});
 const live=s=>{if(s?.aborted)throw s.reason??new DOMException("취소됨","AbortError");};
@@ -69,7 +85,7 @@ function parseWindows(bytes,d){
   check([0,1,4,5].includes(indicator));
   const baseSize=indicator&1?r.int():0;
   const base=indicator&1?r.int():0;
-  check(base+baseSize<=d.sourceSize);
+  check(base+baseSize<=d.vcdiffSourceSize);
   const x=reader(r.take(r.int()));
   const size=x.int();
   check(size>0&&size<=WINDOW&&total+size<=d.targetSize&&x.byte()===0);
@@ -205,7 +221,7 @@ async function decode(w,source,copy,signal,dry=false){
 // the whole disc. Android document providers can be much slower at reopening
 // scattered slices than reading the same bytes during the verification pass.
 // Pack only the union of COPY ranges, not whole windows or a ROM copy.
-async function planPackedReads(source, plan, step, signal) {
+async function planPackedReads(source, plan, signal) {
  const LIMIT_BYTES=56*1024*1024, LIMIT_RANGES=350000, SLAB=65536;
  const candidates=[], windows=plans.get(plan);
  for(let index=0;index<windows.length;index++){
@@ -243,8 +259,9 @@ async function planPackedReads(source, plan, step, signal) {
  if(!spans?.length)return null;
  const packed=new Uint8Array(used),selected=new Set(chosen.map(w=>windows[w.index]));
  let next=0;
- return {selected,onBlock(index,bytes){
-  const start=index*step,end=start+bytes.length;
+ // Blocks arrive in VCDIFF source order: Final blocks, then (v3.1) F blocks.
+ return {selected,onBytes(start,bytes){
+  const end=start+bytes.length;
   while(next<spans.length&&spans[next].start<end){
    const r=spans[next],lo=Math.max(start,r.start),hi=Math.min(end,r.end);
    if(hi>lo)packed.set(bytes.subarray(lo-start,hi-start),r.at+lo-r.start);
@@ -269,7 +286,10 @@ async function planVerifiedCopies(source,plan,refs,native,step,signal){
   const hasRef=refs.some(ref=>ref.targetLba*RAW<end&&(ref.targetLba+ref.sectors)*RAW>written);
   if(!hasRef&&!Object.hasOwn(native.pins.maskedDifferences,i)){
    const offset=await decode(window,source,()=>{},signal,true);
-   if(Number.isSafeInteger(offset)&&offset%step+window.size<=step){
+   // v3.1: a whole-window COPY from the F part (offset >= sourceSize) is
+   // simply decoded and checked like any other window; only Final blocks
+   // can stand in for output here.
+   if(Number.isSafeInteger(offset)&&offset+window.size<=plan.sourceSize&&offset%step+window.size<=step){
     const block=Math.floor(offset/step);
     if(!bySourceBlock.has(block))bySourceBlock.set(block,[]);
     bySourceBlock.get(block).push({window,index:i,offset});
@@ -292,14 +312,17 @@ async function planVerifiedCopies(source,plan,refs,native,step,signal){
 }
 async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress,native,packed,verifiedCopies}={}){
  const windows=plans.get(plan);
- const maskedHash=native?null:new Sha256(),copy=slabReader(source,{standalone:plan.standalone||Boolean(native)}),parts=[];
+ // v3.1: one VCDIFF source address space, Final first and F Track 1 after it.
+ // Both parts were authenticated by checkedApply before this point.
+ const vsource=plan.combined?new Blob([source,donor]):source;
+ const maskedHash=native?null:new Sha256(),copy=slabReader(vsource,{standalone:plan.standalone||Boolean(native)}),parts=[];
  let targetHash=null;
  const firstRef=refs.length?refs[0].targetLba*2352+refs[0].targetInSector:Infinity;
  const donorSlab=donor?slabReader(donor):null;
  const copyDonor=donorMapper ? (p,n,b,i)=>donorMapper(p,n,b,i,donorSlab) : donorSlab;
  let written=0,capturedBytes=0,captureWindowCount=0,idx=0;
  try{
-  check(windows&&source.size===plan.sourceSize);
+  check(windows&&source.size===plan.sourceSize&&(!plan.combined||donor?.size===plan.donorSize&&!donorMapper));
   if(native)check(native.pins.target.length===windows.length&&native.pins.targetBlockBytes===WINDOW);
   for(const window of windows){
    live(signal);
@@ -314,7 +337,7 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
    }
    const cached=packed?.selected.has(window);
    if(!cached&&(plan.standalone||native))await copy.prefetch(window,signal);
-   const item=await decode(window,source,cached?packed.copy:copy,signal);
+   const item=await decode(window,vsource,cached?packed.copy:copy,signal);
    const bytes=item instanceof Blob?new Uint8Array(await item.arrayBuffer()):item;
    check(bytes.length===window.size);
    if(native){
@@ -378,7 +401,8 @@ export function parsePatchV3(bytes,descriptor){
  check(Object.keys(m).sort().join(',')==='donorSha256,donorSize,format,maskedSha256,refs,sourceSha256,sourceSize,targetSha256,targetSize,windowCount');
  const hash=v=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v);
  const size=v=>Number.isSafeInteger(v)&&v>0&&v<=MAX_DISC&&v%RAW===0;
- check(m.format===PATCH_FORMAT_V3&&m.format===descriptor.format);
+ const combined=m.format===PATCH_FORMAT_V3_1;
+ check((m.format===PATCH_FORMAT_V3||combined)&&m.format===descriptor.format);
  for(const key of ['sourceSha256','donorSha256','targetSha256'])check(hash(m[key])&&m[key]===descriptor[key]);
  for(const key of ['sourceSize','donorSize','targetSize'])check(size(m[key])&&m[key]===descriptor[key]);
  check(hash(m.maskedSha256)&&m.targetSize>m.sourceSize);
@@ -397,7 +421,10 @@ export function parsePatchV3(bytes,descriptor){
  const standalone=descriptor.standalone===true;
  if(standalone)check(m.donorSize===m.sourceSize&&m.donorSha256===m.sourceSha256&&ordered.every(r=>r.disc==='final'));
  else check(ordered.some(r=>r.disc==='f'));
- const body=b.take(b.remaining), plan=parseWindows(body,{...m,standalone,refs:ordered,patchSize:body.length,recordCount:m.windowCount,bodyUncompressedSize:m.targetSize});
+ // v3.1 is linked only; the joined VCDIFF source must fit the disc bound.
+ if(combined)check(!standalone&&m.donorSha256!==m.sourceSha256&&m.sourceSize+m.donorSize<=MAX_DISC);
+ const vcdiffSourceSize=combined?m.sourceSize+m.donorSize:m.sourceSize;
+ const body=b.take(b.remaining), plan=parseWindows(body,{...m,standalone,combined,vcdiffSourceSize,refs:ordered,patchSize:body.length,recordCount:m.windowCount,bodyUncompressedSize:m.targetSize});
  trusted.set(plan,ordered);
  const pins=standalone?SOLO_INTEGRITY:LINKED_INTEGRITY;
  if(descriptor.patchSha256===pins.image.patchSha256
@@ -453,6 +480,14 @@ async function authenticate(blob,expectedSize,expectedHash,signal,kind="SOURCE",
  live(signal);
  if(n!==expectedSize||digest.hex()!==expectedHash)throw err(kind+'_HASH_MISMATCH','Wrong original disc SHA-256');
 }
+export function linkedDonorInput(plan,donor){
+ // v3.1 reads every F Track 1 byte, so the 578,512,032-byte all-tracks F
+ // stock image is cut to its first track on every path. Its hash is still
+ // checked block by block (or whole) as the F donor below.
+ if(plan?.combined&&plan.donorSize===V31_DONOR.size&&donor instanceof Blob&&donor.size===F_ALL_TRACKS_SIZE)
+  return donor.slice(0,plan.donorSize);
+ return donor;
+}
 async function checkedApply(source,donor,plan,opts={}){
  const refs=trusted.get(plan);
  let donorMapper,packedReads,verifiedCopies;
@@ -460,24 +495,31 @@ async function checkedApply(source,donor,plan,opts={}){
  try{
   live(opts.signal);
   check(refs);
+  donor=linkedDonorInput(plan,donor);
+  const videoOnly=VIDEO_ONLY_DONOR_FORMATS.includes(plan.format);
+  if(!plan.standalone&&!videoOnly&&!(donor instanceof Blob&&donor.size===plan.donorSize))
+   throw err('DONOR_SIZE_MISMATCH',DONOR_TRACK1_REQUIRED_MESSAGE);
   opts.onPhase?.('source-verify');
   const step=SOLO_INTEGRITY.sourceBlockBytes;
   if(native&&(plan.standalone||opts.packLinkedSourceReads===true))
-   packedReads=await planPackedReads(source,plan,step,opts.signal);
+   packedReads=await planPackedReads(source,plan,opts.signal);
   if(native&&!opts.writer&&(plan.standalone||opts.packLinkedSourceReads===true))
    verifiedCopies=await planVerifiedCopies(source,plan,refs,native,step,opts.signal);
   const onBlock=packedReads||verifiedCopies?async(i,bytes)=>{
-   packedReads?.onBlock(i,bytes);
+   packedReads?.onBytes(i*step,bytes);
    await verifiedCopies?.onBlock(i,bytes);
   }:undefined;
+  // v3.1 packed COPY ranges in the F part are filled while the F blocks are
+  // checked against their pins (offsets continue after the Final part).
+  const onDonorBlock=packedReads&&plan.combined?(i,bytes)=>packedReads.onBytes(plan.sourceSize+i*native.pins.donorBlockBytes,bytes):undefined;
   if(native)await authenticatePinnedDisc(source,plan.sourceSize,step,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress,onBlock);
   else await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
   if(plan.standalone)check(!donor);
   else {
    opts.onPhase?.('donor-verify');
-   if(donor?.size!==plan.donorSize&&Array.isArray(opts.moviePins)&&opts.moviePins.length===6)
+   if(videoOnly&&donor?.size!==plan.donorSize&&Array.isArray(opts.moviePins)&&opts.moviePins.length===6)
     donorMapper=await authenticateLinkedNightlyDonor(donor,opts.moviePins,{signal:opts.signal,onProgress:opts.onProgress});
-   else if(native)await authenticatePinnedDisc(donor,plan.donorSize,native.pins.donorBlockBytes,native.pins.donor,native.digest,opts.signal,"DONOR",opts.onProgress);
+   else if(native)await authenticatePinnedDisc(donor,plan.donorSize,native.pins.donorBlockBytes,native.pins.donor,native.digest,opts.signal,"DONOR",opts.onProgress,onDonorBlock);
    else await authenticate(donor,plan.donorSize,plan.donorSha256,opts.signal,"DONOR",opts.onProgress);
   }
  }catch(e){if(opts.writer)await opts.writer.abort(e).catch(()=>{});throw e;}

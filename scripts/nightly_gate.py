@@ -10,6 +10,12 @@ META = "assets/nightly-build.mjs"
 HEX = re.compile(r"^[0-9a-f]{64}$")
 ID = re.compile(r"^srwf-final-\d{8}-v0-4-nightly$")
 FMT = "srwf.sparse-byte-delta.v3"
+# Linked only: VCDIFF source = stock Final || F Rev B Track 1 (exact, pinned).
+# v3 stays accepted for linked so the video-only donor path can be kept by
+# re-packaging as v3; the standalone (solo) patch stays v3 only.
+FMT_LINKED_COMBINED = "srwf.sparse-byte-delta.v3.1"
+LINKED_FORMATS = (FMT, FMT_LINKED_COMBINED)
+F_TRACK1_SIZE = 238711536
 SECTOR = 2352
 
 
@@ -30,8 +36,9 @@ def nightly_artifact(root: Path, *, metadata=META):
             "Nightly does not have an approved channel identity")
     expected = f"patches/{spec['id']}.srwfp"
     patch, d = spec["patch"], spec["descriptor"]
-    require(patch["url"] == expected and patch["format"] == d["format"] == FMT
-            and patch["size"] == d["patchSize"] and patch["sha256"] == d["patchSha256"],
+    require(patch["url"] == expected and patch["format"] == d["format"] and d["format"] in LINKED_FORMATS
+            and patch["size"] == d["patchSize"] and patch["sha256"] == d["patchSha256"]
+            and "standalone" not in d,
             "Nightly descriptor mismatch")
     require(12 < patch["size"] <= 80 * 1024 * 1024, "Nightly patch exceeds the package cap")
     require(all(isinstance(d.get(k), str) and HEX.fullmatch(d[k])
@@ -44,7 +51,9 @@ def nightly_artifact(root: Path, *, metadata=META):
             "Unpinned Final stock")
     require(d["donorSha256"] == "66fe113b6c0d99dc74c9f32e587466877719ecd67a59a7c1adea1b71f5e5707a"
             and type(d["donorSize"]) is int and 0 < d["donorSize"] <= 783216000
-            and d["donorSize"] % SECTOR == 0, "Unpinned F stock")
+            and d["donorSize"] % SECTOR == 0
+            and (d["format"] != FMT_LINKED_COMBINED or d["donorSize"] == F_TRACK1_SIZE
+                 and d["sourceSize"] + d["donorSize"] <= 783216000), "Unpinned F stock")
     require(d["targetSha256"] == spec["target"]["sha256"] and
             d["targetSize"] == spec["target"]["size"] and type(d["targetSize"]) is int and
             d["sourceSize"] < d["targetSize"] <= 783216000 and d["targetSize"] % SECTOR == 0,
@@ -61,7 +70,7 @@ def nightly_artifact(root: Path, *, metadata=META):
         n = struct.unpack(">I", raw[8:])[0]
         require(0 < n <= 131072, "Nightly header exceeds the cap")
         stored = json.loads(stream.read(n))
-        require(stored["format"] == FMT and
+        require(stored["format"] == d["format"] and
                 all(stored[k] == d[k] for k in ("sourceSize","sourceSha256","donorSize","donorSha256","targetSize","targetSha256"))
                 and stream.read(5) == bytes.fromhex("d6c3c40000"), "Nightly envelope mismatch")
     return expected
