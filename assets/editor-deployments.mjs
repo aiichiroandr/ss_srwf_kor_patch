@@ -2,11 +2,11 @@ import {validateAllyReinforcement,ALLY_REINFORCEMENT_FIELDS} from './editor-scen
 // The legacy root-4 boundary evidence accompanies the bounded root-4/root-5
 // event reader. No placement or condition is discovered by byte scanning.
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import { readScenarioArchive, repackScenarioBodies } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=be8328bc';
+import { readScenarioArchive, repackScenarioBodies } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=12db01d8';
 import { readScenarioEvents } from './editor-scenario-events.mjs?v=20261113-alicecopies1&h=64463237';
-import { normalizeScenarioDeadlines, updateScenarioObjectiveBody } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=94450cb1';
-import { updateScenarioReinforcementBody } from './editor-scenario-spawns.mjs?v=20261113-alicecopies1&h=b43f953a';
-import { normalizeScenarioDialogues, writeScenarioDialogue } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=86c6b64c';
+import { normalizeScenarioDeadlines, updateScenarioObjectiveBody } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=7116474f';
+import { updateScenarioReinforcementBody } from './editor-scenario-spawns.mjs?v=20261113-alicecopies1&h=13b98fab';
+import { normalizeScenarioDialogues, writeScenarioDialogue } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=3ff4e216';
 import {canonicalAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {readScenarioRosterLevels,planScenarioRosterLevelEdits,applyScenarioRosterLevelEdits,rosterLevelDecodedMasks} from './editor-scenario-roster-levels.mjs?v=20261113-alicecopies1&h=72cb5d57';
 

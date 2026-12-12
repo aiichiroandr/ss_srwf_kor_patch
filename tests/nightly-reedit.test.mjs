@@ -38,3 +38,32 @@ test('Nightly image preview rejects a nonexistent or forged editor session',asyn
  assert.throws(()=>previewNightlyMainRecord({},'unit',1),{code:'EDITOR_REQUEST_INVALID'});
  assert.throws(()=>previewNightlyMainRecord({sessionToken:'verified-nightly-preview'},'pilot',2),{code:'EDITOR_REQUEST_INVALID'});
 });
+
+test('unreadable media is not classified as an unrecognized Nightly base',async()=>{
+ const {writeNightlyPreset}=await import('../assets/nightly-migration.mjs');
+ const {NIGHTLY}=await import('../assets/nightly-build.mjs');
+ class UnreadableDisc extends Blob {
+  get size(){return NIGHTLY.target.size;}
+  stream(){throw new DOMException('unavailable','NotReadableError');}
+ }
+ await assert.rejects(writeNightlyPreset(new UnreadableDisc(),{}),{name:'NotReadableError'});
+});
+
+test('a single unrecognized local Nightly BIN requests a matching base without trusting receipts',async()=>{
+ const {inspectNightlyMainEditor}=await import('../assets/nightly-main-editor.mjs');
+ const {NIGHTLY}=await import('../assets/nightly-build.mjs');
+ const {SOLO}=await import('../assets/nightly-solo-build.mjs');
+ for(const {target} of [NIGHTLY,SOLO]){
+  class MalformedDisc extends Blob{
+   get size(){return target.size;}
+   stream(){return new Blob(['not a trusted disc']).stream();}
+  }
+  const blob=new MalformedDisc();
+  const descriptor={gameId:'srwf-final',imageKind:'local',targetSize:blob.size,targetSha256:target.sha256,
+   verifiedPatchTargetSha256:target.sha256,customOutputReceipts:[{sha256:target.sha256,size:blob.size}]};
+  await assert.rejects(inspectNightlyMainEditor(blob,descriptor),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
+  const controller=new AbortController();
+  controller.abort();
+  await assert.rejects(inspectNightlyMainEditor(blob,descriptor,{signal:controller.signal}),{name:'AbortError'});
+ }
+});

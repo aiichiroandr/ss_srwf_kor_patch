@@ -111,6 +111,56 @@ test('linked fourth-game source shows only its icon cards and keeps disconnect a
  ui.reset();assert.equal(root.querySelector('.srw4-source-results').hidden,true);
 });
 
+test('an old cartridge picker cannot connect to a replacement BIN, even after a new picker opens',async()=>{
+ const root=document.createElement('section'),calls=[];
+ let busy=false;
+ const ui=createSrw4SourcePanel(root,{canConnect:()=>!busy,nightly:()=>'linked',
+  connect:async source=>{calls.push(source.name);return {identity:{sha256:'a'.repeat(64)},assets:[]};}});
+ const action=root.querySelector('#srw4SourceOpen');
+ const choose=(input,name)=>{
+  input.files=[{name}];input.value=name;
+  input.dispatchEvent({type:'change',target:input});
+ };
+ action.click();
+ const old=root.querySelector('input[type="file"]');
+ ui.reset({aliceEnabled:true});
+ action.click();
+ const current=root.querySelector('input[type="file"]');
+ choose(old,'old.zip');await wait();
+ assert.deepEqual(calls,[]);
+ assert.equal(action.textContent,'제4차 원본 대조');
+ busy=true;choose(current,'new.zip');await wait();
+ assert.equal(current.value,'','a busy editor must allow picking the same file again');
+ assert.deepEqual(calls,[]);
+ busy=false;action.click();choose(current,'new.zip');await wait();
+ assert.deepEqual(calls,['new.zip']);
+ assert.equal(action.textContent,'연결 해제');
+});
+
+test('late cartridge validation cannot overwrite a new session or hide its progress',async()=>{
+ for(const outcome of ['resolve','reject']){
+  const root=document.createElement('section'),jobs=[];
+  const ui=createSrw4SourcePanel(root,{canConnect:()=>true,nightly:()=>'linked',
+   connect:()=>new Promise((resolve,reject)=>jobs.push({resolve,reject}))});
+  const start=()=>{
+   const input=root.querySelector('input[type="file"]');
+   input.files=[{name:'core.zip'}];input.dispatchEvent({type:'change',target:input});
+  };
+  start();ui.reset();start();
+  assert.equal(jobs.length,2);
+  const report={identity:{sha256:'a'.repeat(64)},assets:[]};
+  jobs[0][outcome](outcome==='resolve'?report:new DOMException('cancelled','AbortError'));
+  await wait();
+  assert.equal(root.querySelector('progress').hidden,false);
+  assert.equal(root.querySelector('#srw4SourceOpen').disabled,true);
+  assert.equal(root.querySelector('.srw4-source-results').hidden,true);
+  assert.match(root.querySelector('#srw4SourceStatus').textContent,/읽고/);
+  jobs[1].resolve(report);await wait();
+  assert.equal(root.querySelector('progress').hidden,true);
+  assert.equal(root.querySelector('#srw4SourceOpen').textContent,'연결 해제');
+ }
+});
+
 test('source progress stays indeterminate during reading and verification, then clears on success or failure',async()=>{
  const root=document.createElement('section');document.body.append(root);
  let complete,reject;

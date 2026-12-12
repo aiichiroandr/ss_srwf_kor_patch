@@ -1,8 +1,8 @@
 import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=63922dca';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=b4cae039';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
 import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=763f83a3';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=727321b5';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=950b12fc';
 const linkedSha='3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5';
 const linkedSrw4Sha='255fcfa3d411a9cc6c65913ae43ed634cc47e72255d6410e7f02bf5e4897ed44';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
@@ -20,8 +20,11 @@ const srw4ChangedBlocks=new Map([
  [307,'a711f17acb78afc27225461f89bea382b2ac6e7652c0af6afa15a32d005454e2'],
 ]);
 let linked=null,linkedBaseBlob=null,linkedSrw4Output=null,controller=null;
+// Both connect and recovery install this exact immutable Blob only after
+// openNightlyEditor authenticates the current linked build in this worker.
+const isLinkedBase=(blob,sha256)=>blob===linkedBaseBlob&&sha256===NIGHTLY.target.sha256&&linked?.baseSha256===sha256;
 async function verifyLinkedSrw4Output(base,output,sectors,signal){
- if(LINKED_SRW4_HASH!==linkedSrw4Sha||!isVerifiedBuiltV3Blob(base,linkedSha)||!globalThis.crypto?.subtle)return null;
+ if(LINKED_SRW4_HASH!==linkedSrw4Sha||!isLinkedBase(base,linkedSha)||!globalThis.crypto?.subtle)return null;
  const mismatch=()=>Error('제4차 연동 BIN이 검증본과 다릅니다.');
  if(output.size!==base.size)throw mismatch();
  const affected=new Set();
@@ -94,16 +97,24 @@ self.onmessage=async({data:m})=>{
    linked=verified;linkedBaseBlob=base.blob;linkedSrw4Output=null;
    self.postMessage({type:'connected',job:m.job,sha256:base.targetSha256,linkedBaseBlob});
   }else if(m.type==='export'){
-   if(!linked)throw Error('검증된 F 연동 정보가 없습니다.');
    const progress=update=>self.postMessage({type:'progress',job:m.job,...update});
    const stage=phase=>progress({phase,indeterminate:true});
+   if(!linked){
+    const base=m.recoverBase;
+    if(!(base instanceof Blob)||base.size!==NIGHTLY.target.size)throw Error('기타 탭에서 F 연동을 해제한 뒤 다시 연결해 주세요.');
+    stage('linked-recovery');
+    // A replacement worker has no same-worker proof. Require a full hash.
+    const verified=await openNightlyEditor(base,null,{signal,expectSha256:NIGHTLY.target.sha256});
+    signal.throwIfAborted();
+    linked=verified;linkedBaseBlob=base;linkedSrw4Output=null;
+   }
    let out,outputBase=linkedBaseBlob;
    if(m.srw4Enabled===true){
     if(!linkedSrw4Output){
      stage('srw4-roster');
      const base={outputBlob:linkedBaseBlob,targetSha256:linked.baseSha256};
      const roster=await prepareLinkedSrw4Roster(base.outputBlob,{
-      signal,expectSha256:base.targetSha256,verifyBuiltBase:isVerifiedBuiltV3Blob,
+      signal,expectSha256:base.targetSha256,verifyBuiltBase:isLinkedBase,
      });
      const verified=await writeNightlySrw4Image(base,{roster},{signal,onProgress:progress,
       verifyOutput:(blob,sectors)=>verifyLinkedSrw4Output(base.outputBlob,blob,sectors,signal)});
@@ -128,7 +139,8 @@ self.onmessage=async({data:m})=>{
    signal.throwIfAborted();
    const size=out.outputBlob.size,sha256=out.targetSha256;
    self.postMessage({type:'exported',job:m.job,result:{outputBlob:out.outputBlob,size,sha256,bytesChanged:out.bytesChanged??0,optionalF:true,linkedBaseBlob:outputBase,
-    verifiedBinCrc32:linkedZipCrcs.get(sha256),receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:linked.baseSha256,sha256,size}}});
+    verifiedBinCrc32:linkedZipCrcs.get(sha256),receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:linked.baseSha256,sha256,size,
+     ...(out.nightlyReferences?{nightlyReferences:out.nightlyReferences}:{})}}});
   }
  }catch(e){
   if(signal.aborted)self.postMessage({type:'cancelled',job:m.job});

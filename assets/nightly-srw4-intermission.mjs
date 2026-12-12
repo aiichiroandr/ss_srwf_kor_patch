@@ -1,4 +1,4 @@
-import {decompressTsr, locateIsoFiles, readCdUserExtent, repackTsr, rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {decompressTsr, locateIsoFiles, readCdUserExtent, repackTsr, rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
 
 // Authored SH-2 grant and dispatch, assembled with GNU sh-elf-as.
 const fromHex = lines => Uint8Array.from(lines.join('').match(/../g), byte => parseInt(byte, 16));

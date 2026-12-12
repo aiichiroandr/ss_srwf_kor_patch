@@ -1,7 +1,7 @@
 // Development-only combined F scenario adapter. It is intentionally not wired into
 // editor availability, product UI, or runtime paths.
-import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=be8328bc';
-import {compressTsr,decodeFramedLz} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=12db01d8';
+import {compressTsr,decodeFramedLz} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
 import {bytesEqual,bytesToHex,sha256Digest} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
 import {isAliceFBase} from './editor-alice-f-profile.mjs?v=20261113-alicecopies1&h=8494b176';
 import {ALICE_F_SCENARIO_PROFILE,ALICE_F_SCENARIO_REBASE_PROFILE} from './editor-alice-f-scenario-profile.mjs?v=20261113-alicecopies1&h=0618c0f3';

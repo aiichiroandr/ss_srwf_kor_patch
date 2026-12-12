@@ -1,11 +1,11 @@
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
-import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=63922dca';
+import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=b4cae039';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=37435118';
-import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=56675302';
+import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=3ec18c56';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
-import {fieldSpecs,hashNightlyBlob,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=96bf0e22';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=727321b5';
+import {fieldSpecs,hashNightlyBlob,isReadFailure,recoverNightlyBaseCandidate,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3463b918';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=950b12fc';
 
 const sha=NIGHTLY.target.sha256;
 const owners=new WeakMap();
@@ -28,10 +28,26 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBas
    &&descriptor.targetSize===SOLO.target.size&&src.size===SOLO.target.size;
  try{bounded=await openNightlyEditor(base,base===src?null:src,{signal,verifiedBuiltSolo});}
  catch(error){
-  if(error?.code!=='NIGHTLY_RECONSTRUCTION_MISMATCH'||!(nightlyAlternateBaseBlob instanceof Blob)||base===src)throw error;
   signal?.throwIfAborted();
-  base=nightlyAlternateBaseBlob;
-  bounded=await openNightlyEditor(base,src,{signal});
+  if(error?.code==='NIGHTLY_BASE_UNKNOWN'&&descriptor.imageKind==='local'&&nightlyBaseBlob==null){
+   try{
+    const receipts=descriptor.customOutputReceipts;
+    const receipt=Array.isArray(receipts)&&receipts.slice(0,128).find(r=>r?.schema==='srwf.editor-output-receipt.v1'
+     &&r.gameId===descriptor.gameId&&r.size===src.size&&r.sha256===error.sha256);
+    base=await recoverNightlyBaseCandidate(src,{signal,references:receipt?.nightlyReferences});
+    // This hash came from the failed full scan of this exact local Blob.
+    bounded=await openNightlyEditor(base,src,{signal,customSha256:error.sha256});
+   }catch(reason){
+    signal?.throwIfAborted();
+    if(isReadFailure(reason)||reason?.name==='AbortError')throw reason;
+    throw Object.assign(Error('같은 버전과 연동 구성의 미편집 BIN을 편집본과 함께 선택해 주세요.',{cause:reason}),
+     {code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
+   }
+  }else{
+   if(error?.code!=='NIGHTLY_RECONSTRUCTION_MISMATCH'||!(nightlyAlternateBaseBlob instanceof Blob)||base===src)throw error;
+   base=nightlyAlternateBaseBlob;
+   bounded=await openNightlyEditor(base,src,{signal});
+  }
  }
  const baseSha=bounded.baseSha256;
  if(!soloTargetStem(baseSha)&&!SHARED_NIGHTLY_REOPEN_HASHES.includes(baseSha))fail('이전 Nightly 빌드입니다. 같은 버전에서 내보낸 편집값이나 지원되는 Nightly BIN을 선택해 주세요.');
@@ -72,6 +88,9 @@ export async function exportNightlyMainEditor(session,request,{signal,onProgress
   signal?.throwIfAborted();
   data.srw4=srw4=prepared;
  }
+ // The carryover worker authenticates a personal BIN against the unedited
+ // linked image. Adding Fourth changes that base before applying edits.
+ let linkedBaseBlob=SHARED_NIGHTLY_REOPEN_HASHES.includes(view.baseTargetSha256)?base:null;
  let written;
  if(srw4?.roster){
   const clean=srw4.output??await writeNightlySrw4Image({outputBlob:base,targetSha256:view.baseTargetSha256},srw4,{signal,onProgress});
@@ -79,6 +98,7 @@ export async function exportNightlyMainEditor(session,request,{signal,onProgress
   if(clean.targetSha256!==expected)fail('제4차 연결을 저장한 BIN이 검증본과 일치하지 않습니다.');
   signal?.throwIfAborted();
   srw4.output=clean;
+  if(linkedBaseBlob)linkedBaseBlob=clean.outputBlob;
   const preset=bounded.preset(request.nightlyEdits);
   const edited=Object.values(preset.entries).some(rows=>rows.length)
    ?await writeNightlyPreset(clean.outputBlob,preset,{signal}):null;
@@ -90,7 +110,9 @@ export async function exportNightlyMainEditor(session,request,{signal,onProgress
  const name=bounded.stem+'-custom-'+sha256.slice(0,8);
  const cueText=soloTargetStem(view.baseTargetSha256)?['FILE "'+name+'.bin" BINARY',...SOLO_CUE_TRACKS,''].join('\r\n'):['FILE "'+name+'.bin" BINARY','  TRACK 01 MODE1/2352','    INDEX 01 00:00:00','  TRACK 02 MODE2/2352','    INDEX 00 17:03:64','    INDEX 01 17:06:64','  TRACK 03 AUDIO','    INDEX 00 56:59:20','    INDEX 01 57:01:20','  TRACK 04 MODE1/2352','    INDEX 01 57:21:20',''].join('\r\n');
  return {outputBlob:written.outputBlob,size,sha256,bytesChanged:written.bytesChanged??0,cueText,
-  receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:view.baseTargetSha256,sha256,size},safetyWarnings:[]};
+  ...(linkedBaseBlob?{linkedBaseBlob}:{}),
+  receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:view.baseTargetSha256,sha256,size,
+   ...(written.nightlyReferences?{nightlyReferences:written.nightlyReferences}:{})},safetyWarnings:[]};
 }
 export async function preflightNightlyMainEditor(session,request,options={}){
  await exportNightlyMainEditor(session,request,options);

@@ -1,8 +1,8 @@
 // New pilot + ordinary unit data only. Installing a callback additionally
 // requires the authenticated actor/tile preflight and the local event guard.
 // These builders alone never authorize a new appearance in a scenario.
-import {dataRecordOffsets,isTailOnlyBlock,MAX_PILOT_RECORD_BYTES} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
-import {readHangarUnitRewardOptions} from './editor-scenario-unit-rewards.mjs?v=20261113-alicecopies1&h=eac863c6';
+import {dataRecordOffsets,isTailOnlyBlock,MAX_PILOT_RECORD_BYTES} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
+import {readHangarUnitRewardOptions} from './editor-scenario-unit-rewards.mjs?v=20261113-alicecopies1&h=29a1ac5f';
 import {ownData} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 

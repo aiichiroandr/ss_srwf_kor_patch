@@ -9,7 +9,7 @@ import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 import {bytesEqual as same,bytesToHex,dataView as view,scenarioRootOffsets,sha256Digest as digest} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
 import {ownData,readDenseList} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
-import {normalizeScenarioDeadlineBody} from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=94450cb1';
+import {normalizeScenarioDeadlineBody} from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=7116474f';
 
 const MAGIC=Uint8Array.of(83,82,87,68,73,65,48,49),MAGIC2=Uint8Array.of(83,82,87,68,73,65,48,50),MAGIC3=Uint8Array.of(83,82,87,68,73,65,48,51),MAGIC4=Uint8Array.of(83,82,87,68,73,65,48,52),MAGIC5=Uint8Array.of(83,82,87,68,73,65,48,53),MAGIC6=Uint8Array.of(83,82,87,68,73,65,48,54),FOOTER=32;
 const PAGE_BUDGET=108,MAX_PAGES=4,MAX_PAGE_LINES=3;

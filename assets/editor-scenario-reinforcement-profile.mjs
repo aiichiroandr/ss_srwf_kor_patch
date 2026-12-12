@@ -2,8 +2,8 @@
 // This is not a claim about later story joins or other scenarios.
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 import {immutableBytesHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=90bc93d2';
-import {dataRecordOffsets} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
-import {readReinforcementPairOptions,inspectReinforcementPairLocalRisks} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=303696f7';
+import {dataRecordOffsets} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
+import {readReinforcementPairOptions,inspectReinforcementPairLocalRisks} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=c76f389e';
 // Each row carries its own proof-derived reserve. A caller cannot lower it.
 // F1 initialization precedes body34's remaining three C7/CA01 pairs.
 const F_PROFILES=Object.freeze([

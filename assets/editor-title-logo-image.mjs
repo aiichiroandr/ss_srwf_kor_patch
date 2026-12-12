@@ -1,4 +1,4 @@
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
 import {inspectFinalTitleLogo,setFinalTitleLogo} from './editor-title-logo.mjs?v=20261113-alicecopies1&h=c82d16dc';
 
 async function readImage(blob,gameId,signal){

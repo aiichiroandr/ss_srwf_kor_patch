@@ -1,4 +1,4 @@
-import {inspectPatchedImage,isLatestEditorBase,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {inspectPatchedImage,isLatestEditorBase,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
 import {openSave} from './save-core.mjs?v=20261113-alicecopies1&h=acaf0c03';
 
 const looksLikeFile=(value,max)=>value instanceof Blob&&value.size>0&&value.size<=max;
@@ -23,7 +23,7 @@ async function readCatalog(blob,gameId){
 // personalized linked targets. Size is only an optimization, not trust.
 async function readReceivingCatalog(blob,baseBlob){
  if(blob.size!==644650272)return readCatalog(blob,'srwf-final');
- const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=76d2718b');
+ const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=e0238018');
  return readNightlyCarryoverCatalog(blob,{baseBlob});
 }
 // Shared with the private end-to-end runner, without relaxing the browser's

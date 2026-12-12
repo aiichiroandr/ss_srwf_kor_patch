@@ -1,7 +1,7 @@
 // A fixed EXEC literal connects critical calculation to its existing display
 // table. Exact normalization precedes ordinary disc authentication; no writable
 // provenance masks or file allocation limits are changed.
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
 import {CRITICAL_FIX_PROFILES,inspectCriticalFix,setCriticalFix} from './editor-critical-fix.mjs?v=20261113-alicecopies1&h=42e267fb';
 
 const unavailable=()=>Object.freeze({available:false,enabled:false,identity:null});

@@ -2,7 +2,7 @@
 // program requires a separately authenticated, persistent event callback.
 // It is deliberately not a browser writer or a new story-flag allocator.
 import {compileRegionPresenceBranch,inspectDefaultObjective} from './editor-scenario-objectives.mjs?v=20261113-alicecopies1&h=12fddeca';
-import {compileHangarUnitRewardEffect} from './editor-scenario-unit-rewards.mjs?v=20261113-alicecopies1&h=eac863c6';
+import {compileHangarUnitRewardEffect} from './editor-scenario-unit-rewards.mjs?v=20261113-alicecopies1&h=29a1ac5f';
 import {ownData} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 
 export function compileHangarPickupProgram(input,{root,context}={}){

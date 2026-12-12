@@ -1,7 +1,7 @@
 // The new-game roster is a bounded Final74 script extension. The ordinary
 // scenario provenance still authenticates every canonical decoded byte.
-import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=be8328bc';
-import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=12db01d8';
+import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
 import {applySrw4StartRosterBody,isLinkedSrw4RosterBody,normalizeSrw4StartRosterBody} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=c543d14c';
 import {applySrw4RosterRetentionBody,normalizeSrw4RosterRetentionBody} from './editor-srw4-roster-retention.mjs?v=20261113-alicecopies1&h=3c08ca7e';
 import {applySrw4RosterDepartureBody,normalizeSrw4RosterDepartureBody} from './editor-srw4-roster-departure.mjs?v=20261113-alicecopies1&h=cefa5828';

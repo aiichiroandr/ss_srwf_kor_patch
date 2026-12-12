@@ -19,8 +19,8 @@
     <link rel="stylesheet" href="assets/editor-battle-preview.css?v=20261113-alicecopies1&amp;h=76b0e545">
     <link rel="stylesheet" href="assets/editor-runtime.css?v=20261113-alicecopies1&amp;h=bee321c6">
     <link rel="stylesheet" href="assets/editor-graphite.css?v=20261113-alicecopies1&amp;h=1d130016">
-    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;h=a214384d"></script>
-    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;h=62c0d778"></script>
+    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;h=1834d6b0"></script>
+    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;h=d82fe07e"></script>
     <script type="module" src="assets/user-guide.mjs?v=20261113-alicecopies1&amp;h=370bf504"></script>
   <link rel="stylesheet" href="assets/saturn-theme.css?v=20261113-alicecopies1&amp;h=22090525">
   <script type="module" src="assets/saturn-theme.mjs?v=20261113-alicecopies1&amp;h=dfcbeaa3"></script>
@@ -451,7 +451,7 @@
                 <button class="workflow-link" type="button" id="workflowBackEditor">편집으로</button>
                 <button class="workflow-link" type="button" id="workflowBackSetup">파일·설정으로</button>
               </nav>
-              <p class="editor-intro">원본은 바뀌지 않습니다. 저장한 BIN과 CUE를 함께 선택하거나 같은 폴더에서 열면 편집을 이어갈 수 있습니다.</p>
+              <p class="editor-intro" id="workflowSaveIntro">원본은 바뀌지 않습니다. 저장한 BIN과 CUE를 함께 선택하거나 같은 폴더에서 열면 편집을 이어갈 수 있습니다.</p>
             </section>
 
             <section class="editor-region" id="editorRegion" hidden aria-label="게임 데이터 에디터">
@@ -501,7 +501,7 @@
                 <p id="nightlyFChoiceHelp">F 본편 원본이 들어 있는 폴더를 고르세요. F 본편 정품(Rev B 21M) Track 1 또는 F 정품 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다. 연결한 뒤 저장하면 F부터 또는 완결편부터 시작할 수 있습니다.</p>
                 <input id="nightlyFChoiceFolder" type="file" webkitdirectory hidden>
                 <input id="nightlyFChoiceFile" type="file" accept=".bin,.img" hidden>
-                <input id="nightlyFChoiceStock" type="file" accept=".bin,.img" hidden>
+                <input id="nightlyFChoiceStock" type="file" accept=".bin,.img,.cue" multiple hidden>
                 <button id="nightlyFChoiceOpen" type="button" class="record-tool">F 본편 고르기</button>
                 <button id="nightlyFChoiceCancel" type="button" class="record-tool" hidden>취소</button>
                 <p class="nightly-f-choice-state"><span id="nightlyFChoiceStatus" role="status">완결편 단독</span><span id="nightlyFChoicePercent" aria-hidden="true"></span></p>

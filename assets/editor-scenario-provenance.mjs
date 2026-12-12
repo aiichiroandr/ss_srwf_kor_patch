@@ -1,12 +1,12 @@
 // Bounded decoded changes accompany the compressed carrier masks. A carrier
 // mask alone never authorizes scenario code, map headers or graphic-bank edits.
-import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=be8328bc';
-import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=028ac9e9';
-import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=1ded735b';
+import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=12db01d8';
+import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=392f5450';
+import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=6cfa9f8c';
 import { immutableBytesHash } from './editor-provenance.mjs?v=20261113-alicecopies1&h=90bc93d2';
 import { Sha256 } from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
-import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=94450cb1';
-import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=86c6b64c';
+import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=7116474f';
+import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=3ff4e216';
 
 import {buildRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=41c3f3bb';
 const digestJson = value => new Sha256().update(new TextEncoder().encode(JSON.stringify(value))).hex();

@@ -5,7 +5,7 @@ import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&h=2a
 export async function inspectSoloBase(blob,{signal}={}){
  if(!(blob instanceof Blob)||blob.size!==SOLO.target.size)throw Error('완결편 단독 검수본 크기가 맞지 않습니다.');
  const sha256=await hashNightlyBlob(blob,signal);
- if(!soloTargetStem(sha256))throw Error('완결편 단독 검수본 해시가 맞지 않습니다.');
+ if(!soloTargetStem(sha256))throw Object.assign(Error('완결편 단독 검수본 해시가 맞지 않습니다.'),{code:'NIGHTLY_BASE_UNKNOWN',sha256});
  return inspectSoloLayout(blob,sha256,signal);
 }
 export async function inspectVerifiedSoloLayout(blob,{signal}={}){
@@ -18,13 +18,13 @@ async function inspectSoloLayout(blob,sha256,signal){
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
-import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=56675302';
+import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=3ec18c56';
 export {hashNightlyBlob};
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
 import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&h=726c8d61';
-import {compressTsr,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
-import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=551ae9c3';
-import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=168d0e44';
+import {compressTsr,decodeFramedLz,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,restoreTsrReferences,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
+import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=80182c5b';
+import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=ccd271c1';
 import {isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&h=13c56c98';
 import {WEAPON_POST_MOVE_OFFSET,WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&h=e54f966a';
@@ -44,6 +44,54 @@ export const fieldSpecs={
 };
 export function readNightlyScalar(view,at,type){
  return type==='u16'?view.getUint16(at):type==='u8'?view.getUint8(at):type==='i8'?view.getInt8(at):Boolean(view.getUint8(at)&WEAPON_POST_MOVE_MASK);
+}
+function writeNightlyScalar(view,at,type,to){
+ if(type==='u16')view.setUint16(at,to);else if(type==='u8')view.setUint8(at,to);else if(type==='i8')view.setInt8(at,to);
+ else view.setUint8(at,(view.getUint8(at)&~WEAPON_POST_MOVE_MASK)|(to?WEAPON_POST_MOVE_MASK:0));
+}
+
+// A downloaded ZIP contains only the personal BIN and CUE. Undo known fields
+// at fixed, indexed positions to propose a base. This is NOT proof of identity.
+// openNightlyEditor must authenticate the entire base and replay the edits.
+export async function recoverNightlyBaseCandidate(blob,{signal,references}={}){
+ const file={extentLba:886,byteLength:215040};
+ const packed=await readCdUserExtent(blob,file.extentLba,file.byteLength,{signal});
+ const {output:raw,streamEnd}=decodeFramedLz(packed,458730);
+ if(raw.length!==458730)throw error('Nightly 게임 데이터 크기가 다릅니다.');
+ const view=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);
+ const root=splitRootSegments(raw);
+ // The solo importer repacks the extra units. Only use the imported rows
+ // when their pointers match the linked table, never the unused solo slots.
+ const linked=MIGRATION_INDEX.tables;
+ const matches=(kind,id,position)=>{
+  const [[segment]]=Object.values(fieldSpecs[kind]);
+  const cell=root[segment].start+Number(id)*4;
+  return cell+view.getInt32(cell)===position;
+ };
+ const imported=Object.entries(linked.unit).every(([id,[,pos]])=>Object.hasOwn(SOLO_TABLES.unit,id)||matches('unit',id,pos));
+ const tables=blob.size===SOLO.target.size&&!imported?SOLO_TABLES:linked;
+ let changed=false;
+ for(const [kind,rows] of Object.entries(tables)){
+  for(const [id,[,pos,fields]] of Object.entries(rows)){
+   if(!matches(kind,id,pos))throw error('Nightly 레코드 위치가 다릅니다.');
+   for(const [field,stock] of Object.entries(fields)){
+    const [,,offset,type]=fieldSpecs[kind][field],at=pos+offset;
+    const value=readNightlyScalar(view,at,type);
+    if(value===stock)continue;
+    if(!isNightlyFieldEditAllowed(kind,field,value,stock))throw error('지원 범위를 벗어난 편집값입니다.');
+    writeNightlyScalar(view,at,type,stock);
+    changed=true;
+   }
+  }
+ }
+ if(!changed)throw error('복구할 편집값이 없습니다.');
+ abort(signal);
+ const bytes=restoreTsrReferences(packed,raw,references)??(await repackTsr(packed,raw,{signal}))?.bytes;
+ if(!bytes||bytes.length>packed.length)throw error('기준 BIN의 압축 상태를 복구할 수 없습니다.');
+ const payload=packed.slice();
+ payload.fill(0,0,streamEnd);
+ payload.set(bytes);
+ return (await rewriteCdUserExtent(blob,file,payload,{signal})).outputBlob;
 }
 // Restoration repacks the solo unit records. The exact whole-disc hash
 // authenticates the new layout before any pointer or current value is used.
@@ -148,8 +196,7 @@ async function proveStableNumericScope(stable,source,preset,{signal}){
   covered.add(at);
   const current=type==='u16'?dv.getUint16(at):type==='u8'?dv.getUint8(at):type==='i8'?dv.getInt8(at):Boolean(dv.getUint8(at)&WEAPON_POST_MOVE_MASK);
   if(current!==from)fail();
-  if(type==='u16')dv.setUint16(at,to);else if(type==='u8')dv.setUint8(at,to);else if(type==='i8')dv.setInt8(at,to);
-  else dv.setUint8(at,(dv.getUint8(at)&~WEAPON_POST_MOVE_MASK)|(to?WEAPON_POST_MOVE_MASK:0));
+  writeNightlyScalar(dv,at,type,to);
  }
  // A small class of older a-font exports canonicalized some TSR
  // dictionary bytes while making numeric changes. Let caller prove the whole
@@ -215,11 +262,24 @@ export async function getNightlyPreset(source,stock,{signal}={}){
  return preset;
 }
 
+// Replaying a custom BIN used to read and hash the same clean disc twice.
+// Keep only the verified layout of this exact immutable Blob in this worker.
+// No receipt, filename, or caller-supplied digest can populate this map.
+const replayBases=new WeakMap();
+export async function inspectNightlyReplayBase(blob,{signal,expectSha256=null}={}){
+ const profile=blob?.size===SOLO.target.size?await inspectSoloBase(blob,{signal})
+  :await inspectLinkedNightlyBase(blob,{signal,expectSha256});
+ abort(signal);
+ replayBases.set(blob,{sha256:profile.sha256,solo:profile.solo,files:{tsr:{...profile.files.tsr}}});
+ return profile;
+}
+
 export async function writeNightlyPreset(verifiedBase,preset,{signal}={}){
  if(MIGRATION_INDEX.sha256!==indexBasis)throw error('이 Nightly 대응표에는 검증된 기반 정보가 없습니다.');
- let prepared;
- try{prepared=verifiedBase?.size===SOLO.target.size?await inspectSoloBase(verifiedBase,{signal}):await inspectLinkedNightlyBase(verifiedBase,{signal});}
- catch(e){abort(signal);throw error(e.message);}
+ abort(signal);
+ let prepared=replayBases.get(verifiedBase);
+ try{prepared??=await inspectNightlyReplayBase(verifiedBase,{signal});}
+ catch(e){abort(signal);if(isReadFailure(e)||e?.name==='AbortError')throw e;throw error(e.message);}
  if(preset.releaseId!==NIGHTLY.id&&(!/^[a-c]$/.test(preset.releaseId?.replace(releaseStem,'')??'')||!preset.releaseId.startsWith(releaseStem)))throw error('F 완결편 v0.3 a/b/c에서 만든 편집값만 지원합니다.');
  requireMigrationIdentities(preset,NIGHTLY.id);
  const changes=collectSupportedChanges(preset);
@@ -246,18 +306,19 @@ export async function writeNightlyPreset(verifiedBase,preset,{signal}={}){
   if(!isNightlyFieldEditAllowed(kind,field,to,current))throw error(kind+' #'+id+' '+field+': 현재 디스크에서 허용할 수 없는 값입니다.');
   if(field==='minRange'||field==='maxRange')rangeEdits.add(rec);
   if(current===to)already++;else applied++;
-  if(type==='u16')view.setUint16(at,to);else if(type==='u8')view.setUint8(at,to);else if(type==='i8')view.setInt8(at,to);
-  else view.setUint8(at,(view.getUint8(at)&~WEAPON_POST_MOVE_MASK)|(to?WEAPON_POST_MOVE_MASK:0));
+  writeNightlyScalar(view,at,type,to);
  }
  for(const rec of rangeEdits)if(view.getUint8(rec+9)>view.getUint8(rec+10))throw error('최소 사거리가 최대 사거리보다 큽니다.');
  const end=tsrStreamEnd(packed);let cap=end;
  while(cap<packed.length&&packed[cap]===0)cap++;
- let bytes=(await repackTsr(packed,copy,{signal}))?.bytes;
+ const replay=await repackTsr(packed,copy,{signal,recordReferences:true});
+ let bytes=replay?.bytes;
  if(!bytes||bytes.length>cap)bytes=await compressTsr(copy,{signal,completeNearMatches:true});
  if(bytes.length>cap||!equal(decompressTsr(bytes),copy))throw error('게임 데이터의 원래 저장 공간 안에서 검증하지 못했습니다.');
  const payload=packed.slice();payload.fill(0,0,Math.max(end,bytes.length));payload.set(bytes);
  const result=await rewriteCdUserExtent(verifiedBase,files.tsr,payload,{signal});
  const stored=decompressTsr(await readCdUserExtent(result.outputBlob,files.tsr.extentLba,files.tsr.byteLength,{signal}));
  if(!equal(stored,copy))throw error('다시 읽은 게임 데이터가 다릅니다.');
- return {outputBlob:result.outputBlob,targetSha256:await hashNightlyBlob(result.outputBlob,signal),changeCount:applied,alreadyCount:already,bytesChanged:result.changedSectors.length*2352};
+ return {outputBlob:result.outputBlob,targetSha256:await hashNightlyBlob(result.outputBlob,signal),changeCount:applied,alreadyCount:already,
+  ...(replay?.references&&bytes===replay.bytes?{nightlyReferences:replay.references}:{}),bytesChanged:result.changedSectors.length*2352};
 }

@@ -1,6 +1,6 @@
 import {nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
-import {hashNightlyBlob as hashOptionalFSource} from './nightly-migration.mjs?v=20261113-alicecopies1&h=96bf0e22';
-import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&h=08c5b26f';
+import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=90bc93d2';
+import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&h=71944a98';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=37435118';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=72bcc66d';
@@ -8,7 +8,7 @@ import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=d59361b6';
 import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=763f83a3';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
-import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=56675302';
+import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=3ec18c56';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&h=0ee37694';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1&h=32853266';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=ebdcd025';
@@ -22,17 +22,17 @@ import {captureSrw4Import,pendingSrw4Import,rollbackSrw4Import} from './editor-s
 import {decorateAlicePilot} from './editor-alice.mjs?v=20261113-alicecopies1&h=0e85775b';
 import {aliceEditorRow,aliceCrewRequest,ALICE_EDITOR_FIELDS} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=7be135ff';
 import {createAliceCrewEditor} from './editor-alice-crew-ui.mjs?v=20261113-alicecopies1&h=71f2a4da';
-import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=f6acc47c';
+import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=4b6272c3';
 import {criticalValues,criticalChoices,criticalPercentLabel,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4';
-import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&h=da49c7ca';
+import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&h=7b985f8f';
 import {createFCampaignSourcePanel,campaignCanonicalTracks,campaignDownloadCue,ingameCanonicalTracks,ingameDownloadCue} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1&h=b6cee305';
 import {aliceUnitTargets} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=9f714753';
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1&h=7749a6d7';
-import {requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=551ae9c3';
+import {requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=80182c5b';
 import {createUnitUpgradeUI} from './editor-unit-upgrade-ui.mjs?v=20261113-alicecopies1&h=dc70b81f';
 import {createEditorStorageUI} from './editor-storage-ui.mjs?v=20261113-alicecopies1&h=59de8e9f';
 import {encodeEditorText,editorTextMetrics,nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
-import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=86c6b64c';
+import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=3ff4e216';
 import {afterDialogueText} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {createBattleTimeline} from './editor-battle-timeline.mjs?v=20261113-alicecopies1&h=a6bdbee8';
 import {createWeaponNameControl} from './editor-name-control.mjs?v=20261113-alicecopies1&h=51961cc8';
@@ -119,15 +119,15 @@ import {
 import { LOCKED_UNIT_ABILITY_IDS } from "./editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88";
 import { canAddUnitAbilityAt, unitAbilityRemoval } from "./editor-unit-abilities.mjs?v=20261113-alicecopies1&h=fe674067";
 import { sha256Hex, Sha256 } from "./sha256.mjs?v=20261113-alicecopies1&h=6557974a";
-import { createEditorChanges } from "./editor-changes.mjs?v=20261113-alicecopies1&h=397a371c";
+import { createEditorChanges } from "./editor-changes.mjs?v=20261113-alicecopies1&h=e15881b1";
 import { createTerrainEditor } from "./editor-terrain-ui.mjs?v=20261113-alicecopies1&h=ba4ee458";
 import { TERRAIN_FIELDS as MAP_TERRAIN_FIELDS, TERRAIN_LABELS as MAP_TERRAIN_LABELS } from "./editor-terrain.mjs?v=20261113-alicecopies1&h=5cb9f97c";
 import { createCostEditor } from "./editor-cost-ui.mjs?v=20261113-alicecopies1&h=374a268b";
 import { createRewardEditor } from "./editor-reward-ui.mjs?v=20261113-alicecopies1&h=49e72dc2";
 import { REWARD_FIELDS } from "./editor-rewards.mjs?v=20261113-alicecopies1&h=9545a862";
-import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=c4ac16ad";
+import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=e2b2044c";
 import { createScenarioEditor } from "./editor-scenario-ui.mjs?v=20261113-alicecopies1&h=c0192818";
-import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=49f5a043";
+import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=f20d6efa";
 import { findPatchedEditorImage } from "./editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63";
 import { normalizeSelectedSource, normalizeSourceDirectory, discSetForExpectedSize } from "./disc-source.mjs?v=20261113-alicecopies1&h=d4fa8d62";
 import {
@@ -469,6 +469,10 @@ const elements = {
   liveRegion: byId("liveRegion"),
 };
 
+const workflowSaveIntro = byId("workflowSaveIntro");
+const standardSaveIntro = workflowSaveIntro.textContent;
+const nightlySaveIntro = "원본은 바뀌지 않습니다. 같은 브라우저에서 저장한 BIN을 다시 열어 이어서 편집할 수 있습니다. 열리지 않으면 같은 버전·연동 구성의 미편집 BIN을 함께 고르세요.";
+
 // The editor's folder card. In editor mode it takes the place of the patcher's folder card (same position, same shape, one
 // button, one folder picker); only the wording differs. It has its own nodes so that a patch job that is still running while
 // the editor is shown never writes into what the editor card displays.
@@ -657,6 +661,7 @@ const state = {
   editorChangeCount: 0,
   editorJobId: null,
   editorOperation: null,
+  editorExportCancelling: false,
   editorSequence: 0,
   editorPreviewSequence: 0,
   editorPreviewRequests: { unit: null, pilot: null },
@@ -795,7 +800,7 @@ const fCampaignSourcePanel=createFCampaignSourcePanel(byId('fCampaignSourcePanel
  connect:connectEditorFCampaignSource,cancel:cancelEditorOperation,
 });
 let optionalFWorker=null, optionalFState=null, optionalFJob=null, optionalFOriginal=null, optionalFDeadline=null;
-let optionalFSelecting=false, optionalFFileFallback=false;
+let optionalFFileFallback=false, optionalFReader=null, optionalFFolderChoice=null;
 const optionalFFullSize=578512032;
 const optionalPhases={
  'patch-download':'F 연동 패치 받는 중','patch-parse':'F 연동 패치 검사 중',
@@ -803,16 +808,22 @@ const optionalPhases={
  'source-apply':'F 연동 BIN 만드는 중',inspect:'F 연동 결과 검사 중'
 };
 function stopOptionalF(message){
- const wasExport=optionalFJob?.exporting;
- optionalFWorker?.terminate();optionalFWorker=null;optionalFState=null;
+ optionalFWorker?.terminate();optionalFWorker=null;
+ // Losing a worker must not change the next save to a standalone image.
+ // Keep the clean base until the user unlinks F or replaces this session.
+ if(optionalFState)optionalFState.needsRecovery=true;
+ if(!optionalFJob)return;
+ const wasExport=optionalFJob.exporting;
  finishOptionalF();
  optionalFStatus(message);
  if(wasExport)showEditorError('F 연동판 저장이 중단됐습니다',message);
 }
 function watchOptionalF(){
  clearTimeout(optionalFDeadline);
- const seconds=optionalFJob?.exporting?120:40;
- optionalFDeadline=setTimeout(()=>stopOptionalF(`이 단계에서 ${seconds}초 동안 파일 처리 응답이 없어 중단했습니다. 완결편 편집은 그대로 유지됩니다.`),seconds*1000);
+ const job=optionalFJob,seconds=job.exporting?120:40;
+ optionalFDeadline=setTimeout(()=>{
+  if(optionalFJob===job)stopOptionalF(`이 단계에서 ${seconds}초 동안 파일 처리 응답이 없어 중단했습니다. 완결편 편집은 그대로 유지됩니다.`);
+ },seconds*1000);
 }
 function optionalFSource(){return state.workflowStockSelection?.blob??optionalFOriginal;}
 function mountedSoloEditor(){return Boolean(soloTargetStem(state.editorBaseTargetHash))&&state.editorProvenance==="nightly-linked";}
@@ -823,15 +834,15 @@ function optionalFLinked(){return Boolean(optionalFState)&&optionalFState.token=
 // opened from it (e.g. a reopened standalone BIN), then F. The button and the
 // help line name the pick the next press opens.
 function optionalFActionLabel(){
-  if(optionalFState)return 'F 연동 해제';
+  if(optionalFLinked())return 'F 연동 해제';
   if(optionalFNeedsSource())return '① 완결편 원본 고르기';
   return optionalFOriginal?'② F 본편 고르기':'F 본편 고르기';
 }
 const optionalFNeed=()=>nightlyVideoOnlyDonor?`${nightlyDonorHint}이 필요합니다.`
   :'F 본편 정품(Rev B 21M) Track 1 또는 F 정품 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다.';
 function optionalFHelpText(){
-  if(optionalFState)return 'F 연동을 확인했습니다. 저장하면 F부터 또는 완결편부터 시작할 수 있습니다.';
-  if(optionalFNeedsSource())return `먼저 편집하기 전의 완결편 원본을 고른 뒤, F 본편 원본을 고릅니다. ${optionalFNeed()}`;
+  if(optionalFLinked())return 'F 연동을 확인했습니다. 저장하면 F부터 또는 완결편부터 시작할 수 있습니다.';
+  if(optionalFNeedsSource())return `먼저 편집하기 전의 완결편 원본을 고른 뒤, F 본편 원본을 고릅니다. 완결편은 11M 합본 또는 10M·11M의 CUE와 BIN 3개를 선택하세요. ${optionalFNeed()}`;
   return `F 본편 원본이 들어 있는 폴더를 고르세요. ${optionalFNeed()} 연결한 뒤 저장하면 F부터 또는 완결편부터 시작할 수 있습니다.`;
 }
 function refreshOptionalF(){
@@ -839,10 +850,10 @@ function refreshOptionalF(){
   const enabled=mountedSoloEditor();
   node.hidden=!enabled;
   const action=byId('nightlyFChoiceOpen');
-  action.disabled=!enabled||anyJobBusy()||optionalFSelecting;
+  action.disabled=!enabled||anyJobBusy();
   action.textContent=optionalFActionLabel();
   byId('nightlyFChoiceHelp').textContent=optionalFHelpText();
-  byId('nightlyFChoiceCancel').hidden=!optionalFJob;
+  byId('nightlyFChoiceCancel').hidden=!optionalFReader&&(!optionalFJob||optionalFJob.exporting);
 }
 let optionalFPhase=null;
 // role=status announces only the phase; the percent sits beside it, hidden
@@ -863,6 +874,8 @@ function optionalFProgress(phase,percent){
 function resetOptionalF(){
   clearTimeout(optionalFDeadline);
   optionalFWorker?.terminate();optionalFWorker=null;
+  optionalFReader?.abort();optionalFReader=null;
+  optionalFFolderChoice=null;
   optionalFState=null;optionalFJob=null;optionalFOriginal=null;optionalFFileFallback=false;
   optionalFStatus('완결편 단독');
 }
@@ -874,10 +887,10 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=4b1dba8e',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=516ce6cd',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
-  if(!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
+  if(worker!==optionalFWorker||!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
   if(m.type==='progress'){
    if(job.cancelRequested)return;
    watchOptionalF();
@@ -903,6 +916,8 @@ function getOptionalFWorker(){
    optionalFStatus('F 연동 확인 완료 · 저장한 게임에서 시작 지점을 선택합니다.');
   }else if(m.type==='exported'&&job.exporting){
    if(job.revision!==state.editorEditRevision||optionalFState?.token!==job.token)return;
+   optionalFState.needsRecovery=false;
+   optionalFStatus('F 연동 확인 완료 · 저장한 게임에서 시작 지점을 선택합니다.');
    try{
     installEditorDownload(m.result);
    }catch(e){showEditorError('F 연동판을 저장하지 못했습니다',e.message);}
@@ -910,7 +925,7 @@ function getOptionalFWorker(){
   updateControls();
  });
  const stopped=()=>{
-  if(!optionalFJob)return;
+  if(worker!==optionalFWorker)return;
   stopOptionalF('F 연동 작업이 멈췄습니다. 편집은 그대로 유지되며 다시 시도할 수 있습니다.');
  };
  worker.addEventListener('error',stopped);
@@ -920,7 +935,15 @@ function getOptionalFWorker(){
  return optionalFWorker=worker;
 }
 function runOptionalF(type,payload){
- const worker=getOptionalFWorker(),id=globalThis.crypto.randomUUID();
+ let worker,id;
+ try{worker=getOptionalFWorker();id=globalThis.crypto.randomUUID();}
+ catch{
+  const message='브라우저가 F 연동 작업을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+  if(type==='export')showEditorError('F 연동판을 저장하지 못했습니다',message);
+  else optionalFStatus(message);
+  return;
+ }
+ if(type==='export'&&optionalFState?.needsRecovery)payload={...payload,recoverBase:optionalFState.linkedBaseBlob};
  optionalFJob={id,token:state.editorSessionToken,revision:state.editorEditRevision,exporting:type==='export',donorSize:payload?.donor?.size};
  state.editorBusy=true;
  if(optionalFJob.exporting){
@@ -942,62 +965,108 @@ function trimOptionalFDonor(file){
 }
 function connectOptionalF(donor){
  const source=optionalFSource();
- if(!donor||!mountedSoloEditor()||anyJobBusy()||!(source instanceof Blob))return;
+ if(!donor||!mountedSoloEditor()||optionalFLinked()||anyJobBusy()||!(source instanceof Blob))return;
  if(!nightlyDonorSizeOk(donor.size)){optionalFStatus(nightlyDonorRejectMessage(donor.size)+' 기존 편집 내용은 유지됩니다.');return;}
  optionalFStatus('F 파일을 검증하고 있습니다.');
  runOptionalF('connect',{source,donor:trimOptionalFDonor(donor)});
 }
-async function acceptOptionalFStock(source){
- if(!source||!mountedSoloEditor()||anyJobBusy())return;
- const token=state.editorSessionToken;
+// Reopening a solo BIN must accept the same stock Final representations as
+// the main picker, including the pinned 10M CUE and its reversible audio shift.
+function normalizeOptionalFStock(selection,folder){
+ const {size,profileId}=SOLO.source;
+ if(!folder){
+  const handles=selection.map(file=>({kind:'file',name:file.name,getFile:async()=>file}));
+  return normalizeSelectedSource(handles,size,profileId);
+ }
+ if(selection.kind==='directory')return normalizeSourceDirectory(selection,size,profileId);
+ const direct=selection.filter(file=>{
+  const parts=file.webkitRelativePath?.split('/');
+  return parts?.length===2&&parts[1]===file.name&&/\.(bin|img|cue)$/i.test(file.name);
+ });
+ if(!direct.length)throw Object.assign(Error('완결편 원본을 찾지 못했습니다.'),{code:'SOURCE_SET_NOT_FOUND'});
+ return normalizeSourceDirectory(editorDirectoryFromFiles(direct),size,profileId);
+}
+// Hold the same UI lock from folder discovery through verification. A cancelled
+// read may still resolve after a second pick, so only its owner may unlock it.
+function beginOptionalFRead(){
+ const reader=optionalFReader=new AbortController();
  state.editorBusy=true;updateControls();
+ return reader;
+}
+function finishOptionalFRead(reader){
+ if(optionalFReader!==reader)return;
+ optionalFReader=null;state.editorBusy=false;updateControls();
+}
+async function acceptOptionalFStock(selection,folder=false){
+ if(!selection||(!folder&&!selection.length)||!mountedSoloEditor()||optionalFLinked()||anyJobBusy())return;
+ const reader=beginOptionalFRead();
  optionalFStatus('완결편 원본을 검증하고 있습니다.');
  try{
-  const ok=source.size===SOLO.descriptor.sourceSize && await hashOptionalFSource(source)===SOLO.descriptor.sourceSha256;
-  if(token!==state.editorSessionToken)return;
-  if(!ok){optionalFStatus('완결편 원본 BIN이 아닙니다. 편집 내용은 그대로 유지됩니다.');return;}
-  optionalFOriginal=source;
-  optionalFStatus('완결편 원본 확인 완료. ‘② F 본편 고르기’를 눌러 F 본편 폴더를 골라 주세요.');
- }catch{if(token===state.editorSessionToken)optionalFStatus('완결편 원본을 읽지 못했습니다. 편집 내용은 그대로 유지됩니다.');}
- finally{if(token===state.editorSessionToken){state.editorBusy=false;updateControls();}}
+  const {blob}=await normalizeOptionalFStock(selection,folder);
+  reader.signal.throwIfAborted();
+  // An empty mask hashes every byte. Use bounded slices for Android document
+  // providers, which can interrupt a stream that crosses a track boundary.
+  const hash=await immutableImageHash(blob,[],{signal:reader.signal,onProgress:({processed,total})=>{
+   if(!reader.signal.aborted)optionalFProgress('source-verify',Math.floor(100*processed/total));
+  }});
+  if(reader.signal.aborted)return;
+  if(hash!==SOLO.descriptor.sourceSha256){optionalFStatus('완결편 원본과 일치하지 않습니다. 편집 내용은 그대로 유지됩니다.');return;}
+  optionalFOriginal=blob;
+  optionalFStatus('완결편 원본 확인 완료. ‘② F 본편 고르기’를 눌러 F 본편 원본을 선택하세요.');
+ }catch(error){
+  if(reader.signal.aborted)return;
+  optionalFFileFallback=folder&&['SOURCE_SET_AMBIGUOUS','SOURCE_SET_NOT_FOUND'].includes(error?.code);
+  if(optionalFFileFallback){
+   const reason=error.code==='SOURCE_SET_AMBIGUOUS'?'완결편 원본 후보가 여러 개입니다.':'폴더에서 완결편 원본을 찾지 못했습니다.';
+   optionalFStatus(reason+' ‘① 완결편 원본 고르기’를 다시 눌러 사용할 파일을 직접 선택하세요.');
+  }else if(error?.code==='SOURCE_PROFILE_UNSUPPORTED')optionalFStatus('완결편 10M은 원본 CUE와 BIN 3개를 함께 선택해 주세요.');
+  else if(typeof error?.code==='string')optionalFStatus(friendlyDiscSourceError(error.code,SOLO.gameId).message);
+  else optionalFStatus(koreanMessage(error,'완결편 원본을 읽지 못했습니다. 편집 내용은 그대로 유지됩니다.'));
+ }
+ finally{finishOptionalFRead(reader);}
 }
 function optionalFStockInstruction(useFolder){
- optionalFStatus(`F를 연동하려면 먼저 편집하기 전의 완결편 원본 ${useFolder?'폴더를':'BIN을'} 골라 주세요. 단독 저장과 편집에는 필요 없습니다.`);
+ optionalFStatus(`F를 연동하려면 먼저 완결편 원본 ${useFolder?'폴더를':'합본(11M) 또는 CUE와 BIN 3개를'} 골라 주세요. 단독 저장과 편집에는 필요 없습니다.`);
 }
 async function acceptOptionalFFolder(selection, needsSource, token){
- if(!mountedSoloEditor()||anyJobBusy()||token!==state.editorSessionToken)return;
- optionalFSelecting=true;refreshOptionalF();
+ if(!mountedSoloEditor()||optionalFLinked()||anyJobBusy()||token!==state.editorSessionToken)return;
+ if(needsSource)return acceptOptionalFStock(selection,true);
+ const reader=beginOptionalFRead();
  let selected;
  try{
-  optionalFStatus(needsSource?'폴더에서 완결편 원본을 찾고 있습니다.':'폴더에서 F 본편 파일을 찾고 있습니다.');
+  optionalFStatus('폴더에서 F 본편 파일을 찾고 있습니다.');
   const files=await directDiscFiles(selection);
-  selected=await selectFolderDisc(files,needsSource?{trackSize:SOLO.descriptor.sourceSize}:{
+  reader.signal.throwIfAborted();
+  selected=await selectFolderDisc(files,{
    trackSize:NIGHTLY.descriptor.donorSize,fullSize:optionalFFullSize,
    isAlternate:async file=>{
     if(!nightlyVideoOnlyDonor||file.size<=NIGHTLY.source.size||file.size%2352!==0)return false;
     try{await probeLinkedNightlyDonor(file,NIGHTLY.movies);return true;}catch{return false;}
    }
   });
-  if(!selected)throw Object.assign(Error(needsSource?'이 폴더에 완결편 원본 BIN이 없습니다.'
-   :nightlyVideoOnlyDonor?'이 폴더에 F 본편 Track 1이나 합본 BIN/IMG가 없습니다.'
+  if(!selected)throw Object.assign(Error(nightlyVideoOnlyDonor?'이 폴더에 F 본편 Track 1이나 합본 BIN/IMG가 없습니다.'
    :'이 폴더에서 F 본편 정품 Track 1(Rev B 21M)이나 F 전체 트랙 합본 BIN을 찾지 못했습니다. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다.'),{code:'FOLDER_NO_CANDIDATE'});
  }catch(error){
-  if(token===state.editorSessionToken){
+  if(!reader.signal.aborted&&token===state.editorSessionToken){
    // No F candidate, or several: the next press opens the file picker so the
    // person can pick the file directly (and see the per-file wording).
-   optionalFFileFallback=error?.code==='FOLDER_AMBIGUOUS'||!needsSource&&error?.code==='FOLDER_NO_CANDIDATE';
+   optionalFFileFallback=error?.code==='FOLDER_AMBIGUOUS'||error?.code==='FOLDER_NO_CANDIDATE';
    optionalFStatus((error.message??'폴더를 읽지 못했습니다.')+(optionalFFileFallback?` ‘${optionalFActionLabel()}’를 다시 누르면 파일 선택 창이 열립니다.`:''));
   }
- }finally{optionalFSelecting=false;refreshOptionalF();}
- if(!selected||token!==state.editorSessionToken||!mountedSoloEditor()||anyJobBusy())return;
- if(needsSource)await acceptOptionalFStock(selected);
- else connectOptionalF(selected);
+ }finally{finishOptionalFRead(reader);}
+ if(!selected||reader.signal.aborted||token!==state.editorSessionToken||!mountedSoloEditor()||anyJobBusy())return;
+ connectOptionalF(selected);
 }
 const optionalFFolderInput=byId('nightlyFChoiceFolder');
-let optionalFFolderChoice=null;
+const optionalFFileTokens=new WeakMap();
+function optionalFSelectedFile(input,multiple=false){
+ const file=multiple?Array.from(input.files??[]):input.files?.[0],token=optionalFFileTokens.get(input);
+ input.value='';optionalFFileTokens.delete(input);
+ return token===undefined||token===state.editorSessionToken?file:null;
+}
 byId('nightlyFChoiceOpen').addEventListener('click',async()=>{
- if(!mountedSoloEditor()||anyJobBusy()||optionalFSelecting)return;
- if(optionalFState){
+ if(!mountedSoloEditor()||anyJobBusy())return;
+ if(optionalFLinked()){
   resetOptionalF();clearEditorDownloads();updateControls();
   return;
  }
@@ -1005,7 +1074,9 @@ byId('nightlyFChoiceOpen').addEventListener('click',async()=>{
  if(optionalFFileFallback||!state.fileSystemSupported&&!('webkitdirectory' in optionalFFolderInput)){
   optionalFFileFallback=false;
   if(needsSource)optionalFStockInstruction(false);
-  byId(needsSource?'nightlyFChoiceStock':'nightlyFChoiceFile').click();
+  const input=byId(needsSource?'nightlyFChoiceStock':'nightlyFChoiceFile');
+  optionalFFileTokens.set(input,token);
+  input.click();
   return;
  }
  if(needsSource)optionalFStockInstruction(true);
@@ -1024,15 +1095,17 @@ optionalFFolderInput.addEventListener('change',async()=>{
  optionalFFolderChoice=null;optionalFFolderInput.value='';
  if(choice&&files.length)await acceptOptionalFFolder(files,choice.needsSource,choice.token);
 });
-byId('nightlyFChoiceStock').addEventListener('change',async e=>{
- const source=e.target.files?.[0];e.target.value='';
- await acceptOptionalFStock(source);
+byId('nightlyFChoiceStock').addEventListener('change',e=>acceptOptionalFStock(optionalFSelectedFile(e.target,true)));
+byId('nightlyFChoiceFile').addEventListener('change',e=>connectOptionalF(optionalFSelectedFile(e.target)));
+byId('nightlyFChoiceCancel').addEventListener('click',()=>{
+ const message='F 연동을 중단했습니다. 완결편 편집은 그대로 유지됩니다.';
+ if(optionalFReader){
+  const reader=optionalFReader;
+  reader.abort();
+  finishOptionalFRead(reader);
+  optionalFStatus(message);
+ }else if(optionalFJob&&!optionalFJob.exporting)stopOptionalF(message);
 });
-byId('nightlyFChoiceFile').addEventListener('change',e=>{
- const donor=e.target.files?.[0];e.target.value='';
- connectOptionalF(donor);
-});
-byId('nightlyFChoiceCancel').addEventListener('click',()=>stopOptionalF('F 연동을 중단했습니다. 완결편 편집은 그대로 유지됩니다.'));
 const miscExamples=createMiscExamples({criticalPanel:byId('criticalFixSettings'),debugPanel:byId('debugEntrySettings')});
 const srw4SourcePanel=createSrw4SourcePanel(byId('srw4SourcePanel'),{
  nightly:()=>{
@@ -1484,7 +1557,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=7bd58415",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=c54b6ee5",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin,baseBlob){
  void autoCarryover.start({bin,baseBlob,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -2894,6 +2967,21 @@ function pendingNightlyBuild() {
     && (state.workflowBaseKind === "stock" || state.editorBaseReleaseId !== state.release.id));
 }
 
+// Saving and ZIP progress refresh the UI repeatedly. Only scan the editor
+// tables when the save screen first needs this revision's total.
+let nightlySaveCount = null;
+function nightlySaveChanges(preparingNightly) {
+  const fromEditor = !preparingNightly && !state.workflowDirectOutput && state.editorProvenance === "nightly-linked";
+  const {editorSessionToken: token, editorEditRevision: revision} = state;
+  if (fromEditor && (nightlySaveCount?.token !== token || nightlySaveCount.revision !== revision)) {
+    nightlySaveCount = {token, revision, total: nightlyEditsFrom("nightlyStock")?.length};
+  }
+  const total = fromEditor ? nightlySaveCount.total : 0;
+  const current = fromEditor ? state.editorChangeCount : 0;
+  const saved = total == null ? "저장본 편집 건수 확인 불가" : `저장본 편집 ${total.toLocaleString()}건(기본판 대비)`;
+  return `${saved} · 이번 변경 ${current.toLocaleString()}건`;
+}
+
 function enterWorkflowSave({ setupReturnTarget = null } = {}) {
   navigateWorkflow("save", { setupReturnTarget });
   if (state.workflowStage !== "save" || elements.workflowSaveButton.disabled) return;
@@ -2916,6 +3004,12 @@ async function prepareWorkflow(destination) {
     if (!confirmReplaceEditorSession()) return;
     if (action === "rebuild" && destination === "save" && state.release.nightly) {
       if (!state.release.solo && !activeNightlyDonor()) return;
+      // An earlier native or edited output belongs to the old base. Its
+      // links would suppress the first save and its ZIP could be retried.
+      if (!state.workflowDirectOutput || state.workflowOutput?.sha256 !== state.release.target.sha256) {
+        clearEditorDownloads();
+        state.workflowDirectOutput = false;
+      }
       enterWorkflowSave({ setupReturnTarget });
       return;
     }
@@ -2988,7 +3082,9 @@ function syncModeUi() {
       : state.editorProvenance === "nightly-linked" ? `${nightlyRevisionLabel(state.editorBaseTargetHash)} · ${state.editorDisc?.kind === "nightly" ? "한글 패치" : "개인 편집본"}`
       : state.workflowBaseKind === "stock" ? state.editorProvenance === "stock" ? "원본 언어" : "원본 언어 · 편집본"
         : `${version} · ${state.editorProvenance === "accepted" ? "한글 패치" : "개인 편집본"}`;
-    elements.originLine.textContent = `${detectedGameName(state.editorGameId)} · ${language}`;
+    const origin = stage === "save" && state.editorProvenance === "nightly-linked" && !state.workflowDirectOutput
+      ? "입력 BIN" : detectedGameName(state.editorGameId);
+    elements.originLine.textContent = `${origin} · ${language}`;
     elements.originLine.title = editorOriginText() ?? "";
     elements.setupToggle.setAttribute("aria-expanded", String(stage === "setup"));
     elements.setupToggleText.textContent = stage === "setup" ? "편집 화면으로" : "메인페이지로";
@@ -3113,8 +3209,12 @@ function syncModeUi() {
   const srw4 = state.editorProvenance === "nightly-linked" && (state.editorSrw4Connected
     || Boolean(nightlySrw4Installed(state.editorBaseTargetHash)));
   const saveMode = srw4 ? saveLanguage + " · 제4차 연동" + (state.editorBaseTargetHash===BROKEN_SRW4_HASH?" · 1화 멈춤 자동 수정":"") : saveLanguage;
-  elements.workflowSaveSummary.textContent = loaded ? `${saveMode} · 변경 ${state.editorChangeCount.toLocaleString()}건` : "파일 대기";
-  elements.workflowSaveSummary.title = loaded ? `${editorGameLabel(state.editorGameId)} · ${saveMode} · 이번 변경 ${state.editorChangeCount.toLocaleString()}건` : "";
+  const savingNightly = loaded && stage === "save" && makesNightlyOutput;
+  const changes = savingNightly ? nightlySaveChanges(preparingNightly) : `변경 ${state.editorChangeCount.toLocaleString()}건`;
+  elements.workflowSaveSummary.textContent = loaded ? `${saveMode} · ${changes}` : "파일 대기";
+  elements.workflowSaveSummary.title = loaded ? `${editorGameLabel(state.editorGameId)} · ${saveMode} · ${savingNightly ? changes : "이번 " + changes}` : "";
+  const intro = savingNightly ? nightlySaveIntro : standardSaveIntro;
+  if (workflowSaveIntro.textContent !== intro) workflowSaveIntro.textContent = intro;
   renderEditorFallbackNotice();
   renderReleaseDetected(loaded && !stock);
   renderEditorSource();
@@ -3723,7 +3823,7 @@ async function chooseSource() {
 // 같은 폴더 선택창 하나로 정품 원본, 공개 한글 패치본, 내 수정본을 모두 받는다. 종류는 사용자가 말하지 않고 파일이 말한다:
 //  1) 폴더를 이름·크기·CUE로 훑어 정품 원본 세트와 한글패치가 적용된 BIN 후보를 찾고,
 //  2) 후보를 하나씩 전체 SHA-256으로 확인한다(정품 원본은 한글패치를 적용하는 길에서, 패치본은 편집 작업에서).
-// 정품 원본 세트와 패치본이 따로 들어 있으면 패치본(이어서 편집)을 먼저, 열 수 없으면(이전 버전 등) 정품 원본으로 시작한다. 합본 BIN 하나가
+// 일반 공개판에서는 정품 원본 세트와 패치본이 따로 들어 있으면 패치본을 먼저, 열 수 없으면 정품 원본으로 시작한다. 합본 BIN 하나가
 // 두 후보를 겸하는 게임(F: 원본과 결과의 크기가 같다)은 정품 원본으로 확인되는지 먼저 보고 아니면 패치본으로 읽는다.
 async function readEditorFolder(directoryHandle, release, signal) {
   let stock = null;
@@ -3752,6 +3852,8 @@ async function readEditorFolder(directoryHandle, release, signal) {
         else if(f.size===SOLO.target.size)solo.push(f);
       }
     }
+    // 나이틀리는 원본과 크기가 달라 구분된다. 조합이나 검증이 실패해도 원본을 대신 열어 편집을 초기화하지 않는다.
+    if (linked.length || solo.length) stock = null;
     if(linked.length&&solo.length)throw Error("단독 BIN과 F 연동 BIN을 따로 선택해 주세요.");
     if(solo.length){
       patched=await chooseSoloFiles(solo,{signal});
@@ -3913,7 +4015,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=7a5a3ad3',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=048b8ec4',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -4757,6 +4859,7 @@ function clearWorkflowDirectOutput() {
 // (모드 전환은 지우지 않는다).
 function clearEditorState() {
   editorNavigationSession = null;
+  resetOptionalF();
   clearEditorOwnedDraftMarkers();
   weaponNameControl.reset();unitWeaponEditor.reset();
   previewResources.clear();
@@ -4781,6 +4884,7 @@ function clearEditorState() {
   state.editorBaseReleaseId = null;
   state.editorRelease = null;
   state.editorChangeCount = 0;
+  nightlySaveCount = null;
   editorScrollSaved.clear();
   state.editorDisc = null;
   state.editorCueTracks = null;
@@ -4799,6 +4903,7 @@ function clearEditorState() {
   state.editorBusy = false;
   state.editorJobId = null;
   state.editorOperation = null;
+  state.editorExportCancelling = false;
   state.editorSequence += 1;
   state.editorSessionToken = null;
   state.editorSaveNameSupport = null;
@@ -5400,7 +5505,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=7a5a3ad3`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=048b8ec4`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -5560,6 +5665,7 @@ function beginEditorInspection(imageBlob, {
   const jobId = `editor-${Date.now()}-${state.editorSequence}-${Math.random().toString(16).slice(2, 10)}`;
   state.editorJobId = jobId;
   state.editorOperation = "INSPECT";
+  state.editorScan = null;
   state.editorBusy = true;
   showEditorProgress(canReusePatchVerification ? EDITOR_STAGES.inspect : INSPECT_STAGES["target-hash"]);
   updateControls();
@@ -5670,6 +5776,10 @@ function handleEditorWorkerMessage(event) {
     return;
   }
   if (message.jobId !== state.editorJobId) return;
+  // CANCEL can cross an already posted completion. Keep the worker session
+  // until its reply, but never publish that output or start its ZIP download.
+  const cancellingExport = state.editorOperation === "EXPORT" && state.editorExportCancelling;
+  if (cancellingExport && (message.type === "PROGRESS" || message.type === "STORAGE_BUDGET")) return;
   if(state.editorOperation?.startsWith('F_CAMPAIGN_')&&fCampaignSourceJob){
     if(message.type==='PROGRESS'){fCampaignSourcePanel.progress(message);return;}
     if(['F_CAMPAIGN_SOURCE_COMPLETE','ERROR','CANCELLED'].includes(message.type)){
@@ -5706,7 +5816,7 @@ function handleEditorWorkerMessage(event) {
     try{editorStorageUI.show(message.budget,state.editorEditRevision);if(Array.isArray(message.safetyWarnings)&&message.safetyWarnings.length)setEditorStatus(`공간 검사 완료 · 주의: ${message.safetyWarnings.join(' ')}`);}catch(error){editorStorageUI.failed();showEditorError('공간 결과를 읽지 못했습니다',error.message);}
     updateControls();return;
   }
-  if (message.type === "CANCELLED") {
+  if (message.type === "CANCELLED" || (cancellingExport && message.type === "EXPORT_COMPLETE")) {
     const operation = state.editorOperation;
     if(operation==='PREFLIGHT')editorStorageUI.cancelled();
     finishEditorOperation();
@@ -5798,6 +5908,9 @@ function handleEditorWorkerMessage(event) {
       failEditorSource("BIN/CUE 구성을 확인하지 못했습니다", koreanMessage(error, "검증된 트랙 구성이 아니어서 에디터를 열지 않았습니다."));
       return;
     }
+    // A refused or cancelled replacement must keep the existing F link.
+    // Only a fully accepted inspection takes ownership of the editor.
+    resetOptionalF();
     clearEditorDownloads();
     state.editorLocalImage = Boolean(context.localImage);
     state.editorInputSize = context.inputSize;
@@ -6192,6 +6305,7 @@ function updateEditorProgress(message) {
   const phases = {
     compress: ["수정한 게임 데이터를 다시 압축하고 있습니다", "새 게임 데이터가 원래 파일 자리에 들어가는지 확인합니다."],
     "output-hash": ["개인 수정 BIN을 확인하고 있습니다", "수정한 결과 전체의 SHA-256을 계산합니다."],
+    "linked-recovery": ["F 연동 BIN을 다시 확인하고 있습니다", "저장을 재개하기 전에 보관한 연동 BIN의 전체 SHA-256을 확인합니다."],
     "srw4-source": ["제4차 ROM을 확인하고 있습니다", "연결한 ROM과 적용할 기체 자료를 검사합니다."],
     "srw4-roster": ["제4차 기체 편성을 적용하고 있습니다", "연동판에 제4차 기체 편성과 지급 조건을 저장합니다."],
     "srw4-output": ["제4차 적용 결과를 확인하고 있습니다", "바뀐 구간을 검수본과 대조합니다."],
@@ -6228,6 +6342,7 @@ function finishEditorOperation() {
   state.editorBusy = false;
   state.editorJobId = null;
   state.editorOperation = null;
+  state.editorExportCancelling = false;
   elements.editorProgressPanel.setAttribute("aria-busy", "false");
   elements.editorCancelButton.hidden = true;
   elements.editorCancelButton.disabled = true;
@@ -6249,6 +6364,11 @@ function cancelEditorOperation() {
     return;
   }
   if (!state.editorBusy || !state.editorWorker || !state.editorJobId) return;
+  if (state.editorExportCancelling) return;
+  if (state.editorOperation === "EXPORT") {
+    state.editorExportCancelling = true;
+    elements.editorProgressDetail.textContent = "생성을 중단하고 있습니다.";
+  }
   elements.editorCancelButton.disabled = true;
   elements.cancelButton.disabled = true;
   setEditorStatus("중단 요청을 보내고 있습니다.");
@@ -6291,6 +6411,12 @@ function editorGrowthMessage(details) {
 // The copy for an ERROR message of the editor worker; the numbers the worker forwards (how far an export overshoots its
 // slot) are what let the message say by how much.
 function editorErrorCopy(message) {
+  if (message.error?.code === "NIGHTLY_RECONSTRUCTION_MISMATCH") {
+    return {
+      title: "편집본을 기준 BIN과 대조하지 못했습니다",
+      message: "편집할 때 사용한 같은 버전의 미편집 BIN과 편집본을 함께 선택하세요. F·제4차 연동 여부도 같아야 합니다. 지원 범위 밖의 변경이 있는 파일은 열 수 없습니다.",
+    };
+  }
   return friendlyEditorError(message.error?.code, message.error?.message, message.error?.details);
 }
 
@@ -10107,16 +10233,23 @@ function selectEditorTab(type, { render = true } = {}) {
   revealSelectedOption(type);
 }
 
+// "original" is the reopened file. "nightlyStock" is its verified unedited base.
+function nightlyEditsFrom(baseline) {
+  const edits = [];
+  for (const [kind, rows] of [["unit",state.editorUnits],["pilot",state.editorPilots],["weapon",state.editorWeapons]]) {
+    for (const row of rows) for (const field of row.nightlyEditableFields ?? []) {
+      if (!Object.hasOwn(row[baseline] ?? {}, field)) return null;
+      if (row[field] !== row[baseline][field]) edits.push({kind, id:row.recordIndex, field, value:row[field]});
+    }
+  }
+  return edits;
+}
+
 // 저장 요청: 세 표의 모든 행(읽기 전용 행은 원래 값 그대로)과 파일럿마다 원하는 특수능력 목록 전체.
 function buildEditorExportRequest() {
   if(state.editorProvenance==="nightly-linked"){
-    const nightlyEdits=[];
-    for(const [kind,rows] of [["unit",state.editorUnits],["pilot",state.editorPilots],["weapon",state.editorWeapons]]){
-      for(const row of rows)for(const field of row.nightlyEditableFields??[]){
-        if(row[field]!==row.original[field])nightlyEdits.push({kind,id:row.recordIndex,field,value:row[field]});
-      }
-    }
-    if(countEditorChanges()!==nightlyEdits.length)throw Error("이 버전에서 지원하지 않는 수정이 있습니다. 바뀐 값 목록에서 확인해 주세요.");
+    const nightlyEdits = nightlyEditsFrom("original");
+    if(!nightlyEdits || countEditorChanges()!==nightlyEdits.length)throw Error("이 버전에서 지원하지 않는 수정이 있습니다. 바뀐 값 목록에서 확인해 주세요.");
     return Object.freeze({sessionToken:state.editorSessionToken,nightlyEdits});
   }
   const unitFields = editorFieldsFor("unit");
@@ -10203,19 +10336,14 @@ async function startEditorOutputJob(type) {
   try{request=buildEditorExportRequest();}catch(error){
     showEditorError("편집값을 저장하지 않았습니다",koreanMessage(error,"지원하는 변경값만 저장할 수 있습니다."));return;
   }
-  if(type==='EXPORT'&&mountedSoloEditor()&&optionalFState?.token===state.editorSessionToken){
+  if(type==='EXPORT'&&mountedSoloEditor()&&optionalFLinked()){
    // The linked worker starts with clean bytes, not the reopened solo image.
    // Replay supported values from the authenticated clean baseline even when
    // this particular editor session made no further changes.
-   const edits=[];
-   for(const [kind,rows] of [['unit',state.editorUnits],['pilot',state.editorPilots],['weapon',state.editorWeapons]]){
-    for(const row of rows)for(const field of row.nightlyEditableFields??[]){
-     if(!Object.hasOwn(row.nightlyStock??{},field)){
-      showEditorError('F 연동판을 저장하지 못했습니다','이 편집값의 기준을 확인하지 못했습니다. 단독 편집본은 그대로 유지됩니다.');
-      return;
-     }
-     if(row[field]!==row.nightlyStock[field])edits.push({kind,id:row.recordIndex,field,value:row[field]});
-    }
+   const edits = nightlyEditsFrom("nightlyStock");
+   if (!edits) {
+    showEditorError('F 연동판을 저장하지 못했습니다','이 편집값의 기준을 확인하지 못했습니다. 단독 편집본은 그대로 유지됩니다.');
+    return;
    }
    // The active editor has already verified the exact Rev 1 cartridge. The
    // authenticated F base already carries its matching artwork and assets.
@@ -10364,7 +10492,11 @@ function installEditorDownload(result) {
     verifiedBinCrc32: result.optionalF ? result.verifiedBinCrc32 : undefined,
   }, { zip });
   const hasLinkedUnits=state.editorUnits.some(row=>row.srw4Native===true);
-  if(state.editorGameId==="srwf-final"&&(hasLinkedUnits||result.optionalF===true))startAutoCarryover(result.outputBlob,result.linkedBaseBlob);
+  // Numeric Nightly rows don't have the stable editor's srw4Native flag.
+  const linkedNightly=state.editorProvenance==="nightly-linked"
+    && SHARED_NIGHTLY_REOPEN_HASHES.includes(state.editorBaseTargetHash)
+    && result.linkedBaseBlob instanceof Blob && result.linkedBaseBlob.size===NIGHTLY.target.size;
+  if(state.editorGameId==="srwf-final"&&(hasLinkedUnits||result.optionalF===true||linkedNightly))startAutoCarryover(result.outputBlob,result.linkedBaseBlob);
   if(state.editorGameId==="srwf-f" && hasLinkedUnits)rememberedLinkedF=result.outputBlob;
   rememberEditorOutputReceipt(result.receipt);
   const summary = `${formatBytes(result.size)} · SHA-256 ${result.sha256} · ${state.workflowBaseKind === "stock" ? "원본 언어 유지" : releaseTag(state.editorBaseReleaseId) + " 기반"} · 개인용 BIN · 공개 릴리스가 아닙니다.`;
@@ -11302,7 +11434,7 @@ function updateControls() {
   elements.editorExportButton.hidden = false;
   elements.editorExportButton.textContent = state.editorDownloadUrls.length > 0 ? "BIN/CUE 결과" : "BIN/CUE 저장";
   elements.editorCancelButton.disabled = state.workflowZipController
-    ? state.workflowZipController.signal.aborted : !state.editorBusy;
+    ? state.workflowZipController.signal.aborted : !state.editorBusy || state.editorExportCancelling || Boolean(optionalFJob?.cancelRequested);
   byId('debugEntry').disabled=!state.editorSessionToken||controlsLocked||!state.editorDebugRows.length;
   byId('debugEntryReset').disabled=!state.editorSessionToken||controlsLocked||!state.editorDebugRows.length;
   syncOutputSwitchControls(controlsLocked);
@@ -11905,6 +12037,7 @@ function announce(message) {
 
 function handlePageHide(event) {
   if (!event?.persisted) {
+    resetOptionalF();
     clearDownloadArtifacts();
     clearEditorDownloads();
   }

@@ -80,6 +80,65 @@ test('srw4 intermission dispatch literals and branch resolve at its address',()=
 
 const dir=process.env.SRWF_GOLDEN_NIGHTLY_DIR;
 const linkedImage=dir&&join(dir,'linked.bin');
+async function withFreshFWorker(run){
+ const previous=globalThis.self;
+ const messages=[];
+ const scope=globalThis.self={postMessage:message=>messages.push(message)};
+ try{
+  await import('../assets/nightly-f-choice-worker.mjs?retry='+crypto.randomUUID());
+  await run(async data=>{
+   messages.length=0;
+   await scope.onmessage({data:{type:'export',edits:[],...data}});
+   return messages.slice();
+  });
+ }finally{
+  if(previous===undefined)delete globalThis.self;
+  else globalThis.self=previous;
+ }
+}
+
+test('a fresh F worker can abort recovery and rejects a matching size and claimed hash without valid bytes',async()=>{
+ const {NIGHTLY}=await import('../assets/nightly-build.mjs');
+ let reads=0;
+ class InvalidBase extends Blob{
+  get size(){return NIGHTLY.target.size;}
+  stream(){
+   if(++reads===1)self.onmessage({data:{type:'cancel'}});
+   return new Blob(['wrong']).stream();
+  }
+ }
+ await withFreshFWorker(async send=>{
+  const recoverBase=new InvalidBase();
+  assert.equal((await send({job:'abort',recoverBase})).at(-1).type,'cancelled');
+  const received=await send({job:'bad',recoverBase,sha256:NIGHTLY.target.sha256});
+  assert.equal(reads,2);
+  assert.equal(received.at(-1).type,'error');
+  assert.equal(received.some(m=>m.type==='exported'),false);
+  assert.equal((await send({job:'still-empty'})).at(-1).type,'error');
+ });
+});
+
+test('golden Nightly linked: a fresh F worker recovers once and exports F and Fourth with their verified hashes',{
+ timeout:180000,skip:!linkedImage||!existsSync(linkedImage),
+},async()=>{
+ const {NIGHTLY}=await import('../assets/nightly-build.mjs');
+ const recoverBase=await openAsBlob(linkedImage);
+ const stream=recoverBase.stream.bind(recoverBase);
+ let reads=0;
+ recoverBase.stream=()=>{reads++;return stream();};
+ await withFreshFWorker(async send=>{
+  for(const [request,expected] of [[{job:'recover',recoverBase,srw4Enabled:true},LINKED_SRW4_HASH],
+    [{job:'reuse'},NIGHTLY.target.sha256]]){
+   const messages=await send(request);
+   const result=messages.at(-1);
+   assert.equal(result.type,'exported',result.message);
+   assert.equal(result.result.sha256,expected);
+   assert.equal(result.result.receipt.baseTargetSha256,NIGHTLY.target.sha256);
+   assert.equal(reads,1);
+  }
+ });
+});
+
 test('golden Nightly linked: 4th SRW export writes the dispatch into the gap',{
  timeout:180000,skip:!linkedImage||!existsSync(linkedImage),
 },async()=>{
@@ -117,6 +176,7 @@ test('golden old SRW4 BIN and edits resave as verified r2 and reopen with either
  assert.equal(view.baseTargetSha256,BROKEN_SRW4_HASH);
  const clean=await save(session);
  assert.equal(clean.sha256,REPAIRED_SRW4_HASH);
+ assert.equal(clean.linkedBaseBlob,original);
  assert.equal(clean.receipt.baseTargetSha256,BROKEN_SRW4_HASH);
  assert.equal(clean.bytesChanged,3*2352);
  const cartridge=process.env.SRWF_GOLDEN_SRW4_ROM;
@@ -127,7 +187,12 @@ test('golden old SRW4 BIN and edits resave as verified r2 and reopen with either
  const edits=[{kind:'unit',id:1,field:'hp',value:2999}];
  const old=await openNightlyEditor(original,null);
  const oldEdit=await writeNightlyPreset(original,old.preset(edits));
+ const single=await inspect(oldEdit.outputBlob);
+ assert.equal(single.view.baseTargetSha256,BROKEN_SRW4_HASH);
+ assert.equal(single.view.targetHash,oldEdit.targetSha256);
+ assert.equal(single.view.units.find(row=>row.recordIndex===1).hp,2999);
  const fixed=await save((await inspect(oldEdit.outputBlob,original)).session);
+ assert.equal(fixed.linkedBaseBlob,original);
  assert.notEqual(fixed.sha256,oldEdit.targetSha256);
  assert.equal(fixed.sha256,(await save(session,edits)).sha256);
  for(const base of [original,clean.outputBlob]){
@@ -137,4 +202,5 @@ test('golden old SRW4 BIN and edits resave as verified r2 and reopen with either
  }
  const tampered=new Blob([fixed.outputBlob.slice(0,-1),Uint8Array.of(new Uint8Array(await fixed.outputBlob.slice(-1).arrayBuffer())[0]^1)]);
  await assert.rejects(openNightlyEditor(original,tampered),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
+ await assert.rejects(inspect(tampered),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
 });

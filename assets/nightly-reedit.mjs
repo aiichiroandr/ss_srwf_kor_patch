@@ -1,11 +1,11 @@
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
-import {inspectSoloBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&h=96bf0e22';
+import {inspectNightlyReplayBase,inspectVerifiedSoloLayout} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3463b918';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
-import {fieldSpecs,hashNightlyBlob,nightlyTables,readNightlyScalar,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=96bf0e22';
-import {decompressTsr,locateIsoFiles,previewEditorRecord,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
-import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=56675302';
+import {fieldSpecs,hashNightlyBlob,nightlyTables,readNightlyScalar,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3463b918';
+import {decompressTsr,locateIsoFiles,previewEditorRecord,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
+import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=3ec18c56';
 import {BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
-import {hasRelocatedSrw4Hook,relocateNightlySrw4Dispatch} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=a214815b';
+import {hasRelocatedSrw4Hook,relocateNightlySrw4Dispatch} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=cc4b4337';
 
 const kinds=['unit','pilot','weapon'];
 async function decoded(blob,file,signal){
@@ -23,7 +23,11 @@ function presetFor(rows){
 // customSha256: the caller's own full hash of this exact custom Blob, computed
 // in this worker a moment ago (never a value taken from a message).
 export async function openNightlyEditor(base,custom,{signal,expectSha256=null,verifiedBuiltSolo=false,verifyBuiltBase,customSha256=null}={}){
- const profile=base?.size===SOLO.target.size?await (verifiedBuiltSolo&&custom===null?inspectVerifiedSoloLayout:inspectSoloBase)(base,{signal}):await inspectLinkedNightlyBase(base,{signal,expectSha256,verifyBuiltBase:custom===null?verifyBuiltBase:undefined});
+ const profile=custom===null&&verifiedBuiltSolo&&base?.size===SOLO.target.size
+  ?await inspectVerifiedSoloLayout(base,{signal})
+  :custom===null&&base?.size!==SOLO.target.size&&typeof verifyBuiltBase==='function'
+   ?await inspectLinkedNightlyBase(base,{signal,expectSha256,verifyBuiltBase})
+   :await inspectNightlyReplayBase(base,{signal,expectSha256});
  if(custom!==null&&(!(custom instanceof Blob)||custom.size!==base.size))throw Error('같은 Nightly 빌드의 편집 BIN만 열 수 있습니다.');
  const {files}=profile;
  const raw=await decoded(base,files.tsr,signal);

@@ -235,11 +235,60 @@ test("stock inspection does not patch or open the editing screen automatically",
  assert.equal(workerNamed("srwf-local-editor-build"),undefined);
 });
 
-test("Android's Final 10M CUE set requests bounded reads before enabling patch actions", async () => {
+test("a raw Final original cannot take the place of a selected Nightly BIN", async () => {
+ const {NIGHTLY}=await import("../assets/nightly-build.mjs");
+ const {SOLO}=await import("../assets/nightly-solo-build.mjs");
+ for (const variant of [NIGHTLY, SOLO]) {
+  reset();
+  try {
+   const editor=await openSession("patched",viewFor());
+   const token=state.editorSessionToken, units=state.editorUnits;
+   picks.next.push(directory(file("stock.bin",FINAL_STOCK),file("nightly.bin",variant.target.size)));
+   await hooks.chooseSource();
+   const inspect=editor.last("INSPECT");
+   assert.equal(inspect.imageBlob.name,"nightly.bin");
+   assert.equal(inspect.descriptor.targetSha256,variant.target.sha256);
+   editor.emit({type:"ERROR",jobId:inspect.jobId,error:{code:"EDITOR_CUSTOM_PROVENANCE"}});
+   assert.equal(editor.last("INSPECT"),inspect);
+   assert.equal(state.editorSessionToken,token);
+   assert.equal(state.editorUnits,units);
+   assert.equal(state.editorBusy,false);
+   assert.ok(cardText().error);
+  } finally { reset(); }
+ }
+});
+
+test("mixed and ambiguous Nightly picks never silently reopen the accompanying original", async () => {
+ const {NIGHTLY}=await import("../assets/nightly-build.mjs");
+ const {SOLO}=await import("../assets/nightly-solo-build.mjs");
  reset();
- state.fileSystemSupported = false;
+ try {
+  const editor=await openSession("patched",viewFor());
+  const token=state.editorSessionToken, units=state.editorUnits, before=editor.last("INSPECT");
+  state.fileSystemSupported=false;
+  const picker=byId("editorSourceFiles");
+  for(const [sizes,reason] of [
+   [[SOLO.target.size,NIGHTLY.target.size],/단독 BIN과 F 연동 BIN/],
+   [Array(4).fill(NIGHTLY.target.size),/미편집 BIN/],
+  ]){
+   picker.files=[new SizedBlob(FINAL_STOCK,"stock.bin"),...sizes.map((size,i)=>new SizedBlob(size,"edit"+i+".bin"))];
+   picker.dispatchEvent({type:"change",target:picker});
+   await settle();
+   assert.match(cardText().error??"",reason);
+   assert.equal(editor.last("INSPECT"),before);
+   assert.equal(state.editorSessionToken,token);
+   assert.equal(state.editorUnits,units);
+   assert.equal(state.editorBusy,false);
+   assert.equal(prompts.length,0);
+  }
+ } finally { reset(); }
+});
+
+function finalCueFiles(pressing = "10M") {
  const disc = discSetForExpectedSize(FINAL_STOCK);
- const {cueName, trackNames} = disc.cueRepresentations.find(({cueName}) => cueName.includes("F Kanketsuhen"));
+ const {cueName, trackNames} = pressing === "10M"
+  ? disc.cueRepresentations.find(({cueName}) => cueName.includes("F Kanketsuhen"))
+  : {cueName:disc.cueName, trackNames:disc.tracks.map(track => track.name)};
  const lines = disc.tracks.flatMap(({number, mode, indexes}, index) => [
   `FILE "${trackNames[index]}" BINARY`,
   `  TRACK 0${number} ${mode}`,
@@ -251,8 +300,14 @@ test("Android's Final 10M CUE set requests bounded reads before enabling patch a
   ...Array(Math.floor(size / block.size)).fill(block),
   block.slice(0, size % block.size),
  ], trackNames[index]));
+ return [new File([cue], cueName), ...tracks];
+}
+
+test("Android's Final 10M CUE set requests bounded reads before enabling patch actions", async () => {
+ reset();
+ state.fileSystemSupported = false;
  const picker = byId("editorSourceFiles");
- picker.files = [new File([cue], cueName), ...tracks];
+ picker.files = finalCueFiles();
  picker.dispatchEvent({ type: "change", target: picker });
  await settle();
  const worker = workerNamed("srwf-local-data-editor");
@@ -1009,11 +1064,11 @@ test("skip-to-save copy reflects included edits only when the save route keeps t
 
 // ---- F link guidance and failure routing (2026-12-12 review) -------------------------------------------------------
 
-async function openSoloNightlySession() {
+async function openSoloNightlySession(view = nativeView()) {
  const { SOLO } = await import("../assets/nightly-solo-build.mjs");
  const { NIGHTLY } = await import("../assets/nightly-build.mjs");
  const { SOLO_SRW4_HASH } = await import("../assets/nightly-srw4-profile.mjs");
- await openSession("stock", nativeView());
+ await openSession("stock", view);
  Object.assign(state, {
   release: SOLO, editorBaseReleaseId: SOLO.id, editorBaseTargetHash: SOLO_SRW4_HASH,
   editorProvenance: "nightly-linked", workflowBaseKind: "korean",
@@ -1021,6 +1076,300 @@ async function openSoloNightlySession() {
  hooks.navigateWorkflow("editor");
  return { SOLO, NIGHTLY };
 }
+
+function beginFLink(nightly) {
+ const donor = byId("nightlyFChoiceFile");
+ donor.files = [new SizedBlob(nightly.descriptor.donorSize, "F Track 1.bin")];
+ donor.dispatchEvent({ type: "change", target: donor });
+ const worker = workers.at(-1);
+ return {worker, job: worker.last("connect").job};
+}
+function inspectAnotherSolo(solo, outcome = "INSPECT_COMPLETE") {
+ hooks.beginEditorInspection(new SizedBlob(solo.target.size, "other.bin"),
+  {localImage:true, origin:"patched", release:solo});
+ const editor = workerNamed("srwf-local-data-editor");
+ reply(editor, outcome, {
+  view:viewFor({provenanceMode:"nightly-linked", base:solo.id, targetHash:solo.target.sha256}),
+  error:{code:"EDITOR_CUSTOM_PROVENANCE"},
+ });
+ return editor;
+}
+
+test("Nightly save separates reopened edits from this session and explains how to reopen the BIN", async () => {
+ reset();
+ try {
+  const view = nativeView();
+  Object.assign(view.units[0], {hp:2999, nightlyEditableFields:["hp"], nightlyStock:{hp:1000}});
+  const {NIGHTLY} = await openSoloNightlySession(view);
+  const {worker, job} = beginFLink(NIGHTLY);
+  worker.emit({type:"connected", job, sha256:NIGHTLY.target.sha256});
+  const summary = byId("workflowSaveSummary");
+  const intro = byId("workflowSaveRegion").querySelector(".editor-intro");
+  byId("editorExportButton").click();
+  assert.equal(worker.last("export").srw4Enabled, true);
+  assert.deepEqual(worker.last("export").edits, [{kind:"unit", id:1, field:"hp", value:2999}]);
+  assert.match(summary.textContent, /F 연동 · 제4차 연동 · 저장본 편집 1건\(기본판 대비\) · 이번 변경 0건/);
+  assert.match(byId("originLine").textContent, /^입력 BIN · .*단독/);
+  assert.ok(summary.title.includes(summary.textContent));
+  assert.match(intro.textContent, /원본은 바뀌지 않습니다\. 같은 브라우저에서 저장한 BIN을 다시 열어 이어서 편집/);
+  assert.match(intro.textContent, /같은 버전·연동 구성의 미편집 BIN을 함께 고르세요/);
+  worker.emit({type:"cancelled", job:worker.last("export").job});
+  for (const [hp, remaining] of [[3100,1], [1000,0]]) {
+   byId("workflowBackEditor").click();
+   assert.doesNotMatch(byId("originLine").textContent, /^입력 BIN/);
+   const input = byId("unitStatsForm").querySelector('[data-editor-field="hp"]');
+   input.value = String(hp);
+   input.dispatchEvent({type:"input",target:input});
+   byId("editorExportButton").click();
+   assert.equal(worker.last("export").edits.length, remaining);
+   assert.ok(summary.textContent.endsWith(`저장본 편집 ${remaining}건(기본판 대비) · 이번 변경 1건`), summary.textContent);
+   worker.emit({type:"cancelled", job:worker.last("export").job});
+  }
+  reset();
+  await openSession("stock", nativeView());
+  chooseOriginal();
+  await hooks.prepareWorkflow("save");
+  assert.equal(summary.textContent, "원본 언어 · 변경 0건");
+  assert.match(intro.textContent, /원본은 바뀌지 않습니다\. 저장한 BIN과 CUE를 함께 선택/);
+  assert.doesNotMatch(intro.textContent, /미편집 BIN/);
+ } finally { reset(); }
+});
+
+test("Nightly repair counts pilot and weapon edits once per revision without replaying them as new changes", async () => {
+ reset();
+ try {
+  const view = nativeView();
+  let reads = 0;
+  Object.assign(view.pilots[0], {atk:90, nightlyEditableFields:["atk"], nightlyStock:{get atk(){reads++; return 80;}}});
+  Object.assign(view.weapons[0], {postMove:true, nightlyEditableFields:["postMove"], nightlyStock:{postMove:false}});
+  const {NIGHTLY} = await openSoloNightlySession(view);
+  const {BROKEN_SRW4_HASH} = await import("../assets/nightly-srw4-profile.mjs");
+  Object.assign(state, {release:NIGHTLY, editorBaseReleaseId:NIGHTLY.id, editorBaseTargetHash:BROKEN_SRW4_HASH,
+   workflowStockSelection:null, editorDisc:{kind:"personal",srw4Base:true,baseReleaseId:NIGHTLY.id}});
+  byId("editorExportButton").click();
+  const editor = workerNamed("srwf-local-data-editor");
+  const job = editor.last("EXPORT");
+  assert.deepEqual(job.request.nightlyEdits, []);
+  assert.match(byId("workflowSaveSummary").textContent, /1화 멈춤 자동 수정 · 저장본 편집 2건\(기본판 대비\) · 이번 변경 0건/);
+  const afterSave = reads;
+  hooks.syncModeUi();
+  hooks.syncModeUi();
+  assert.equal(reads, afterSave);
+  editor.emit({type:"CANCELLED", jobId:job.jobId});
+ } finally { reset(); }
+});
+
+test("F link: only an accepted replacement clears the link, worker and output routing", async () => {
+ reset();
+ const {SOLO, NIGHTLY} = await openSoloNightlySession();
+ try {
+  const {worker, job} = beginFLink(NIGHTLY);
+  worker.emit({type:"connected", job, sha256:NIGHTLY.target.sha256});
+  const originalToken = state.editorSessionToken;
+  for (const outcome of ["ERROR","CANCELLED"]) {
+   inspectAnotherSolo(SOLO, outcome);
+   assert.equal(state.editorSessionToken, originalToken);
+   assert.equal(worker.terminated, false);
+   assert.equal(byId("nightlyFChoiceOpen").textContent, "F 연동 해제");
+   assert.match(byId("workflowSaveSummary").textContent, /F 연동/);
+  }
+  const editor = inspectAnotherSolo(SOLO);
+  hooks.navigateWorkflow("editor");
+  assert.notEqual(state.editorSessionToken, originalToken);
+  assert.equal(worker.terminated, true);
+  assert.equal(byId("nightlyFChoiceOpen").textContent, "① 완결편 원본 고르기");
+  assert.equal(byId("nightlyFChoiceStatus").textContent, "완결편 단독");
+  assert.match(byId("workflowSaveSummary").textContent, /완결편 단독/);
+  byId("editorExportButton").click();
+  assert.equal(editor.last("EXPORT").request.sessionToken, state.editorSessionToken);
+  assert.equal(worker.last("export"), undefined);
+ } finally { reset(); }
+});
+
+test("F link: a cancelled worker cannot stop a later connection or survive an editor reset", async () => {
+ reset();
+ const {NIGHTLY} = await openSoloNightlySession();
+ try {
+  const first = beginFLink(NIGHTLY);
+  byId("nightlyFChoiceCancel").click();
+  assert.equal(first.worker.terminated, true);
+  const second = beginFLink(NIGHTLY);
+  assert.notEqual(second.worker, first.worker);
+  first.worker.emit({type:"connected", job:first.job, sha256:NIGHTLY.target.sha256});
+  for (const type of ["messageerror","error"]) {
+   for (const listener of first.worker.listeners.get(type)) listener({});
+  }
+  assert.equal(second.worker.terminated, false);
+  assert.equal(state.editorBusy, true);
+  assert.equal(byId("nightlyFChoiceOpen").textContent, "F 본편 고르기");
+  second.worker.emit({type:"connected", job:second.job, sha256:NIGHTLY.target.sha256});
+  assert.equal(byId("nightlyFChoiceOpen").textContent, "F 연동 해제");
+  hooks.clearEditorState();
+  assert.equal(second.worker.terminated, true);
+  assert.equal(byId("nightlyFChoiceStatus").textContent, "완결편 단독");
+ } finally { reset(); }
+});
+
+test("F link: retry after an export worker crash or timeout cannot switch to solo", async () => {
+ for (const failure of ["error", "messageerror", "timeout"]) {
+  reset();
+  const {SOLO, NIGHTLY} = await openSoloNightlySession();
+  const fourth = failure !== "error";
+  if (!fourth) state.editorBaseTargetHash = SOLO.target.sha256;
+  const {worker, job} = beginFLink(NIGHTLY);
+  const linkedBaseBlob = new SizedBlob(NIGHTLY.target.size, "linked.bin");
+  worker.emit({type:"connected", job, sha256:NIGHTLY.target.sha256, linkedBaseBlob});
+  const schedule = globalThis.setTimeout;
+  try {
+   let timeout;
+   globalThis.setTimeout = (fn, ms, ...args) => {
+    if (ms === 120000) timeout = fn;
+    return schedule(fn, ms, ...args);
+   };
+   byId("editorExportButton").click();
+   const first = worker.last("export");
+   assert.equal(first.srw4Enabled, fourth);
+   assert.equal(first.recoverBase, undefined);
+   if (failure === "timeout") timeout();
+   else for (const listener of worker.listeners.get(failure)) listener({});
+   assert.equal(worker.terminated, true);
+   assert.equal(byId("workflowSaveButton").disabled, false);
+   assert.match(byId("workflowSaveSummary").textContent, /F 연동/);
+   assert.equal(byId("nightlyFChoiceOpen").textContent, "F 연동 해제");
+   byId("workflowSaveButton").click();
+   const replacement = workers.at(-1);
+   const retry = replacement.last("export");
+   assert.notEqual(replacement, worker);
+   assert.equal(retry.recoverBase, linkedBaseBlob);
+   assert.equal(retry.srw4Enabled, fourth);
+   assert.deepEqual(retry.edits, first.edits);
+   assert.equal(workerNamed("srwf-local-data-editor").last("EXPORT"), undefined);
+   // An abort before hashing finishes must leave the base available for another try.
+   byId("editorCancelButton").click();
+   replacement.emit({type:"cancelled", job:retry.job});
+   byId("workflowSaveButton").click();
+   const again = replacement.last("export");
+   assert.notEqual(again.job, retry.job);
+   assert.equal(again.recoverBase, linkedBaseBlob);
+   replacement.emit({type:"error", job:again.job, message:"검증 오류"});
+   byId("workflowBackEditor").click();
+   byId("nightlyFChoiceOpen").click();
+   byId("editorExportButton").click();
+   assert.equal(workerNamed("srwf-local-data-editor").last("EXPORT").request.sessionToken, state.editorSessionToken);
+  } finally {
+   globalThis.setTimeout = schedule;
+   reset();
+  }
+ }
+});
+
+test("F link: a file picker from the previous session cannot submit a stale original", async () => {
+ reset();
+ const {SOLO} = await openSoloNightlySession();
+ try {
+  state.workflowStockSelection = null;
+  state.fileSystemSupported = false;
+  hooks.navigateWorkflow("editor");
+  byId("nightlyFChoiceOpen").click();
+  const stock = byId("nightlyFChoiceStock");
+  inspectAnotherSolo(SOLO);
+  stock.files = [new SizedBlob(123, "stale.bin")];
+  stock.dispatchEvent({type:"change", target:stock});
+  await settle();
+  assert.equal(byId("nightlyFChoiceStatus").textContent, "완결편 단독");
+  assert.equal(state.editorBusy, false);
+ } finally { reset(); }
+});
+
+test("Nightly edit mismatch explains which base to select and keeps the open session", async () => {
+ reset();
+ const {NIGHTLY} = await openSoloNightlySession();
+ try {
+  const token = state.editorSessionToken;
+  hooks.beginEditorInspection(new SizedBlob(NIGHTLY.target.size, "custom.bin"),
+   {localImage:true, origin:"patched", release:NIGHTLY});
+  reply(workerNamed("srwf-local-data-editor"), "ERROR",
+   {error:{code:"NIGHTLY_RECONSTRUCTION_MISMATCH",message:"untrusted worker detail"}});
+  assert.equal(state.editorSessionToken, token);
+  assert.equal(byId("editorSourceError").hidden, false);
+  assert.match(byId("editorSourceErrorTitle").textContent, /편집본/);
+  assert.match(byId("editorSourceErrorMessage").textContent, /편집할 때.*미편집 BIN.*함께/);
+  assert.doesNotMatch(byId("editorSourceErrorMessage").textContent, /untrusted/);
+ } finally { reset(); }
+});
+
+for(const lane of ["F", "F + Fourth", "repaired F + Fourth", "solo + Fourth"]){
+ test(`Nightly carryover on re-export uses the matching clean linked BIN (${lane})`, async () => {
+  reset();
+  const {NIGHTLY,SOLO}=await openSoloNightlySession();
+  const {LINKED_SRW4_HASH,BROKEN_SRW4_HASH,SOLO_SRW4_HASH}=await import("../assets/nightly-srw4-profile.mjs");
+  const solo=lane==="solo + Fourth", release=solo?SOLO:NIGHTLY, size=release.target.size;
+  const baseTargetSha256=solo?SOLO_SRW4_HASH:lane==="F"?NIGHTLY.target.sha256:lane==="F + Fourth"?LINKED_SRW4_HASH:BROKEN_SRW4_HASH;
+  const sha256="1".repeat(64),outputBlob=new SizedBlob(size,"edited.bin"),linkedBaseBlob=new SizedBlob(size,"clean.bin");
+  const f=byId("autoCarryoverF"),save=byId("autoCarryoverSave");
+  try {
+   Object.assign(state,{release,editorBaseReleaseId:release.id,editorBaseTargetHash:baseTargetSha256,
+    editorTargetHash:"2".repeat(64),editorInputSize:size,editorCanonicalSize:size,workflowStockSelection:null,
+    editorDisc:{kind:"personal",srw4Base:lane!=="F",baseReleaseId:release.id}});
+   assert.ok(!state.editorUnits.some(row=>row.srw4Native));
+   const editor=workerNamed("srwf-local-data-editor");
+   byId("editorExportButton").click();
+   editor.emit({type:"EXPORT_COMPLETE",jobId:editor.last("EXPORT").jobId,result:{
+    outputBlob,linkedBaseBlob,size,sha256,bytesChanged:2352,
+    receipt:{schema:"srwf.editor-output-receipt.v1",gameId:release.gameId,baseTargetSha256,size,sha256}}});
+   assert.equal(state.workflowOutput?.sha256,sha256);
+   assert.equal(byId("autoCarryover").hidden,solo);
+   if(!solo){
+    f.files=[new SizedBlob(FINAL_STOCK,"F.bin")];
+    save.files=[new SizedBlob(32768,"F.bcr")];
+    save.dispatchEvent({type:"change",target:save});
+    const request=workerNamed("srwf-auto-carryover").last("AUTO");
+    assert.equal(request.finalDisc,outputBlob);
+    assert.equal(request.finalBaseDisc,linkedBaseBlob);
+   }
+  } finally {
+   byId("editorCancelButton").click();
+   f.files=[];save.files=[];
+   reset();
+  }
+ });
+}
+
+test("a cancelled Fourth repair ignores even a queued EXPORT_COMPLETE and allows a fresh save", async () => {
+ reset();
+ const {NIGHTLY} = await openSoloNightlySession();
+ const {BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH} = await import("../assets/nightly-srw4-profile.mjs");
+ const size = NIGHTLY.target.size, sha256 = REPAIRED_SRW4_HASH;
+ const result = {outputBlob:new SizedBlob(size, "repaired.bin"), size, bytesChanged:3*2352, sha256,
+  receipt:{schema:"srwf.editor-output-receipt.v1",gameId:NIGHTLY.gameId,baseTargetSha256:BROKEN_SRW4_HASH,size,sha256}};
+ try {
+  Object.assign(state,{release:NIGHTLY, editorBaseReleaseId:NIGHTLY.id, editorBaseTargetHash:BROKEN_SRW4_HASH,
+   editorTargetHash:BROKEN_SRW4_HASH, editorInputSize:size, editorCanonicalSize:size, workflowStockSelection:null,
+   editorDisc:{kind:"personal",srw4Base:true,baseReleaseId:NIGHTLY.id}});
+  const editor = workerNamed("srwf-local-data-editor");
+  byId("editorExportButton").click();
+  const jobId = editor.last("EXPORT").jobId;
+  byId("editorCancelButton").click();
+  assert.equal(editor.last("CANCEL").jobId, jobId);
+  editor.emit({type:"PROGRESS", jobId, phase:"output-hash", processed:95, total:100});
+  assert.equal(byId("editorCancelButton").disabled, true);
+  editor.emit({type:"EXPORT_COMPLETE", jobId, result});
+  assert.equal(state.workflowOutput, null);
+  assert.equal(state.workflowZipController, null);
+  assert.equal(state.editorBusy, false);
+  assert.equal(byId("editorProgressPanel").hidden, true);
+  assert.equal(byId("workflowSaveButton").hidden, false);
+  byId("workflowSaveButton").click();
+  const second = editor.last("EXPORT").jobId;
+  assert.notEqual(second, jobId);
+  editor.emit({type:"EXPORT_COMPLETE", jobId, result});
+  assert.equal(state.workflowOutput, null);
+  editor.emit({type:"EXPORT_COMPLETE", jobId:second, result});
+  assert.equal(state.workflowOutput?.sha256, sha256);
+  assert.ok(state.workflowZipController);
+  byId("editorCancelButton").click();
+ } finally { reset(); }
+});
 
 test("only the affected F + Fourth base shows the episode 1 repair at open and save", async () => {
  reset();
@@ -1095,6 +1444,111 @@ test("F link: save descriptions and the Nightly status follow the real output, s
   byId("nightlyFChoiceOpen").click();
   assert.doesNotMatch(fourthNotes(), /기존 인터미션/);
   assert.match(byId("workflowSkipEditorDesc").textContent, /완결편 단독 BIN\/CUE를 만들어 ZIP/);
+ } finally { reset(); }
+});
+
+test("F link: reopened solo accepts split Final sets from mobile folders, files and desktop folders", async t => {
+ reset();
+ await openSoloNightlySession();
+ const originalSlice = File.prototype.slice;
+ const canonical = discSetForExpectedSize(FINAL_STOCK).mergedName;
+ const reads = [];
+ // Stop at the first hash read of the normalized image. No game data or
+ // expensive synthetic full-image hash is needed to exercise all pickers.
+ t.mock.method(File.prototype, "slice", function(start, end, ...args) {
+  if (this.name !== canonical) return originalSlice.call(this, start, end, ...args);
+  reads.push([this.size, start, end]);
+  throw new DOMException("simulated read failure", "NotReadableError");
+ });
+ try {
+  state.workflowStockSelection = null;
+  hooks.navigateWorkflow("editor");
+  const action = byId("nightlyFChoiceOpen");
+  const folder = byId("nightlyFChoiceFolder");
+  const stock = byId("nightlyFChoiceStock");
+  for (const mode of ["folder","files","desktop"]) {
+   const files = finalCueFiles(mode === "files" ? "11M" : "10M");
+   state.fileSystemSupported = mode === "desktop";
+   if (mode === "desktop") {
+    picks.next.push(directory(...files.map(f => ({kind:"file",name:f.name,getFile:async()=>f}))));
+   } else if (mode === "folder") {
+    folder.webkitdirectory = true;
+    for (const f of files) Object.defineProperty(f, "webkitRelativePath", {value:"Final/"+f.name});
+    const nested = new File(["bad"], files[0].name);
+    Object.defineProperty(nested, "webkitRelativePath", {value:"Final/old/"+nested.name});
+    files.push(nested);
+   } else delete folder.webkitdirectory;
+   action.click();
+   if (mode !== "desktop") {
+    const input = mode === "files" ? stock : folder;
+    input.files = files;
+    input.dispatchEvent({type:"change",target:input});
+   }
+   await settle();
+   const [size, start, end] = reads.shift() ?? [];
+   assert.equal(size, FINAL_STOCK, mode+" "+byId("nightlyFChoiceStatus").textContent);
+   assert.equal(start, 0);
+   assert.ok(end > 0 && end <= 4*1024*1024);
+   assert.equal(action.textContent, "① 완결편 원본 고르기");
+   assert.equal(state.editorBusy, false);
+   assert.match(byId("nightlyFChoiceStatus").textContent, /읽지 못했습니다/);
+   assert.equal(workers.some(worker => worker.last("connect")), false);
+  }
+ } finally {
+  delete byId("nightlyFChoiceFolder").webkitdirectory;
+  reset();
+ }
+});
+
+test("F link: a nested Final set offers direct multi-file selection and rejects a damaged 10M tail", async () => {
+ reset();
+ await openSoloNightlySession();
+ const folder = byId("nightlyFChoiceFolder"), action = byId("nightlyFChoiceOpen");
+ const input = byId("nightlyFChoiceStock"), click = input.click;
+ try {
+  state.workflowStockSelection = null;
+  state.fileSystemSupported = false;
+  hooks.navigateWorkflow("editor");
+  const files = finalCueFiles();
+  folder.webkitdirectory = true;
+  action.click();
+  for (const file of files) Object.defineProperty(file, "webkitRelativePath", {value:"parent/Final/"+file.name});
+  folder.files = files;
+  folder.dispatchEvent({type:"change",target:folder});
+  await settle();
+  assert.match(byId("nightlyFChoiceStatus").textContent, /원본을 찾지 못했습니다.*직접 선택/);
+  let opened = false;
+  input.click = () => { opened = true; };
+  action.click();
+  assert.equal(opened, true);
+  assert.match(html, /id="nightlyFChoiceStock"[^>]*accept="[^"]*\.cue"[^>]*multiple/);
+  const audio = files[3];
+  input.files = [...files.slice(0,3),new File([audio.slice(0,-1),"x"], audio.name)];
+  input.dispatchEvent({type:"change",target:input});
+  await settle();
+  assert.match(byId("nightlyFChoiceStatus").textContent, /10M.*원본 CUE/);
+  assert.equal(action.textContent, "① 완결편 원본 고르기");
+  assert.equal(state.editorBusy, false);
+ } finally {
+  input.click = click;
+  delete folder.webkitdirectory;
+  reset();
+ }
+});
+
+test("F link: a 10M merged BIN requests the original CUE set, never a filename-only shift", async () => {
+ reset();
+ await openSoloNightlySession();
+ try {
+  state.workflowStockSelection = null;
+  hooks.navigateWorkflow("editor");
+  const name = discSetForExpectedSize(FINAL_STOCK).cueRepresentations[1].mergedName;
+  picks.next.push(directory(file(name, FINAL_STOCK)));
+  byId("nightlyFChoiceOpen").click();
+  await settle();
+  assert.match(byId("nightlyFChoiceStatus").textContent, /10M.*CUE.*BIN/);
+  assert.equal(byId("nightlyFChoiceOpen").textContent, "① 완결편 원본 고르기");
+  assert.equal(state.editorBusy, false);
  } finally { reset(); }
 });
 
@@ -1196,6 +1650,81 @@ test("a stable editor build cancelled before its prepare reply does not start th
  assert.equal(build.terminated, true);
  assert.equal(state.editorBuild, null);
  reset();
+});
+
+test("the first cancel during inspection after a Nightly build stops the active worker", async () => {
+ reset();
+ const {SOLO} = await import("../assets/nightly-solo-build.mjs");
+ try {
+  await openSession("stock",nativeView());
+  state.release=SOLO;
+  await hooks.prepareWorkflow("editor");
+  const build=workerNamed("srwf-local-editor-build");
+  const jobId=build.last("PREPARE_SOURCE").jobId;
+  build.emit({type:"complete",jobId,preparationToken:"verified"});
+  build.emit({type:"complete",jobId,result:{outputBlob:new SizedBlob(SOLO.target.size,"solo.bin"),targetSha256:SOLO.target.sha256}});
+  const editor=workerNamed("srwf-local-data-editor");
+  const inspect=editor.last("INSPECT");
+  assert.equal(inspect.imageBlob.size,SOLO.target.size);
+  assert.equal(byId("cancelButton").disabled,false);
+  byId("cancelButton").click();
+  assert.equal(editor.last("CANCEL")?.jobId,inspect.jobId);
+  editor.emit({type:"CANCELLED",jobId:inspect.jobId});
+  assert.equal(state.editorBusy,false);
+  assert.equal(state.workflowBaseKind,"stock");
+ } finally {reset();}
+});
+
+test("Nightly skip after an original-language export never offers the previous BIN",async()=>{
+ reset();
+ const {SOLO}=await import("../assets/nightly-solo-build.mjs");
+ try{
+  const editor=await openSession("stock",nativeView());
+  chooseOriginal();
+  await hooks.prepareWorkflow("save");
+  await hooks.exportEditorImage();
+  editor.emit({type:"EXPORT_COMPLETE",jobId:editor.last("EXPORT").jobId,result:{
+   outputBlob:new SizedBlob(FINAL_STOCK,"original.bin"),sha256:STOCK_HASH,size:FINAL_STOCK,bytesChanged:0,
+   receipt:{schema:"srwf.editor-output-receipt.v1",gameId:SOLO.gameId,baseTargetSha256:STOCK_HASH,size:FINAL_STOCK,sha256:STOCK_HASH}
+  }});
+  assert.equal(state.workflowOutput?.sha256,STOCK_HASH);
+  assert.equal(state.editorDownloadUrls.length,2);
+  byId("workflowBackSetup").click();
+  byId("languageKorean").checked=true;
+  byId("languageOriginal").checked=false;
+  byId("languageKorean").dispatchEvent({type:"change"});
+  state.release=SOLO;
+  hooks.syncModeUi();
+  await hooks.prepareWorkflow("save");
+  assert.equal(state.editorDownloadUrls.length,0);
+  assert.equal(state.workflowOutput,null);
+  assert.equal(workerNamed("srwf-local-editor-build").last("PREPARE_SOURCE").descriptor.targetSize,SOLO.target.size);
+ } finally {reset();}
+});
+
+test("F link: a pending F folder scan blocks standalone export and can be cancelled",async()=>{
+ reset();
+ const {NIGHTLY}=await openSoloNightlySession();
+ let resolveFile;
+ const delayed=new Promise(resolve=>{resolveFile=resolve;});
+ try{
+  picks.next.push(directory({kind:"file",name:"Track1.bin",getFile:()=>delayed}));
+  byId("nightlyFChoiceOpen").click();
+  await settle();
+  assert.match(byId("nightlyFChoiceStatus").textContent,/찾고 있습니다/);
+  assert.equal(byId("editorExportButton").disabled,true);
+  assert.equal(byId("nightlyFChoiceCancel").hidden,false);
+  byId("nightlyFChoiceCancel").click();
+  assert.equal(byId("editorExportButton").disabled,false);
+  const next=beginFLink(NIGHTLY);
+  resolveFile(new SizedBlob(NIGHTLY.descriptor.donorSize,"Track1.bin"));
+  await settle();
+  assert.equal(next.worker.messages.filter(x=>x.type==="connect").length,1);
+  assert.equal(state.editorBusy,true);
+  assert.equal(byId("nightlyFChoiceOpen").disabled,true);
+  next.worker.emit({type:"connected",job:next.job,sha256:NIGHTLY.target.sha256});
+  assert.equal(byId("nightlyFChoiceOpen").textContent,"F 연동 해제");
+ }finally{resolveFile(null);reset();}
 });
 
 test("a Nightly session hides the capacity check that would build a whole BIN", async () => {

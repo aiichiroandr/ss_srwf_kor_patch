@@ -2,7 +2,7 @@
 // hash, then restore their authenticated states. Unknown modifications remain
 // errors; no writable hash mask is widened.
 import {applySpawnCapacity,normalizeSpawnCapacity,spawnCapacityInfo} from './editor-spawn-capacity.mjs?v=20261113-alicecopies1&h=1d6bfffa';
-import {inspectCollectionCode,setCollectionCode} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=f6acc47c';
+import {inspectCollectionCode,setCollectionCode} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=4b6272c3';
 import {inspectCriticalFix,normalizeCriticalFix,setCriticalFix} from './editor-critical-fix.mjs?v=20261113-alicecopies1&h=42e267fb';
 import {ownData} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {dictionaryPortraitExecState,setDictionaryPortraitExec} from './editor-dictionary-portraits.mjs?v=20261113-alicecopies1&h=33ec7d20';

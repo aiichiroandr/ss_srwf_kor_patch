@@ -18,7 +18,18 @@ export function createSrw4SourcePanel(root, host) {
   const open=node('button','제4차 ROM 연동','record-tool'); open.type='button';open.id='srw4SourceOpen';
   const undo=node('button','가져오기 취소','record-tool');undo.type='button';undo.hidden=true;undo.title='이번 가져오기로 추가된 형태를 함께 제거하고 기존 기체와 개인 편집은 유지합니다.';
   const cancel=node('button','중단','record-tool'); cancel.type='button'; cancel.hidden=true;
-  const file=node('input'); file.type='file'; file.accept='.sfc,.smc,.zip'; file.hidden=true;
+  // Each accepted BIN owns its own picker. A delayed native change still
+  // targets the previous element, even if the new session opened a picker.
+  function createPicker(){
+    const input=node('input');input.type='file';input.accept='.sfc,.smc,.zip';input.hidden=true;
+    input.addEventListener('change',()=>{
+      const source=input.files?.[0];
+      input.value='';
+      if(input===file&&source)void run(source);
+    });
+    return input;
+  }
+  let file=createPicker();
   const status=node('p',instructions);status.setAttribute('role','status');
   status.id='srw4SourceStatus';
   const availability=node('p');availability.id='srw4SourceAvailability';availability.setAttribute('role','status');
@@ -94,9 +105,12 @@ export function createSrw4SourcePanel(root, host) {
   }
   async function run(source,undoImport=false) {
     if(working||host.unavailableReason?.()||!host.canConnect())return;
+    const picker=file;
     working=true;refresh();progress.hidden=false;progress.removeAttribute('value');status.textContent=source?'제4차 원본을 읽고 있습니다…':undoImport?'가져오기 취소 중…':'연결 해제 중…';
     try {
-      const next=await(undoImport?host.undo():host.connect(source));report=next;
+      const next=await(undoImport?host.undo():host.connect(source));
+      if(picker!==file)return;
+      report=next;
       const mode=host.nightly?.();
       if(report||(mode&&typeof installedAlice==='boolean'))status.textContent=sourceStatus(mode);
       else if(undoImport)status.textContent='제4차 가져오기를 취소했습니다. 기존 기체와 개인 편집은 유지했습니다.';
@@ -104,8 +118,9 @@ export function createSrw4SourcePanel(root, host) {
       status.title=report?`${report.identity.title??'제4차 Rev 1'} · SHA-256 ${report.identity.sha256}`:'';
       render();
     } catch(error) {
+      if(picker!==file)return;
       status.textContent=error?.name==='AbortError'?'자료 확인을 중단했습니다.':error?.message??'제4차 원본을 확인하지 못했습니다.';
-    } finally {working=false;progress.hidden=true;file.value='';refresh();}
+    } finally {if(picker===file){working=false;progress.hidden=true;refresh();}}
   }
   open.addEventListener('click',()=>{
     if(open.disabled)return;
@@ -114,9 +129,11 @@ export function createSrw4SourcePanel(root, host) {
   });
   undo.addEventListener('click',()=>run(null,true));
   cancel.addEventListener('click',()=>host.cancel?.());
-  file.addEventListener('change',()=>{if(file.files?.[0])void run(file.files[0]);});
   refresh();
-  return Object.freeze({refresh,reset(verifiedInstall){report=null;progress.hidden=true;
+  return Object.freeze({refresh,reset(verifiedInstall){
+    const next=createPicker();
+    file.replaceWith(next);file=next;
+    report=null;working=false;progress.hidden=true;
     installedAlice=verifiedInstall?.aliceEnabled;
     lastMode=host.nightly?.();
     status.title='';status.textContent=sourceStatus(lastMode);render();refresh();},progress(value){

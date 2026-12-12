@@ -1,8 +1,8 @@
 // Development-only CD-image carriers. Neither adapter changes editor availability.
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1eec602d';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
 import {isAliceFBase} from './editor-alice-f-profile.mjs?v=20261113-alicecopies1&h=8494b176';
 import {ALICE_F_SCENARIO_PROFILE} from './editor-alice-f-scenario-profile.mjs?v=20261113-alicecopies1&h=0618c0f3';
-import {normalizeAliceFScenario,changeAliceFScenario,hasAliceFScenarioCandidate} from './editor-alice-f-scenario.mjs?v=20261113-alicecopies1&h=7aa34a7d';
+import {normalizeAliceFScenario,changeAliceFScenario,hasAliceFScenarioCandidate} from './editor-alice-f-scenario.mjs?v=20261113-alicecopies1&h=576ee980';
 import {applyAliceFNative,normalizeAliceFNative,ALICE_F_NATIVE} from './editor-alice-f-code.mjs?v=20261113-alicecopies1&h=694f139f';
 const PROFILE=ALICE_F_SCENARIO_PROFILE;
 function fail(){const e=Error('F combined image is not an exact supported development state.');e.code='EDITOR_ALICE_F_SCENARIO_INVALID';throw e;}
