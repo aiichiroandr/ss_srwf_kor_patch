@@ -1,4 +1,4 @@
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,nightlySrw4HasColorSlots} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=cc606d75';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,nightlySrw4HasColorSlots} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=94d0e46a';
 import {NIGHTLY_SRW4_COLOR_RAW_SHA256} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=e9bf8e86';
 import {Sha256,sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 import {locateIsoFiles,readCdUserExtent,decompressTsr,decodeFramedLz,splitRootSegments,buildEditorRows}
@@ -10,7 +10,7 @@ import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alic
 import {expandCompactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=b17f9060';
 // Dedicated receiving catalog. It never registers an editor base,
 // returns a session, opens changed/derived Nightly media, or writes any disc.
-const NIGHTLY_HASHES=new Set([LINKED_SRW4_HASH,...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),'4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a','77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991','2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61','fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544','528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658','f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e','73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1','a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b','e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b','7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a','93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89','241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35','fdd7accff5ded18e2682d2bd660bc839ea6499555d198016a0de188016981fbc','3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5','2f137766bd7d6c75d72bd82887e6a7250876c9e8e602d7296e1b3be110f253a1','04b88f833e91f91de4c4e2efd6fc8c45f251329f80ca545a96ab70113eff785c']);
+const NIGHTLY_HASHES=new Set([LINKED_SRW4_HASH,...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),'4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a','77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991','2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61','fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544','528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658','f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e','73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1','a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b','e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b','7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a','93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89','241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35','fdd7accff5ded18e2682d2bd660bc839ea6499555d198016a0de188016981fbc','3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5','2f137766bd7d6c75d72bd82887e6a7250876c9e8e602d7296e1b3be110f253a1','04b88f833e91f91de4c4e2efd6fc8c45f251329f80ca545a96ab70113eff785c','630a3ee233f3590cedf5dd06e7d97c266e537e59df17bb236c8d37da102d4fba']);
 const families=[
  [430,'s-gundam','S건담',1,0,'s-cruiser',430,498],
  [431,'s-g-cruiser','S건담G크루저',1,1,'s-cruiser',430,502],
@@ -44,7 +44,7 @@ export async function readNightlyCarryoverCatalog(blob,{baseBlob,signal,expectSh
  let baseHash=targetHash;
  if(!NIGHTLY_HASHES.has(targetHash)){
   if(!(baseBlob instanceof Blob)||baseBlob.size!==blob.size)throw Error('편집한 Nightly BIN은 같은 차수의 미편집 F 연동 BIN도 선택해 주세요.');
-  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&h=292771e6');
+  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&h=407b99ce');
   // targetHash is this worker's own full hash of blob (computed above).
   const match=await openNightlyEditor(baseBlob,blob,{signal,customSha256:targetHash});
   baseHash=match.baseSha256;

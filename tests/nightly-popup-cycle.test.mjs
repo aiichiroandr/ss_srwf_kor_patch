@@ -33,7 +33,7 @@ import {parsePackage,provenance} from './helpers/vcdiff-provenance.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const RAW=2352, C6X_LBA=258095, C6X_SIZE=0x1f000, C6B_LBA=2835, C6B_SIZE=40960;
 const TSR_LBA=886, TSR_SIZE=0x34800, ATLAS=321732;
-const GOLDEN_VERIFIED=new Set(['1b2717b8f79d4c93fa5c7ca434a391f826ea1b105d2c6f122a932654de515724','98bae507e64efd559febbedfbe6e358f9ff64519912fc0904ff2a86f508de9c8','4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496']);
+const GOLDEN_VERIFIED=new Set(['d3fa6bde405064f12c271568cb8d4d480991eb5ff5a7faaca5c81f6d18bbe0f7','1b2717b8f79d4c93fa5c7ca434a391f826ea1b105d2c6f122a932654de515724','98bae507e64efd559febbedfbe6e358f9ff64519912fc0904ff2a86f508de9c8','4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496']);
 const GOLDEN_HINT='Decode the package to linked.bin, run this test with SRWF_GOLDEN_NIGHTLY_DIR set, '
  +'and if it passes add this package SHA-256 to GOLDEN_VERIFIED.';
 const h=hex=>Uint8Array.from(hex.match(/../g),b=>parseInt(b,16));
@@ -177,4 +177,15 @@ test('golden Nightly linked: Ex-S 1333 uses the reflector motion on both campaig
   assert.equal(word(banks,base+0x77ba),397);
   assert.equal(word(banks,base+0x12de3),1050);
  }
+});
+
+test('golden Nightly linked: full BGM reset selects silence for all 32 SCSP slots', {skip:!image||!existsSync(image)},async()=>{
+ const driver=await readCdUserExtent(await openAsBlob(image),68745,25316);
+ const hex=(offset,length)=>Buffer.from(driver.subarray(offset,offset+length)).toString('hex');
+ // SDDRVS.TSK keeps the reset call and 32-slot loop in place. The next note
+ // writes its own source and envelope through the original driver paths.
+ assert.equal(hex(0x1fbc,12),'4eba1b964eba1ba64eba1bc6');
+ assert.equal(hex(0x3b54,20),'224d7e1f303c0100328043e9002051cffff84e75');
+ assert.equal(hex(0x349c,2),'2a85');
+ assert.equal(hex(0x34c4,6),'3b6a00160014');
 });

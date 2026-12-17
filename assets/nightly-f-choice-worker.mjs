@@ -1,15 +1,15 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=cc606d75';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=acb01912';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=42bf4239';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=c4b74f6e';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=292771e6';
-const linkedSha='04b88f833e91f91de4c4e2efd6fc8c45f251329f80ca545a96ab70113eff785c';
-const linkedSrw4Sha='48fd6ec0d2dac4437eaf957f1c436263670927cc94b695dbd5ddc88727980a69';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=94d0e46a';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=2657eceb';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=ba4da403';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=d85d1bdd';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=407b99ce';
+const linkedSha='630a3ee233f3590cedf5dd06e7d97c266e537e59df17bb236c8d37da102d4fba';
+const linkedSrw4Sha='88e6aa86ca41bd8d2b738068fd39b6f22b40f0223bd2898ed20076bba9886adc';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
 // authenticates its output in this worker before a CRC can be reused.
 const linkedZipCrcs=new Map([
- [linkedSha,0x5b2c01a1],
- [linkedSrw4Sha,0xa48516dc],
+ [linkedSha,0xb5b440da],
+ [linkedSrw4Sha,0x4a1d57a7],
 ]);
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
