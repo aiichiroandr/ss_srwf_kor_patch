@@ -1,5 +1,5 @@
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=37435118';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=772049b8';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=3440c794';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
 import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&h=2aef48d3';
 export async function inspectSoloBase(blob,{signal}={}){
@@ -17,14 +17,14 @@ async function inspectSoloLayout(blob,sha256,signal){
  if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
-import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=3ec18c56';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=15c3ec65';
+import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=cdbdf299';
 export {hashNightlyBlob};
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
 import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&h=726c8d61';
-import {compressTsr,decodeFramedLz,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,restoreTsrReferences,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
-import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=80182c5b';
-import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=ccd271c1';
+import {compressTsr,decodeFramedLz,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,restoreTsrReferences,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
+import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=dabdfc2a';
+import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=a460d20c';
 import {isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&h=13c56c98';
 import {WEAPON_POST_MOVE_OFFSET,WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&h=e54f966a';

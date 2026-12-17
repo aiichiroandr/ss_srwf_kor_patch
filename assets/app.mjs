@@ -1,14 +1,14 @@
-import {nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
+import {nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=772049b8';
 import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=90bc93d2';
-import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&h=71944a98';
+import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&h=83a28d0a';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=37435118';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=3440c794';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=72bcc66d';
 import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=d59361b6';
-import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=763f83a3';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
-import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=3ec18c56';
+import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=06928471';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=15c3ec65';
+import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=cdbdf299';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&h=0ee37694';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1&h=32853266';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=ebdcd025';
@@ -22,17 +22,17 @@ import {captureSrw4Import,pendingSrw4Import,rollbackSrw4Import} from './editor-s
 import {decorateAlicePilot} from './editor-alice.mjs?v=20261113-alicecopies1&h=0e85775b';
 import {aliceEditorRow,aliceCrewRequest,ALICE_EDITOR_FIELDS} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=7be135ff';
 import {createAliceCrewEditor} from './editor-alice-crew-ui.mjs?v=20261113-alicecopies1&h=71f2a4da';
-import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=4b6272c3';
+import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=11235a61';
 import {criticalValues,criticalChoices,criticalPercentLabel,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4';
 import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&h=7b985f8f';
 import {createFCampaignSourcePanel,campaignCanonicalTracks,campaignDownloadCue,ingameCanonicalTracks,ingameDownloadCue} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1&h=b6cee305';
 import {aliceUnitTargets} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=9f714753';
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1&h=7749a6d7';
-import {requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=80182c5b';
+import {requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=dabdfc2a';
 import {createUnitUpgradeUI} from './editor-unit-upgrade-ui.mjs?v=20261113-alicecopies1&h=dc70b81f';
 import {createEditorStorageUI} from './editor-storage-ui.mjs?v=20261113-alicecopies1&h=59de8e9f';
 import {encodeEditorText,editorTextMetrics,nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
-import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=3ff4e216';
+import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=369f529a';
 import {afterDialogueText} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {createBattleTimeline} from './editor-battle-timeline.mjs?v=20261113-alicecopies1&h=a6bdbee8';
 import {createWeaponNameControl} from './editor-name-control.mjs?v=20261113-alicecopies1&h=51961cc8';
@@ -119,15 +119,15 @@ import {
 import { LOCKED_UNIT_ABILITY_IDS } from "./editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88";
 import { canAddUnitAbilityAt, unitAbilityRemoval } from "./editor-unit-abilities.mjs?v=20261113-alicecopies1&h=fe674067";
 import { sha256Hex, Sha256 } from "./sha256.mjs?v=20261113-alicecopies1&h=6557974a";
-import { createEditorChanges } from "./editor-changes.mjs?v=20261113-alicecopies1&h=e15881b1";
+import { createEditorChanges } from "./editor-changes.mjs?v=20261113-alicecopies1&h=c59b3514";
 import { createTerrainEditor } from "./editor-terrain-ui.mjs?v=20261113-alicecopies1&h=ba4ee458";
 import { TERRAIN_FIELDS as MAP_TERRAIN_FIELDS, TERRAIN_LABELS as MAP_TERRAIN_LABELS } from "./editor-terrain.mjs?v=20261113-alicecopies1&h=5cb9f97c";
 import { createCostEditor } from "./editor-cost-ui.mjs?v=20261113-alicecopies1&h=374a268b";
 import { createRewardEditor } from "./editor-reward-ui.mjs?v=20261113-alicecopies1&h=49e72dc2";
 import { REWARD_FIELDS } from "./editor-rewards.mjs?v=20261113-alicecopies1&h=9545a862";
-import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=e2b2044c";
+import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=fa9dc963";
 import { createScenarioEditor } from "./editor-scenario-ui.mjs?v=20261113-alicecopies1&h=c0192818";
-import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=f20d6efa";
+import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=cd3ec09b";
 import { findPatchedEditorImage } from "./editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63";
 import { normalizeSelectedSource, normalizeSourceDirectory, discSetForExpectedSize } from "./disc-source.mjs?v=20261113-alicecopies1&h=d4fa8d62";
 import {
@@ -887,7 +887,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=516ce6cd',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=f2947824',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(worker!==optionalFWorker||!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -1557,7 +1557,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=c54b6ee5",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=1cea975f",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin,baseBlob){
  void autoCarryover.start({bin,baseBlob,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -4015,7 +4015,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=048b8ec4',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=d8a477e3',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -4086,7 +4086,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=10eb0ad1" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=9aca398e`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=74fad1c8" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=9aca398e`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -5505,7 +5505,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=048b8ec4`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=d8a477e3`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();

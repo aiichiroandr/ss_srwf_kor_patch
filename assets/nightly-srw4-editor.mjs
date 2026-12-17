@@ -1,16 +1,17 @@
 // Only the authenticated Nightly worker passes a sealed clean/numeric image to
 // this adapter. The regular editor still owns the unit, weapon and art writes.
-import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
+import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
 import {planSrw4UnusedImport} from './editor-srw4-unused.mjs?v=20261113-alicecopies1&h=f5c06d4d';
 import {EDITOR_FIELD_BOUNDS} from './editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472';
 import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=c543d14c';
-import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=bbcb19bf';
-import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&h=3ffc7301';
-import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=e0238018';
-import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=cc4b4337';
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
-import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=3ec18c56';
+import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=d57a90c1';
+import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&h=5b67202b';
+import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=f13b907e';
+import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=bbe8083b';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=772049b8';
+import {installLinkedSrw4Map} from './nightly-srw4-render.mjs?v=20261113-alicecopies1&h=00f2b238';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=cdbdf299';
 
 const gameId='srwf-final',releaseId='nightly-srw4-solo';
 const fail=message=>{throw Object.assign(Error(message),{code:'SRW4_SOURCE_INVALID'});};
@@ -105,10 +106,11 @@ export async function writeNightlySrw4Image(base,connection,{signal,onProgress,v
  const writtenRoster=await changeSrw4StartImage(written.outputBlob,{gameId,config:roster,signal});
  const writtenF=session?null:await changeNightlyFFirstClearImage(writtenRoster.outputBlob,roster,{signal});
  const intermission=writtenF?await installNightlySrw4IntermissionGrant(writtenF.outputBlob,{signal}):null;
- const outputBlob=intermission?.outputBlob??writtenRoster.outputBlob;
+ const colored=intermission?await installLinkedSrw4Map(intermission.outputBlob,{signal}):null;
+ const outputBlob=colored?.outputBlob??writtenRoster.outputBlob;
  if(outputBlob.size!==base.outputBlob.size||!writtenRoster.changedSectors.length)
   fail('제4차 초기 편성을 새 BIN에 저장하지 못했습니다.');
- const rosterSectors=new Set([...writtenRoster.changedSectors,...(writtenF?.changedSectors??[]),...(intermission?.changedSectors??[])]);
+ const rosterSectors=new Set([...writtenRoster.changedSectors,...(writtenF?.changedSectors??[]),...(intermission?.changedSectors??[]),...(colored?.changedSectors??[])]);
  if(verifyOutput)onProgress?.({phase:'srw4-output',indeterminate:true});
  const verified=verifyOutput?await verifyOutput(outputBlob,rosterSectors):null;
  if(!verified)onProgress?.({phase:'output-hash',indeterminate:true});

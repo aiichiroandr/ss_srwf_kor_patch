@@ -3,9 +3,9 @@
 // Each is an explicit switch, OFF unless the user turns it on or the input
 // image already carries it. An omitted request value never flips the input's
 // own state, and presets carry neither switch.
-import {normalizeDictionaryPortraitImage,applyDictionaryPortraitImage,inspectDictionaryPortraitImage} from './editor-dictionary-portrait-image.mjs?v=20261113-alicecopies1&h=77c6a964';
-import {changeDictionaryAdditionImage} from './editor-dictionary-addition-image.mjs?v=20261113-alicecopies1&h=b6742ecf';
-import {normalizeFinalTitleLogoImage,applyStandaloneFinalTitleLogoImage,inspectFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=eab0390c';
+import {normalizeDictionaryPortraitImage,applyDictionaryPortraitImage,inspectDictionaryPortraitImage} from './editor-dictionary-portrait-image.mjs?v=20261113-alicecopies1&h=d4639dd9';
+import {changeDictionaryAdditionImage} from './editor-dictionary-addition-image.mjs?v=20261113-alicecopies1&h=a6c51c72';
+import {normalizeFinalTitleLogoImage,applyStandaloneFinalTitleLogoImage,inspectFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=6193d97f';
 
 const SECTOR_SIZE=2352;
 export const FINAL_OUTPUT_SWITCHES=Object.freeze({

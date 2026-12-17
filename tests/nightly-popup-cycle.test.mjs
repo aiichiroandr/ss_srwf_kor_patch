@@ -10,11 +10,11 @@ import {decompressTsr,readCdUserExtent} from '../assets/editor-core.mjs';
 import {parsePackage,provenance} from './helpers/vcdiff-provenance.mjs';
 
 // Regression guard for the faction-marker sub-popup of the F-linked Nightly
-// (표시방법: A cycles 2x2 -> 3x3 -> 외곽선 1px -> OFF with the window open, UP/DOWN
-// apply at once, B closes). Since 20261211 r2 the popup is a small window
+// (표시방법: the D-pad selects 2x2 / 3x3 / 외곽선 1px / OFF, changes
+// apply at once, A is ignored and B closes). Since 20261211 r2 the popup is a small window
 // centred over improvement page 2, which stays on screen behind it; since
-// 20261212 r4 it is 19x16 at x 10 (the narrowest odd width that holds
-// 'Ⓐ 변경  Ⓑ 닫기', 112 px, with the frame and one margin cell each side). The popup
+// 20261212 r4 it is 19x16 at x 10 (now with only
+// 'Ⓑ 닫기' in the footer). The popup
 // lives in C6X.BIN (LBA 258095, Mode 1): the resident settings hooks
 // (0x25c63df0-0x25c63ffc, re-laid out with render_wrap), glyph_wrap in the session
 // gap 0x25c65f4c, labels, and settings-bank literals; its two new glyphs live in
@@ -33,13 +33,13 @@ import {parsePackage,provenance} from './helpers/vcdiff-provenance.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const RAW=2352, C6X_LBA=258095, C6X_SIZE=0x1f000, C6B_LBA=2835, C6B_SIZE=40960;
 const TSR_LBA=886, TSR_SIZE=0x34800, ATLAS=321732;
-const GOLDEN_VERIFIED=new Set(['4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496']);
+const GOLDEN_VERIFIED=new Set(['98bae507e64efd559febbedfbe6e358f9ff64519912fc0904ff2a86f508de9c8','4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496']);
 const GOLDEN_HINT='Decode the package to linked.bin, run this test with SRWF_GOLDEN_NIGHTLY_DIR set, '
  +'and if it passes add this package SHA-256 to GOLDEN_VERIFIED.';
 const h=hex=>Uint8Array.from(hex.match(/../g),b=>parseInt(b,16));
 // C6X file offsets of the popup edits (RAM address in the comment).
 const EDITS=[
- ['resident settings hooks 0x25c63df0',0x13df0,'d164841320088b32508988018b26508120088b236053c98863038412600c2338891930308908508a20088b196033888889148012e000801184117001801188158b31e0018013e0008012d25f1205601070ffa025c90320088902250be00080126053c98863032008d04b402b518a6098c8018b0f5481c8048b04c8f08913c850890074fe740160437001c903210070ffa006c903e00080136053c988180ae0001801a001e002e001d13c412b0009d13f1f1fe1031f16d13784132008de40dc3ed13be9058d07e0257e18dc3cd139e907e80a1782e01317041f031f181f94399c79021f974e2be9068f0651f4d129841320088d01e102e10452f56c23321cd131412b1f2c64837402e509d1322aa88d0671ee7112d01f8403200889007504412b0009d12952f5112360a388018902d027402b51f4d117841320088d01eb06eb0ad023402b0009d113841320088b07d122601288018b03d621d021402b65b3d121412b00094f22d00e400b00094f26d109841188158b0bd40bd20be080e523634622314329023545108ff972028011000b0009000925c68aac260e58cc260e5810260db9c4260e3bc425e7aa8425c6edbc25c63fd825c63ff0260e5dfc25c68afc260e4b54260e4fb0260e3830260e4dc8260e4dce260e4d9a260e3abc260e5db4260e4d58260e4d7eb10021220000b000963600ae01ad00a584001c3b0052b3b2b10021220000b0009636b200'],
+ ['resident settings hooks 0x25c63df0',0x13df0,'d164841320088b32508988018b26508120088b236053c98863038412600c2338891930308908508a20088b196033888889148012e000801184117001801188158b31e0018013e0008012d25f1205601070ffa025c90320088902250be00080126053c98863032008d04b402b518a6098c8018b0f548100090009c8f08913c850890074fe740160437001c903210070ffa006c903e00080136053c988180ae0001801a001e002e001d13c412b0009d13f1f1fe1031f16d13784132008de40dc3ed13be9058d07e0257e18dc3cd139e907e80a1782e01317041f031f181f94399c79021f974e2be9068f0651f4d129841320088d01e102e10452f56c23321cd131412b1f2c64837402e509d1322aa88d0671ee7112d01f8403200889007504412b0009d12952f5112360a388018902d027402b51f4d117841320088d01eb06eb0ad023402b0009d113841320088b07d122601288018b03d621d021402b65b3d121412b00094f22d00e400b00094f26d109841188158b0bd40bd20b6442d601d302432b346c260e3b6025c6ef280009000b0009000925c68aac260e58cc260e5810260db9c4260e387025e7aa8425c6edbc25c63fd825c63ff0260e5dfc25c68afc260e4b54260e4fb0260e3830260e4dc8260e4dce260e4d9a260e3abc260e5db4260e4d58260e4d7eb10021220000b000963600ae01ad00a584001c3b0052b3b200000000b0009636b2000000'],
  ['glyph_wrap 0x25c65f4c',0x11f4c,'6243729f729fe10332168904322cc704002d000b600dd001402b0009260e0d7802f8000a088600f9'],
  ['choice table 0x25c68aec',0x17aec,'25c68b0125c68b0925c68b1125c68b19'],
  // 표시방법 / 우하단 2x2 / 우하단 3x3 / 외곽선 1px / OFF, each ending in b2
@@ -54,6 +54,10 @@ const EDITS=[
  ['bank literal 0x260e4fd8 settings_divider',0xb0ac,'25c63f12'],
  ['bank literal 0x260e5168 settings_row_count',0xb23c,'25c63ed8'],
  ['bank 0x260e4cec per-row renderer load from 0x260e50b8',0xadc0,'ddf2'],
+ ['page-1 second help line',0xaeec,'d11f50115219202b20088b00d62650f6880189054c0b64830009000900090009'],
+ ['page-1 fixed two-line geometry',0x15e50,'d104501920088d01e102e103d002402b1f160009260e3abc260e4b42acae2e00245c0000ad5d5b000504010502020000af767cb200000000000000000000000000000000'],
+ ['parent highlight restore',0x15f28,'e0808011e523634466444318666c236b0235634466444318666c236b223145108ff17202000b0009'],
+ ['per-map help selection',0x15e0c,'d60720088904d104300c061dd103361c'],
 ];
 // Unused zero padding after the labels: the encoder may COPY it from a disc, so only the golden run checks it.
 const PADDING=[['labels padding 0x25c68b1d',0x17b1d,'000000'],['session gap tail 0x25c65f74',0x11f74,'00'.repeat(20)]];
@@ -65,9 +69,12 @@ const rawOffset=fileOffset=>(C6X_LBA+Math.floor(fileOffset/2048))*RAW+16+fileOff
 
 test('overlay hooks: placement and page-2 row restore',()=>{
  const res=h(EDITS[0][2]), at=a=>a-0x25c63df0, word=a=>new DataView(res.buffer).getUint32(at(a));
- // render_wrap literals: renderer, highlight save table (0x260e3b60 + 0x64), NBG1 map y 21 x 2
+ // render_wrap literals: renderer, per-map highlight offset, NBG1 map y 21 x 2
  assert.equal(word(0x25c63f90),0x260db9c4);
- assert.equal(word(0x25c63f94),0x260e3bc4);
+ assert.equal(word(0x25c63f94),0x260e3870);
+ // Two NOPs drop the previous A-button cycle. B still closes the overlay.
+ assert.equal(word(0x25c63e66),0x00090009);
+ assert.equal(word(0x25c63f74),0x260e3b60);
  assert.equal(word(0x25c63f98),0x25e7a000+2*(64*21+2));
  // overlay layout: add #24,r14 (0x260e4b54 -> 0x260e4b6c) / title / controls / 7 rows / x 10 / 19 columns
  assert.equal(word(0x25c63fb0),0x260e4b54);
@@ -128,4 +135,21 @@ test('golden Nightly linked: popup code, labels, CRC pins and atlas cells',{skip
  for(const [label,cell,bitmap] of CELLS)
   assert.equal(Buffer.from(tsr.subarray(ATLAS+cell*32,ATLAS+cell*32+32)).toString('hex'),bitmap,label);
  assert.ok(tsr.subarray(ATLAS+0x8ff*32,ATLAS+0x8ff*32+32).every(b=>b===0),'cell 0x8FF (F3FF) stays blank');
+});
+
+test('golden Nightly linked: Ex-S 1333 uses the reflector motion on both campaigns',{skip:!image||!existsSync(image)},async()=>{
+ const blob=await openAsBlob(image);
+ const tsr=decompressTsr(await readCdUserExtent(blob,TSR_LBA,TSR_SIZE));
+ const banks=await readCdUserExtent(blob,274005,0x28000);
+ const word=(buf,offset)=>new DataView(buf.buffer,buf.byteOffset,buf.byteLength).getUint16(offset);
+ const ref=(raw,at)=>at+new DataView(raw.buffer,raw.byteOffset,raw.byteLength).getInt32(at);
+ const weapon=id=>ref(tsr,ref(tsr,29*4)+id*4);
+ assert.equal(word(tsr,weapon(474)+3),1049);
+ assert.equal(word(tsr,weapon(397)+3),1050);
+ assert.equal(word(tsr,weapon(1333)+3),1050);
+ assert.equal(word(tsr,0x405fa),397);
+ for(const base of [0x1000,0x14800]){
+  assert.equal(word(banks,base+0x77ba),397);
+  assert.equal(word(banks,base+0x12de3),1050);
+ }
 });

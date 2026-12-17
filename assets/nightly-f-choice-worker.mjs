@@ -1,23 +1,25 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=b4cae039';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=030bafea';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=763f83a3';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=950b12fc';
-const linkedSha='3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5';
-const linkedSrw4Sha='255fcfa3d411a9cc6c65913ae43ed634cc47e72255d6410e7f02bf5e4897ed44';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=772049b8';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=da9680a2';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=15c3ec65';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=06928471';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=2cd9802c';
+const linkedSha='2f137766bd7d6c75d72bd82887e6a7250876c9e8e602d7296e1b3be110f253a1';
+const linkedSrw4Sha='282892f741ab66512914fa1644b334a935cc414ebf4a482a561e1dfd74bd4dec';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
 // authenticates its output in this worker before a CRC can be reused.
 const linkedZipCrcs=new Map([
- [linkedSha,0x58ba5011],
- [linkedSrw4Sha,0xb60124c1],
+ [linkedSha,0x50281346],
+ [linkedSrw4Sha,0xaf81043b],
 ]);
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
 const srw4ChangedBlocks=new Map([
- [0,'eaa99bab55c082495849819f676d34fd3d4422ee3713ae90bf93d4ba40d5b274'],
- [1,'b99823ef26c6370b5ad5d36d28041de1b0bd56df996874a65d7ade80a4ac8087'],
- [306,'04408e8634f3ced499b697564af457a3c4a3ab1c5516395780cf9b52038a5a2f'],
- [307,'a711f17acb78afc27225461f89bea382b2ac6e7652c0af6afa15a32d005454e2'],
+ [0,'a1090adf54e30c9354b283b2da1ad17d9fc0706af8c8f3d185ec098a5b9c7277'],
+ [1,'4dd36ad97b01e743477e67aca1abc97b4b03778b7270d22c86b39d75226e698d'],
+ [3,'a0daf00b9a1dae959b3917af937c7a04900156b41cdf6779763343519dc0763a'],
+ [289,'2d0e95ae63bfac82ae71ba7ccd440a2b22348cde512b1e2aba396a3e6e158d48'],
+ [306,'f35db802dce33fc09923c1f42049b7333c7fd9dc4858bf6ebcdd663595100c10'],
+ [307,'c84e90d8934e5a88de7abab848334669c2509a52ccabf256233625ede372f14d'],
 ]);
 let linked=null,linkedBaseBlob=null,linkedSrw4Output=null,controller=null;
 // Both connect and recovery install this exact immutable Blob only after

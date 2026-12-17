@@ -1,7 +1,8 @@
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=11309232';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=772049b8';
+import {NIGHTLY_SRW4_COLOR_RAW_SHA256} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=e9bf8e86';
 import {Sha256,sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 import {locateIsoFiles,readCdUserExtent,decompressTsr,decodeFramedLz,splitRootSegments,buildEditorRows}
-  from './editor-core.mjs?v=20261113-alicecopies1&h=ddecca2d';
+  from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
 import {readAlicePilot} from './editor-alice.mjs?v=20261113-alicecopies1&h=0e85775b';
 import {expandFinalInlineAuxiliary} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1&h=741874f3';
 import {readWeaponNames} from './editor-weapon-names.mjs?v=20261113-alicecopies1&h=97a0dff9';
@@ -9,7 +10,7 @@ import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alic
 import {expandCompactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=b17f9060';
 // Dedicated receiving catalog. It never registers an editor base,
 // returns a session, opens changed/derived Nightly media, or writes any disc.
-const NIGHTLY_HASHES=new Set([LINKED_SRW4_HASH,...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),'4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a','77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991','2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61','fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544','528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658','f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e','73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1','a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b','e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b','7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a','93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89','241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35','fdd7accff5ded18e2682d2bd660bc839ea6499555d198016a0de188016981fbc','3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5']);
+const NIGHTLY_HASHES=new Set([LINKED_SRW4_HASH,...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),'4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a','77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991','2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61','fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544','528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658','f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e','73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1','a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b','e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b','7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a','93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89','241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35','fdd7accff5ded18e2682d2bd660bc839ea6499555d198016a0de188016981fbc','3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5','2f137766bd7d6c75d72bd82887e6a7250876c9e8e602d7296e1b3be110f253a1']);
 const families=[
  [430,'s-gundam','S건담',1,0,'s-cruiser',430,498],
  [431,'s-g-cruiser','S건담G크루저',1,1,'s-cruiser',430,502],
@@ -40,19 +41,21 @@ export async function readNightlyCarryoverCatalog(blob,{baseBlob,signal,expectSh
  // Only a same-worker proof on this exact Blob may avoid the full hash.
  const targetHash=NIGHTLY_HASHES.has(expectSha256)&&verifyBuiltBase?.(blob,expectSha256)===true
   ? expectSha256 : await shaBlob(blob,signal);
+ let baseHash=targetHash;
  if(!NIGHTLY_HASHES.has(targetHash)){
   if(!(baseBlob instanceof Blob)||baseBlob.size!==blob.size)throw Error('편집한 Nightly BIN은 같은 차수의 미편집 F 연동 BIN도 선택해 주세요.');
-  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&h=950b12fc');
+  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&h=2cd9802c');
   // targetHash is this worker's own full hash of blob (computed above).
   const match=await openNightlyEditor(baseBlob,blob,{signal,customSha256:targetHash});
-  if(!NIGHTLY_HASHES.has(match.baseSha256))throw Error('승계에 사용할 F 연동 BIN 기준판이 아닙니다.');
+  baseHash=match.baseSha256;
+  if(!NIGHTLY_HASHES.has(baseHash))throw Error('승계에 사용할 F 연동 BIN 기준판이 아닙니다.');
  }
  const header=new TextDecoder('latin1').decode(await blob.slice(16,112).arrayBuffer());
  assert(header.startsWith('SEGA SEGASATURN')&&header.includes('T-20612G'),'Unexpected Final header');
  const files=await locateIsoFiles(blob,signal,['TSR.BIN','FACE.BIN','KOM.PAC']);
  const read=n=>readCdUserExtent(blob,files[n].extentLba,files[n].byteLength,{signal});
  const kom=decodeFramedLz(await read('kom.pac'),131072).output;
- assert.equal(digest(kom),'326624e28afb16bec434b3381d5cae94c531b72c521d570615ae0b27a89b9abe');
+ assert.equal(digest(kom),baseHash===LINKED_SRW4_HASH?NIGHTLY_SRW4_COLOR_RAW_SHA256:'326624e28afb16bec434b3381d5cae94c531b72c521d570615ae0b27a89b9abe');
  // This exact private ALICE carrier is compact (flag 4); public editor rejection
  // is deliberate. Check the newly reviewed immutable physical body and recover
  // the four documented table-pointer words into a read-only parse scratch copy.
