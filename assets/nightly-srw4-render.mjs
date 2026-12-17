@@ -19,11 +19,11 @@ const bankPage = {
   },
 };
 const bootPage = {
-  before: 'a4f2e6451d2f31a7ca05bd7002e5b2fa38901e5c1e01e9bdc4556519d8a11684',
-  after: '3ce489a4323cd8e65b32217c534745069bcaf7ed37dc269a82b282ba2ab4350a',
+  before: 'f291232d43affc2e9eb96598527c3a5c110397af4c4ceaf30fd823032cb8e1b5',
+  after: '2559639516e3449a76b01a0e077f582e9e3cf672cdb711f5477be03ee2a155bf',
   apply(page) {
     // Reviewed CRC of the new 40 KiB bank, at IP + 0x1678.
-    page.set([0xe5,0x53,0xe1,0x7e], 0x678);
+    page.set([0xc9,0x69,0xa4,0x84], 0x678);
   },
 };
 const invalid = () => new Error('제4차 기체색 처리 코드가 연동판과 일치하지 않습니다.');

@@ -1,23 +1,23 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=772049b8';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=da9680a2';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=15c3ec65';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=06928471';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=2cd9802c';
-const linkedSha='2f137766bd7d6c75d72bd82887e6a7250876c9e8e602d7296e1b3be110f253a1';
-const linkedSrw4Sha='282892f741ab66512914fa1644b334a935cc414ebf4a482a561e1dfd74bd4dec';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=cc606d75';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=acb01912';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=42bf4239';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=c4b74f6e';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=292771e6';
+const linkedSha='04b88f833e91f91de4c4e2efd6fc8c45f251329f80ca545a96ab70113eff785c';
+const linkedSrw4Sha='48fd6ec0d2dac4437eaf957f1c436263670927cc94b695dbd5ddc88727980a69';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
 // authenticates its output in this worker before a CRC can be reused.
 const linkedZipCrcs=new Map([
- [linkedSha,0x50281346],
- [linkedSrw4Sha,0xaf81043b],
+ [linkedSha,0x5b2c01a1],
+ [linkedSrw4Sha,0xa48516dc],
 ]);
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
 const srw4ChangedBlocks=new Map([
- [0,'a1090adf54e30c9354b283b2da1ad17d9fc0706af8c8f3d185ec098a5b9c7277'],
+ [0,'9154835101008c325250faa8d02cb4b6c9cf78c8d8b2a743a8dafc0f4ecac78e'],
  [1,'4dd36ad97b01e743477e67aca1abc97b4b03778b7270d22c86b39d75226e698d'],
- [3,'a0daf00b9a1dae959b3917af937c7a04900156b41cdf6779763343519dc0763a'],
- [289,'2d0e95ae63bfac82ae71ba7ccd440a2b22348cde512b1e2aba396a3e6e158d48'],
+ [3,'8a31d2ab2ab1d313722c70a5066894d0a67fb6886ce6938ca43bf8b2e7872dc4'],
+ [289,'35ea6de572fb3b1097e39f8d1cc0fcbb702335ad350a35f5334492bb4bc2d6cb'],
  [306,'f35db802dce33fc09923c1f42049b7333c7fd9dc4858bf6ebcdd663595100c10'],
  [307,'c84e90d8934e5a88de7abab848334669c2509a52ccabf256233625ede372f14d'],
 ]);

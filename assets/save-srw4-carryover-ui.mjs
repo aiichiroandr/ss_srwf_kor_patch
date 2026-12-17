@@ -40,7 +40,7 @@ if(root){
     if(busy||!canVerify())return;
     reset();busy=true;
     try{
-      const current=new Worker(new URL('./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=1cea975f',import.meta.url),{type:'module',name:'srwf-clear-save-carryover'});
+      const current=new Worker(new URL('./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=d0f8b193',import.meta.url),{type:'module',name:'srwf-clear-save-carryover'});
       worker=current;
       current.addEventListener('error',()=>{
         if(worker!==current)return;

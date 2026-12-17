@@ -17,7 +17,7 @@ import {parsePackage,provenance} from './helpers/vcdiff-provenance.mjs';
 // 'Ⓑ 닫기' in the footer). The popup
 // lives in C6X.BIN (LBA 258095, Mode 1): the resident settings hooks
 // (0x25c63df0-0x25c63ffc, re-laid out with render_wrap), glyph_wrap in the session
-// gap 0x25c65f4c, labels, and settings-bank literals; its two new glyphs live in
+// gap 0x25c65f4c, labels, and settings-bank literals; the marker and voice glyphs live in
 // the TSR.BIN font atlas (LBA 886, compressed).
 //  - Disc-free: every popup byte below must be package ADD/RUN data with the
 //    expected value (also through target COPY). A COPY from a source disc cannot
@@ -33,14 +33,21 @@ import {parsePackage,provenance} from './helpers/vcdiff-provenance.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const RAW=2352, C6X_LBA=258095, C6X_SIZE=0x1f000, C6B_LBA=2835, C6B_SIZE=40960;
 const TSR_LBA=886, TSR_SIZE=0x34800, ATLAS=321732;
-const GOLDEN_VERIFIED=new Set(['98bae507e64efd559febbedfbe6e358f9ff64519912fc0904ff2a86f508de9c8','4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496']);
+const GOLDEN_VERIFIED=new Set(['1b2717b8f79d4c93fa5c7ca434a391f826ea1b105d2c6f122a932654de515724','98bae507e64efd559febbedfbe6e358f9ff64519912fc0904ff2a86f508de9c8','4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496']);
 const GOLDEN_HINT='Decode the package to linked.bin, run this test with SRWF_GOLDEN_NIGHTLY_DIR set, '
  +'and if it passes add this package SHA-256 to GOLDEN_VERIFIED.';
 const h=hex=>Uint8Array.from(hex.match(/../g),b=>parseInt(b,16));
 // C6X file offsets of the popup edits (RAM address in the comment).
 const EDITS=[
  ['resident settings hooks 0x25c63df0',0x13df0,'d164841320088b32508988018b26508120088b236053c98863038412600c2338891930308908508a20088b196033888889148012e000801184117001801188158b31e0018013e0008012d25f1205601070ffa025c90320088902250be00080126053c98863032008d04b402b518a6098c8018b0f548100090009c8f08913c850890074fe740160437001c903210070ffa006c903e00080136053c988180ae0001801a001e002e001d13c412b0009d13f1f1fe1031f16d13784132008de40dc3ed13be9058d07e0257e18dc3cd139e907e80a1782e01317041f031f181f94399c79021f974e2be9068f0651f4d129841320088d01e102e10452f56c23321cd131412b1f2c64837402e509d1322aa88d0671ee7112d01f8403200889007504412b0009d12952f5112360a388018902d027402b51f4d117841320088d01eb06eb0ad023402b0009d113841320088b07d122601288018b03d621d021402b65b3d121412b00094f22d00e400b00094f26d109841188158b0bd40bd20b6442d601d302432b346c260e3b6025c6ef280009000b0009000925c68aac260e58cc260e5810260db9c4260e387025e7aa8425c6edbc25c63fd825c63ff0260e5dfc25c68afc260e4b54260e4fb0260e3830260e4dc8260e4dce260e4d9a260e3abc260e5db4260e4d58260e4d7eb10021220000b000963600ae01ad00a584001c3b0052b3b200000000b0009636b2000000'],
- ['glyph_wrap 0x25c65f4c',0x11f4c,'6243729f729fe10332168904322cc704002d000b600dd001402b0009260e0d7802f8000a088600f9'],
+ ['glyph_wrap 0x25c65f4c',0x11f4c,'6243729f729fe10532168904322cc704002d000b600dd001402b0009260e0d7802f8000a088600f90a79091b'],
+ // Battle forecast, two rows. Preserve the shared prefetch bit on OFF -> 끄기.
+ ['battle settings row count',0xa000+0x4c9a-0x3f2c,'e102'],
+ ['battle voice approval',0x1a2c,'8f02e401e200e4001a4e'],
+ ['battle voice selector',0x1a4e,'d2076020880289006013000b0009'],
+ ['battle labels and initial voice mode',0x1a70,'260dd408260dd40f00000000'],
+ ['ON / OFF / 끄기',0x1a7c,'260e5e08260e5e0c260dd41b'],
+ ['전투 배속 / 음성 원래속도 유지 / 끄기',0x1a88,'ac2f34004f3bb2ac655500b7c63b3c00112db2c736b2'],
  ['choice table 0x25c68aec',0x17aec,'25c68b0125c68b0925c68b1125c68b19'],
  // 표시방법 / 우하단 2x2 / 우하단 3x3 / 외곽선 1px / OFF, each ending in b2
  ['labels 0x25c68afc',0x17afc,'522925c2b21e57430009c309b21e5743000ac30ab258c4240008c5c3b2050202b2'],
@@ -60,7 +67,7 @@ const EDITS=[
  ['per-map help selection',0x15e0c,'d60720088904d104300c061dd103361c'],
 ];
 // Unused zero padding after the labels: the encoder may COPY it from a disc, so only the golden run checks it.
-const PADDING=[['labels padding 0x25c68b1d',0x17b1d,'000000'],['session gap tail 0x25c65f74',0x11f74,'00'.repeat(20)]];
+const PADDING=[['labels padding 0x25c68b1d',0x17b1d,'000000'],['session gap tail 0x25c65f78',0x11f78,'00'.repeat(16)]];
 const CELLS=[
  ['곽 cell 0x886 (F386)',0x886,'00000000fc800480048014e01080fe8000007f80008000800080000000000000'],
  ['p cell 0x0F9',0x0f9,'000000000000000000000000b000c800840084008400c800b000800080000000'],
@@ -87,8 +94,8 @@ test('overlay hooks: placement and page-2 row restore',()=>{
 test('popup glyph cells avoid the reserved F3FF cell and match the glyph_wrap table',()=>{
  const wrap=h(EDITS[1][2]), table=[];
  assert.equal(new DataView(wrap.buffer).getUint32(28),0x260e0d78,'other indices fall through to glyph_code');
- for(let i=32;i<40;i+=2)table.push(wrap[i]<<8|wrap[i+1]);
- assert.deepEqual(table,[0x02f8,0x000a,0x0886,0x00f9]);
+ for(let i=32;i<wrap.length;i+=2)table.push(wrap[i]<<8|wrap[i+1]);
+ assert.deepEqual(table,[0x02f8,0x000a,0x0886,0x00f9,0x0a79,0x091b]);
  assert.ok(!table.includes(0x08ff),'cell 0x8FF = code F3FF is reserved');
  assert.deepEqual(CELLS.map(([,cell])=>cell),[0x886,0x0f9]);
  for(const [label,,bitmap] of CELLS)assert.ok(h(bitmap).some(Boolean),label);
@@ -135,6 +142,24 @@ test('golden Nightly linked: popup code, labels, CRC pins and atlas cells',{skip
  for(const [label,cell,bitmap] of CELLS)
   assert.equal(Buffer.from(tsr.subarray(ATLAS+cell*32,ATLAS+cell*32+32)).toString('hex'),bitmap,label);
  assert.ok(tsr.subarray(ATLAS+0x8ff*32,ATLAS+0x8ff*32+32).every(b=>b===0),'cell 0x8FF (F3FF) stays blank');
+});
+
+test('golden Nightly linked: battle voice skips both playback and simulated duration only for mute', {skip:!image||!existsSync(image)},async()=>{
+ const blob=await openAsBlob(image);
+ const exe=await readCdUserExtent(blob,24,758232);
+ const at=(pc,size)=>Buffer.from(exe.subarray(pc-0x06004000,pc-0x06004000+size));
+ // The retired third-row renderer is now the dialogue gate.
+ assert.equal(at(0x0604c95e,12).toString('hex'),'d301432b6120260bcf240009');
+ const gate=at(0x060bcf24,76);
+ assert.equal(gate.subarray(6,22).toString('hex'),'d10c601088028b0fd10b601088018b0b');
+ assert.equal(gate.subarray(34,46).toString('hex'),'848170018081d106412b2ea2');
+ // Mode, battle flag, dialogue slot 0 byte 9, subtitle call, original branch.
+ assert.deepEqual([56,60,64,68,72].map(pos=>gate.readUInt32BE(pos)),
+  [0x260dd3f8,0x060c6b07,0x202c4849,0x0604cb02,0x0604c96a]);
+ assert.equal(at(0x060711bc,4).toString('hex'),'42108b3a');
+ assert.equal(at(0x060711c6,4).toString('hex'),'32368935');
+ assert.equal(createHash('sha256').update(at(0x06019240,132)).digest('hex'),
+  'da6fdbe2862a40d5aa4e123956f73765c992041f4aaa54ad7bd9d7f2757be97b','Event voices must remain intact');
 });
 
 test('golden Nightly linked: Ex-S 1333 uses the reflector motion on both campaigns',{skip:!image||!existsSync(image)},async()=>{
