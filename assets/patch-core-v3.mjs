@@ -1,4 +1,4 @@
-import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&h=e42214ba';
+import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&h=53d05f6e';
 import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=9c918f0e';
 import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=d59361b6';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';

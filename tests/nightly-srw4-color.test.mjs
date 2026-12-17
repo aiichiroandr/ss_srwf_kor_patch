@@ -21,30 +21,51 @@ async function kom(blob, expectedSize) {
   return decodeFramedLz(packed, 108672).output;
 }
 
-test('Fourth SRW adds six colored icon slots without altering native icons, outlines or enable flags', options, async () => {
+test('Fourth SRW colors seven forms and preserves native icons, ID overrides and enable flags', options, async () => {
   const source = await openAsBlob(linked);
   const {outputBlob, changedSectors} = await installNightlySrw4Color(source);
   assert.equal(outputBlob.size, source.size);
   assert.deepEqual(changedSectors, [20, ...Array.from({length: 18}, (_, i) => 273154 + i)]);
-  const old = await kom(source, 61819);
-  const raw = await kom(outputBlob, 62393);
+  const old = await kom(source, 62281);
+  const raw = await kom(outputBlob, 62890);
   assert.equal(sha256Hex(raw), NIGHTLY_SRW4_COLOR_RAW_SHA256);
-  // Only the color checksum, palettes and colored tiles may change.
-  for (const [start, end] of [[0, 0xa898], [0xa89c, 0xa900 + 32 * 330], [0xa900 + 32 * 336, 0x10080 + 128 * 330]]) {
-    assert.deepEqual(raw.subarray(start, end), old.subarray(start, end));
-  }
   const pixel = (at, j) => (raw[at + (j >> 1)] >> ((j & 1) ? 0 : 4)) & 15;
-  for (let i = 0; i < 6; i++) {
+  const map = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const untouched = raw.slice();
+  const restore = (start, size) => untouched.set(old.subarray(start, start + size), start);
+  restore(0xa898, 4); // Color sheet checksum.
+  for (const icon of [62, 498, 499, 500, 501, 502, 503]) {
+    const slot = icon === 62 ? icon : icon - 168;
+    const palette = 0xa900 + slot * 32;
+    const tile = 0x10080 + slot * 128;
+    const native = j => pixel(128 + icon * 128, j);
+    const color = j => map.getUint16(palette + 2 * pixel(tile, j));
     const shades = new Set();
+    let accents = 0;
+    assert.equal(map.getUint16(palette), 0);
     for (let j = 0; j < 256; j++) {
-      const native = pixel(128 + (498 + i) * 128, j);
-      const colored = pixel(0x10080 + (330 + i) * 128, j);
-      assert.equal(colored === 0, native === 0);
-      assert.equal(colored === 15, native === 15);
+      const colored = pixel(tile, j);
+      assert.equal(colored === 0, native(j) === 0);
+      assert.equal(colored === 15, native(j) === 15);
+      if (colored === 14) accents++;
+      // Check every native horizontal and vertical shade boundary.
+      for (const k of [j + 1, j + 16]) {
+        if (k >= 256 || (k === j + 1 && (j & 15) === 15)) continue;
+        assert.equal(color(j) === color(k), native(j) === native(k));
+      }
       shades.add(colored);
     }
     assert.ok(shades.size > 3);
+    if (icon === 502 || icon === 503) {
+      assert.equal(accents, 6);
+      assert.equal(pixel(tile, 16 * 4 + 1), 14);
+      assert.equal(pixel(tile, 16 * 4 + 13), 14);
+    }
+    restore(palette, 32);
+    restore(tile, 128);
   }
+  // This includes the 15 unit-specific palettes, lookup table and SH-2 helper.
+  assert.deepEqual(untouched, old);
   await assert.rejects(installNightlySrw4Color(outputBlob), {code: 'EDITOR_SRW4_MAP_INVALID'});
 });
 

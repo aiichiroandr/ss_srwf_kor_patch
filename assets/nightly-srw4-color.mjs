@@ -6,16 +6,54 @@ import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 import {compressTsr, decodeFramedLz, decompressTsr, locateIsoFiles, readCdUserExtent, rewriteCdUserExtent}
   from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
 
-const sourceMapHash = '7d1d7e3889a7d1ad05ab6f98e40d4a69f0db09e9b9467c6bd6a9b55e416ca760';
+const sourceMapHash = '41d06c6f4ae1b94bbd4f365e55527c4d3fd41724561820cf7e125a749a630e00';
 const battleHash = '8de79a177d8d8cfc484ab73c6847a7463f40e51c25e1f015fefd8de45de2c7ef';
-const packedHash = 'f8c82d95e9f3b9eee79af8a3b82a75432e1a2a60745cca5ae9d0752a0b00e3d9';
-export const NIGHTLY_SRW4_COLOR_RAW_SHA256 = 'bd12e00c33f74af30ba84538bc596bd9c3449c8a75580b5e8f2d8fcd2392b56a';
+const packedHash = '7b03f181290e8f19d6f543ec635eecda2e8bc4e1bbaf3fd73d15c59fb22c0a39';
+export const NIGHTLY_SRW4_COLOR_RAW_SHA256 = 'b2a495ad3c3c5232ba702bd4020aaa1bb5ce6af7a8258ff4a386fbd41a93d72f';
 
 const rawBytes = 108672, sectorSize = 2048, capacity = 31 * sectorSize;
-const originalBytes = 61819, packedBytes = 62393;
+const originalBytes = 62281, packedBytes = 62890;
 const colorSheet = 0x10080, colorChecksum = 0xa898;
-// Icons 498..503 in native order. Blood Temple uses the existing colored icon 62.
-const battlePoses = [305, 306, 308, 309, 295, 340];
+
+// Each tuple is a pose index followed by signed channel adjustments in the
+// Saturn's 5-bit steps. Use the verified local pose as the input for each
+// shade. Both forms of a unit share its finish, with the Ex-S lettering
+// taken unchanged from its own battle pose.
+const gundam = [
+  [2, 4, 4, 3], [2, 0, 1, 2], [3, 1, 2, 2], [4, 2, 3, 4], [5, 1, 2, 4],
+  [10, 5, 11, 0], [13, 5, -1, 2], [13, -1, -8, 1],
+  [11, 7, 2, 4], [11, 0, -3, 1], [12, 4, 2, 5], [15, 2, 2, 7],
+  [2, 0, 0, 0], [5, -1, 0, 1],
+];
+const exGundam = gundam.slice();
+exGundam[4] = [5, 2, 3, 5];
+exGundam[13] = [5, 0, 1, 2];
+const cruiser = [
+  [2, 4, 4, 4], [2, 1, 2, 2], [3, -1, 0, 1], [4, -1, 0, 2], [5, -3, -1, 1],
+  [7, -1, 3, 4], [8, -3, 3, 7], [9, -1, 2, 5], [9, -2, -1, 0], [10, 2, 1, 1],
+  [5, 1, 2, 3], [6, -1, 0, 1], [1, 1, 1, 3], [12, 6, 3, 3],
+];
+const forms = [
+  {icon: 498, slot: 330, graphic: 305, tones: gundam},
+  {icon: 499, slot: 331, graphic: 306, tones: exGundam},
+  {icon: 500, slot: 332, graphic: 308, tones: [
+    [2, 4, 4, 3], [2, 1, 1, 2], [3, -1, 0, 0], [4, 0, 0, 1], [5, 0, -1, 1], [6, 0, 1, 1],
+    [8, 4, 4, 11], [12, 1, 2, -1], [9, 1, -1, 5], [10, 2, 1, 5],
+    [12, 4, -4, 4], [13, 6, -3, 5], [13, -4, -2, 6], [2, 0, 0, -2],
+  ]},
+  {icon: 501, slot: 333, graphic: 309, tones: [
+    [3, -1, -2, 1], [4, -1, -1, 1], [5, -1, -1, 0], [6, 1, 1, 4], [6, -1, -2, 1],
+    [5, -2, -3, -1], [5, 1, 1, 3], [4, 2, 0, 3], [5, -2, -3, -3], [6, 0, -1, 1],
+    [11, 4, -4, 0], [12, 8, 0, 0], [12, 2, 2, 0], [7, -1, -1, 1],
+  ]},
+  {icon: 502, slot: 334, graphic: 295, tones: cruiser},
+  {icon: 503, slot: 335, graphic: 340, tones: cruiser},
+  {icon: 62, slot: 62, graphic: 302, tones: [
+    [2, 2, 2, 0], [2, -1, -2, -2], [8, 1, 0, -2], [4, -1, 0, -1], [15, 1, -2, 1],
+    [5, -1, 0, 0], [2, -1, -1, -1], [8, 0, 0, 0], [4, -2, -1, 0], [10, 1, -1, 1],
+    [10, -1, -3, 0], [6, -1, 0, 0], [5, 2, 1, 2], [3, 2, 0, -2],
+  ]},
+];
 
 function fail() {
   throw Object.assign(Error('제4차 기체색에 필요한 연동판 지도와 전투 그림을 확인하지 못했습니다.'), {
@@ -23,7 +61,7 @@ function fail() {
   });
 }
 
-function copyPalette(map, slot, robot, graphic) {
+function copyPalette(map, robot, {slot, graphic, tones}) {
   const poses = dataView(robot);
   const offset = graphic * 8;
   const start = offset + poses.getInt32(offset);
@@ -32,48 +70,62 @@ function copyPalette(map, slot, robot, graphic) {
   const frame = dataView(decompressTsr(robot.subarray(start + 2, end)));
   if (frame.getUint16(10) !== 144 || frame.getUint16(12) !== 112) fail();
   const palette = 6 + 16 * frame.getUint8(1) + 32 * frame.getUint8(9);
-  // The map reserves 0 for transparency and 15 for the outline (pose index 1).
-  for (let i = 1; i <= 15; i++) {
-    const index = i === 15 ? 1 : i + 1;
-    map.setUint16(0xa900 + slot * 32 + i * 2, 0x8000 | frame.getUint16(palette + index * 2));
+  const pose = index => frame.getUint16(palette + index * 2);
+  const dest = 0xa900 + slot * 32;
+  for (const [i, [source, dr, dg, db]] of tones.entries()) {
+    const word = pose(source);
+    const r = (word & 31) + dr, g = (word >> 5 & 31) + dg, b = (word >> 10 & 31) + db;
+    if (Math.min(r, g, b) < 0 || Math.max(r, g, b) > 31) fail();
+    map.setUint16(dest + (i + 1) * 2, 0x8000 | b << 10 | g << 5 | r);
   }
+  // Blood Temple already has a map outline. Other slots take the pose outline.
+  if (slot !== 62) map.setUint16(dest + 30, 0x8000 | pose(1));
 }
 
-// Select a shade from the unit's own battle palette using the native
-// silhouette, part position and intensity. These are indices, not RGB values.
-function poseIndex(icon, x, y, shade) {
-  if (!shade) return 0;
-  if (shade === 15) return 1;
+// Use only the local native silhouette. Preserve every outline and transparent
+// cell, and assign each contiguous shade of a part the same local color index.
+function mapIndex(icon, x, y, shade) {
+  if (!shade || shade === 15) return shade;
   if (icon === 498 || icon === 499) {
-    if (shade === 9) return 15; // sensor
-    if (icon === 499 && x >= 8 && y < 6) return 2; // EX lettering
-    if (y <= 6 && x <= 7 && x + y >= 4 && x + y <= 6) return shade >= 4 ? 14 : 13;
-    if (x >= 2 && x <= 5 && y >= 9 && y <= 10) return shade === 5 ? 12 : 11;
-    if ((x <= 3 && y > 11) || (y >= 13 && x >= 7 && x <= 8)) return shade <= 3 ? 8 : 9;
-    if (y <= 4 && x >= 7) return shade <= 3 ? 7 : 8;
-    if (y === 5 && x >= 8) return shade <= 2 ? 7 : 8;
-    return shade + 1;
+    if (icon === 499 && x >= 8 && y < 6) return 13;
+    if (shade === 9) return 12;
+    // Forehead INCOM, V-fin and cheek vents.
+    if (y <= 3 && x >= 2 && x <= 5) return shade === 3 || (icon === 499 && shade === 4) ? 9 : shade === 4 ? 10 : 11;
+    if (y <= 6 && x <= 2) return shade <= 3 ? 7 : 8;
+    if (y <= 7 && x >= 2 && x <= 7 && x + y >= 7 && x + y <= 9) return shade <= 1 ? 6 : shade <= 2 ? 7 : 8;
+    if (y >= 9 && y <= 13 && x >= 6 && (x <= 8 || (icon === 499 && x === 9 && y === 10))) {
+      return shade <= 3 ? shade + 5 : shade === 4 ? 5 : 14;
+    }
+    return shade;
   }
-  if (icon === 500) {
-    if (shade === 11 || shade === 12) return shade + 2;
-    if (shade === 13 || shade === 14) return shade - 5;
-    if ((y === 1 || y === 2) && x < 9) return shade <= 2 ? 8 : shade <= 4 ? 9 : 10;
-    return shade + 1;
-  }
+  if (icon === 500) return shade >= 13 ? shade - 6 : shade;
   if (icon === 501) {
     if (shade === 11 || shade === 12) return shade;
-    if (y < 5 && x >= 10) return shade <= 2 ? 8 : shade <= 4 ? 9 : 10;
-    if (x <= 2 && y <= 8) return shade === 1 ? 8 : 9;
-    return shade + 2;
+    return y < 5 && x >= 10 && shade > 1 ? 10 - shade : shade;
   }
-  // S and Ex-S G-Cruiser.
-  if (y <= 1 && icon === 503) return shade <= 2 ? 2 : shade <= 4 ? 4 : 6;
-  if (x <= 2 || x >= 13) return (y === 4 || y === 5) ? 13 : shade <= 3 ? 4 : 6;
-  if ((x === 4 || x === 10) && y >= 5 && y <= 10) return shade <= 2 ? 2 : 4;
-  if (y === 10 && x !== 7) return 13;
-  if (x === 7 && y >= 8) return shade <= 2 ? 7 : 8;
-  if ((x === 6 || x === 8) && y === 4) return 14;
-  return shade === 5 ? 6 : shade + 6;
+  if (icon === 62) {
+    // Long crest, temple vent and beak on the original Blood Temple.
+    if (y <= 5 && x <= 3) return shade + 6;
+    if ((x <= 2 && y >= 8 && y <= 10) || (x <= 4 && y === 5)) return shade === 6 ? 12 : shade === 4 ? 11 : 10;
+    if (y >= 11 && x >= 4 && x <= 6 && !(y === 11 && x === 4)) {
+      return shade === 6 ? 12 : shade === 4 ? 11 : shade === 3 ? 10 : 9;
+    }
+    if (y >= 13 && x >= 10) return shade === 6 ? 12 : shade === 4 ? 10 : shade === 2 ? 9 : 8;
+    return shade;
+  }
+  // G-Cruisers. Red wing tips and fairings, graphite engines and blue tanks.
+  if (x <= 1 || x >= 13) {
+    if (y < 4) return shade;
+    return y === 4 && (x === 0 || x === 14) ? 2 : 14;
+  }
+  if (icon === 502 && y === 10 && (x === 4 || x === 10)) return 14;
+  if (icon === 503 && y === 5 && (x === 6 || x === 8)) return 14;
+  if (x === 7) return shade;
+  if (y < 2 && x !== 6 && x !== 8) return shade === 5 ? 13 : 12;
+  if (x === 6 || x === 8) return icon === 502 ? (shade === 1 ? 11 : 12) : shade;
+  if (y < 7 || (icon === 503 && (x === 5 || x === 9))) return shade + 5;
+  if (icon === 502 || (x === 4 && y <= 8)) return shade === 1 ? 4 : shade === 2 ? 11 : shade === 3 ? 12 : 13;
+  return shade;
 }
 
 function checksum(map) {
@@ -91,19 +143,21 @@ async function colorMap(padded, robot, signal) {
   const raw = decodeFramedLz(source, rawBytes).output;
   const map = dataView(raw);
   if (raw.length !== rawBytes || map.getUint32(colorChecksum) !== checksum(map)) fail();
-  for (const [i, graphic] of battlePoses.entries()) {
-    const icon = 498 + i, slot = 330 + i;
+  for (const form of forms) {
+    const {icon, slot} = form;
     const base = 128 + 128 * icon, dest = colorSheet + 128 * slot, palette = 0xa900 + 32 * slot;
-    // Keep the stock enable bits clear for native IDs 330..335. The linked
-    // rendering hook selects these slots only for the six new icons.
-    if (raw[0xf800 + slot] || raw.subarray(dest, dest + 128).some(Boolean) ||
-        raw.subarray(palette, palette + 32).some(Boolean)) fail();
-    copyPalette(map, slot, robot, graphic);
+    // Only the six alias slots must be empty. Replace the existing enhanced
+    // Blood Temple tile from the native one, retaining the original flags.
+    if (slot === 62) {
+      if (raw[0xf800 + slot] !== 1) fail();
+      raw.fill(0, dest, dest + 128);
+    } else if (raw[0xf800 + slot] || raw.subarray(dest, dest + 128).some(Boolean) ||
+               raw.subarray(palette, palette + 32).some(Boolean)) fail();
+    copyPalette(map, robot, form);
     for (let j = 0; j < 256; j++) {
       const shift = (j & 1) ? 0 : 4;
       const shade = (raw[base + (j >> 1)] >> shift) & 15;
-      const index = poseIndex(icon, j & 15, j >> 4, shade);
-      const nibble = index === 1 ? 15 : index ? index - 1 : 0;
+      const nibble = mapIndex(icon, j & 15, j >> 4, shade);
       raw[dest + (j >> 1)] |= nibble << shift;
     }
   }
