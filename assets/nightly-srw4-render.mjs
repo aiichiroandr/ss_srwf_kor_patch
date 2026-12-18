@@ -3,7 +3,7 @@
 import {hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
-import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=bca8651b';
+import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=05d88074';
 
 const bankPage = {
   before: 'e49587065194501b2b7fef5517be4be1c2dcde49d6e2b6463abb29329fca4b54',

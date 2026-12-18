@@ -1,11 +1,11 @@
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=8f4e36d8';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=a43a3074';
 import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
- [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261218-r4-controls-srw4',
+ [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261218-r4-calvary-srw4',
  ...PREVIOUS_LINKED_SRW4_TARGETS,
  '77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991':'SRWFIN-KOR-v0.4-nightly-20261129',
  '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61':'SRWFIN-KOR-v0.4-nightly-20261130',
@@ -25,6 +25,7 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  '630a3ee233f3590cedf5dd06e7d97c266e537e59df17bb236c8d37da102d4fba':'SRWFIN-KOR-v0.4-nightly-20261217-r4-bgm',
  '82dbed5f2244ffac6eb709bcf9b64512968a2be93b49f0a81383b1c10dbacbdf':'SRWFIN-KOR-v0.4-nightly-20261217-r4-kom',
  'a1451827423b8f55a458a9e6f93bc1ff67ede25b0c6fe3f60e03adda43a636ac':'SRWFIN-KOR-v0.4-nightly-20261218-r4-controls',
+ 'dbc384f1215a63b679fb55f4a9b5f4c08b04d2db6dcf2864ca70ee9eca6d533a':'SRWFIN-KOR-v0.4-nightly-20261218-r4-calvary',
 });
 // Keep exact previously supported linked bases available for reopening.
 export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
@@ -45,6 +46,7 @@ export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
  '630a3ee233f3590cedf5dd06e7d97c266e537e59df17bb236c8d37da102d4fba',
  '82dbed5f2244ffac6eb709bcf9b64512968a2be93b49f0a81383b1c10dbacbdf',
  'a1451827423b8f55a458a9e6f93bc1ff67ede25b0c6fe3f60e03adda43a636ac',
+ 'dbc384f1215a63b679fb55f4a9b5f4c08b04d2db6dcf2864ca70ee9eca6d533a',
  ...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),
  LINKED_SRW4_HASH,
 ]);

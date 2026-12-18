@@ -26,9 +26,22 @@ test('Fourth SRW colors seven forms and preserves native icons, ID overrides and
   const {outputBlob, changedSectors} = await installNightlySrw4Color(source);
   assert.equal(outputBlob.size, source.size);
   assert.deepEqual(changedSectors, [20, ...Array.from({length: 18}, (_, i) => 273154 + i)]);
-  const old = await kom(source, 62281);
-  const raw = await kom(outputBlob, 62890);
+  const old = await kom(source, 62283);
+  const raw = await kom(outputBlob, 62891);
   assert.equal(sha256Hex(raw), NIGHTLY_SRW4_COLOR_RAW_SHA256);
+  // Calvary Temple uses the native head shading and the reviewed gold ramp on both discs.
+  for (const sheet of [old, raw]) {
+    const native = 128 + 196 * 128, tile = 0x10080 + 196 * 128, lut = 0xa900 + 196 * 32;
+    assert.equal(sheet[0xf800 + 196], 1);
+    const indices = sheet.subarray(tile, tile + 128);
+    assert.deepEqual(indices, sheet.subarray(native, native + 128));
+    const swatch = new Uint8Array(160);
+    swatch.set(indices);
+    swatch.set(sheet.subarray(lut, lut + 32), 128);
+    assert.equal(sha256Hex(swatch), 'bdbca339f9f65dfa6549882ba30b00ce7ebf32112ef2c67d6dc0e7b4c446c392');
+    const view = new DataView(sheet.buffer, sheet.byteOffset, sheet.byteLength);
+    for (const unit of [210, 388]) assert.equal(view.getUint16(0x1a100 + unit * 2), 0);
+  }
   const pixel = (at, j) => (raw[at + (j >> 1)] >> ((j & 1) ? 0 : 4)) & 15;
   const map = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
   const untouched = raw.slice();

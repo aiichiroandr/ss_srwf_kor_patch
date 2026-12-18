@@ -6,13 +6,13 @@ import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 import {compressTsr, decodeFramedLz, decompressTsr, locateIsoFiles, readCdUserExtent, rewriteCdUserExtent}
   from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
 
-const sourceMapHash = '41d06c6f4ae1b94bbd4f365e55527c4d3fd41724561820cf7e125a749a630e00';
+const sourceMapHash = '239ebfd7a1dcd7a908d03f5f03e782b294b33a170c88d152a735df130c9e6469';
 const battleHash = '8de79a177d8d8cfc484ab73c6847a7463f40e51c25e1f015fefd8de45de2c7ef';
-const packedHash = '7b03f181290e8f19d6f543ec635eecda2e8bc4e1bbaf3fd73d15c59fb22c0a39';
-export const NIGHTLY_SRW4_COLOR_RAW_SHA256 = 'b2a495ad3c3c5232ba702bd4020aaa1bb5ce6af7a8258ff4a386fbd41a93d72f';
+const packedHash = '548ff0a893c904b93bb8b0c826eb90750a2e41c16ba509a25a8f812fd3c6c6c5';
+export const NIGHTLY_SRW4_COLOR_RAW_SHA256 = 'b5e902b2d0344c8362ec8759ecbb92cf8cc2fab4803256236fcd209f3bb813ab';
 
 const rawBytes = 108672, sectorSize = 2048, capacity = 31 * sectorSize;
-const originalBytes = 62281, packedBytes = 62890;
+const originalBytes = 62283, packedBytes = 62891;
 const colorSheet = 0x10080, colorChecksum = 0xa898;
 
 // Each tuple is a pose index followed by signed channel adjustments in the
