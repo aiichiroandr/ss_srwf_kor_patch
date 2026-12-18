@@ -1803,7 +1803,9 @@ test("Nightly notes lead with standalone editing and explain optional F, carryov
   assert.match(summary(), /기타 → F 연동/);
   assert.match(summary(), /기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다/);
   assert.match(summary(), /Y\+L로 맵 HP\/EN 설정, Y\+R로 기체색 설정/);
-  assert.match(summary(), /「표시방법」 창.*방향키로도 바로 바뀝니다.*B는 닫기\(취소 아님\)/);
+  assert.match(summary(), /「표시방법」 창.*방향키로 2×2.*3×3.*외곽선 1px.*OFF.*바로 적용됩니다.*B로 닫아도 선택이 유지됩니다/);
+  assert.match(summary(), /전투 예고에서 R을 길게.*전투 배속.*1~4배.*음성 ON.*1배속.*OFF는 음성 재생과 대기 없이 대사와 연출/);
+  assert.doesNotMatch(summary(), /A를 누를 때마다 2×2|음성 유지를 끄면|4배속·연속/);
   assert.match(summary(), /알려진 점: 맵 시작 이벤트 중에는 원래 기체색/);
   assert.doesNotMatch(summary(), /F ROM 연동|R로 개선 2쪽을 열고, 방향키로 기체색/);
   assert.match(summary(), /이동 후 사용\(P\).*이관/);
@@ -4491,7 +4493,9 @@ test("the Nightly notice states the F requirement up front and folds the in-game
   assert.match(visible, /F 본편 정품\(Rev B 21M\) Track 1 또는 전체 트랙 합본 BIN이 필요합니다\. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다\./);
   assert.match(folded, /<summary>게임 안 조작·지급 안내<\/summary>/);
   assert.match(folded, /Y\+L로 맵 HP\/EN 설정/);
-  assert.match(folded, /방향키로도 바로 바꿀 수 있습니다\. B는 닫기\(취소 아님\)/);
+  assert.match(folded, /「표시방법」 창.*방향키로 2×2.*3×3.*외곽선 1px.*OFF.*바로 적용됩니다.*B로 닫아도 선택이 유지됩니다/);
+  assert.match(folded, /전투 예고에서 R을 길게.*전투 배속.*1~4배.*음성 ON.*1배속.*OFF는 음성 재생과 대기 없이 대사와 연출/);
+  assert.doesNotMatch(folded, /A를 누를 때마다 2×2|음성 유지를 끄면|4배속·연속/);
   assert.match(folded, /맵 시작 이벤트 중에는 원래 기체색/);
   assert.doesNotMatch(visible, /Y\+START/);
 });

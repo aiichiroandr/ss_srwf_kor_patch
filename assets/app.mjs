@@ -1,14 +1,14 @@
-import {nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=695513ab';
+import {nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=8f4e36d8';
 import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=90bc93d2';
-import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&h=43c1db74';
+import {chooseSoloFiles} from './nightly-solo-files.mjs?v=20261113-alicecopies1&h=cbc489cb';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=bca569c1';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=cbd1d798';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=72bcc66d';
 import {buildGameZip} from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=d59361b6';
-import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=7f7bb2fe';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=ade452b4';
-import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=8f84d890';
+import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=c5f7978a';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=5d7209c1';
+import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=e4611542';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&h=0ee37694';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1&h=32853266';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=ebdcd025';
@@ -887,7 +887,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=16a003d7',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=d2aded59',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(worker!==optionalFWorker||!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -1557,7 +1557,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=4ea26f69",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=35b31792",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin,baseBlob){
  void autoCarryover.start({bin,baseBlob,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -4015,7 +4015,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=cfb705cc',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=38de04de',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -4086,7 +4086,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=3f12429c" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=9aca398e`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=d3742fd2" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=9aca398e`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -5505,7 +5505,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=cfb705cc`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=38de04de`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -10886,8 +10886,10 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "",
     "3. 게임 검수 범위",
     "- F 연동판: 인게임 개선 기본 토글 9개 ON. Y+START → L·R로 개선 2쪽을 열고, ‘기체 색’에서 A로 적용 대상을 바꿉니다.",
-    "- F 연동판 소속 표식: 같은 ‘기체 색’ 줄에서 L 또는 R을 길게 누르면 「표시방법」 창이 열립니다. A를 누를 때마다 2×2 → 3×3 → 외곽선 1px → OFF로 바뀌고, 방향키로도 바로 바뀝니다. B는 닫기(취소 아님)라서 고른 값이 남고, OFF는 소속 표식만 끕니다.",
-    "- F 연동 r4 통합판에서 맵병기 연출 빠르게를 켜도 음성은 원래 속도로 재생합니다. 전투 예고에서 R을 길게 눌러 음성 유지를 끄면 4배속·연속에서 연출이 끝날 때 남은 전투 음성을 끊습니다.",
+    "- ‘기체 색’에서 L 또는 R을 길게 누르면 소속 표식의 「표시방법」 창이 열립니다. 방향키로 2×2 → 3×3 → 외곽선 1px → OFF 중 하나를 고르면 바로 적용됩니다. B로 닫아도 선택이 유지됩니다. 기본은 기체 오른쪽 아래 2×2이며, OFF는 표식만 끕니다.",
+    "- F 연동판의 전투 설정 창을 두 줄로 정리하고 폭을 줄였습니다. 전투 예고에서 R을 길게 눌러 전투 배속(1~4배)과 음성을 설정합니다. 위아래로 줄을 고르고 A로 변경한 뒤 B로 닫습니다. 음성 ON은 배속과 관계없이 1배속으로 재생합니다. OFF는 음성 재생과 대기 없이 대사와 연출만 보여줍니다.",
+    "- F 연동판에서 반격 무기 목록을 처음 열 때 배경이 깨지던 현상과 1화 대사 중 아군·적군 소속 표식의 색이 잘못 나오던 현상을 고쳤습니다.",
+    "- F 연동판에서 맵병기 연출 빠르게를 켜도 음성은 원래 속도로 재생합니다.",
     "- F 연동판: 슈퍼계 3화 대설산오로시 수련에서 메카자우루스가 세 번째에 격추되도록 수정했습니다. 기체색을 ‘전체’로 설정하면 노란 제3세력에도 적용됩니다.",
     "- F 연동판: 77클리어 적 턴, 중단 저장 재개, 마징가 START 스킵, 한글화 엔딩 2편을 각각 검수했습니다. 단독판은 52화 전투 맵 진입과 특정 185화 저장에서 다음 전장으로 넘어갈 때의 BGM 정지 수정을 확인했습니다.",
     "- 단독판·연동판: 적 페이즈 동안 맵 HP/EN 표시를 숨기고, 정신기 이펙트가 첫 프레임부터 기체 위에 나옵니다. F 연동판은 맵 피해 표시를 되살렸습니다.",

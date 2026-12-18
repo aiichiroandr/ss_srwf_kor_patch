@@ -11,15 +11,15 @@ export const NIGHTLY = Object.freeze({
     "sha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb"
   },
   "target": {
-    "filename": "SRWFIN-KOR-v0.4-nightly-20261217-r4-kom.bin",
-    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261217-r4-kom.cue",
+    "filename": "SRWFIN-KOR-v0.4-nightly-20261218-r4-controls.bin",
+    "cueFilename": "SRWFIN-KOR-v0.4-nightly-20261218-r4-controls.cue",
     "size": 644650272,
-    "sha256": "82dbed5f2244ffac6eb709bcf9b64512968a2be93b49f0a81383b1c10dbacbdf"
+    "sha256": "a1451827423b8f55a458a9e6f93bc1ff67ede25b0c6fe3f60e03adda43a636ac"
   },
   "patch": {
     "url": "patches/srwf-final-20261128-v0-4-nightly.srwfp",
-    "size": 20582409,
-    "sha256": "45f90e9543cae1e835b4fc3fe3839327d50f8a4859e83d20e05edf3be4a446e0",
+    "size": 20582531,
+    "sha256": "c4ad11d0c91271eec621244fd36e77a368d5f5c7190945ff91d25af60e57a154",
     "format": "srwf.sparse-byte-delta.v3.1"
   },
   "descriptor": {
@@ -29,9 +29,9 @@ export const NIGHTLY = Object.freeze({
     "donorSize": 238711536,
     "donorSha256": "66fe113b6c0d99dc74c9f32e587466877719ecd67a59a7c1adea1b71f5e5707a",
     "targetSize": 644650272,
-    "targetSha256": "82dbed5f2244ffac6eb709bcf9b64512968a2be93b49f0a81383b1c10dbacbdf",
-    "patchSize": 20582409,
-    "patchSha256": "45f90e9543cae1e835b4fc3fe3839327d50f8a4859e83d20e05edf3be4a446e0"
+    "targetSha256": "a1451827423b8f55a458a9e6f93bc1ff67ede25b0c6fe3f60e03adda43a636ac",
+    "patchSize": 20582531,
+    "patchSha256": "c4ad11d0c91271eec621244fd36e77a368d5f5c7190945ff91d25af60e57a154"
   },
   "movies": [
     {

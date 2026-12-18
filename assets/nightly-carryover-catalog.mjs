@@ -1,4 +1,4 @@
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,nightlySrw4HasColorSlots} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=695513ab';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,nightlySrw4HasColorSlots,nightlySrw4HasUnitColors} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=8f4e36d8';
 import {NIGHTLY_SRW4_COLOR_RAW_SHA256} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=bca8651b';
 import {Sha256,sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 import {locateIsoFiles,readCdUserExtent,decompressTsr,decodeFramedLz,splitRootSegments,buildEditorRows}
@@ -10,8 +10,8 @@ import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alic
 import {expandCompactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=b17f9060';
 // Dedicated receiving catalog. It never registers an editor base,
 // returns a session, opens changed/derived Nightly media, or writes any disc.
-const colorByUnitF='82dbed5f2244ffac6eb709bcf9b64512968a2be93b49f0a81383b1c10dbacbdf';
-const NIGHTLY_HASHES=new Set([colorByUnitF,LINKED_SRW4_HASH,...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),'4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a','77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991','2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61','fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544','528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658','f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e','73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1','a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b','e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b','7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a','93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89','241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35','fdd7accff5ded18e2682d2bd660bc839ea6499555d198016a0de188016981fbc','3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5','2f137766bd7d6c75d72bd82887e6a7250876c9e8e602d7296e1b3be110f253a1','04b88f833e91f91de4c4e2efd6fc8c45f251329f80ca545a96ab70113eff785c','630a3ee233f3590cedf5dd06e7d97c266e537e59df17bb236c8d37da102d4fba']);
+const colorByUnitF=new Set(['82dbed5f2244ffac6eb709bcf9b64512968a2be93b49f0a81383b1c10dbacbdf','a1451827423b8f55a458a9e6f93bc1ff67ede25b0c6fe3f60e03adda43a636ac']);
+const NIGHTLY_HASHES=new Set([...colorByUnitF,LINKED_SRW4_HASH,...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),'4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a','77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991','2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61','fec7d8ffa8cf4e419571616c64c201bb201085f4419d64feda02d80ba9acc544','528b12f5e1794890e97ae95812068cd223d4b423fe1deb323bb01b5901a92658','f418774bd4f15122e0ba331f4a891813bfe051960e572c641a9779084852a70e','73530fe8ff596e6ec6e8ef9b3241f080f57008996cd7ecff2a29fb21d43a92d1','a2dd0d9269d33dd25f5ba2312bda48e337c71002c30d60a0157b73026e00815b','e5880ae588e663361ca170ef29d8be0a8ea92ce96f095a56bf181dbbe538191b','7a0b5147e2909d60a95f3cd1baa00205fcd6d3ae5cc6ba767d87ce66e879832a','93b75d2eefb9eb8befe1a0d3ffc0100548b2e3e31eae32ecc650027468eeda89','241b10df510cdba922abd262a72ff0299a159de8b70a210cb5b52b4084e58e35','fdd7accff5ded18e2682d2bd660bc839ea6499555d198016a0de188016981fbc','3d1497ce8525e60fc472435b6fefadb36652ae62f618113b23edddf70b6459d5','2f137766bd7d6c75d72bd82887e6a7250876c9e8e602d7296e1b3be110f253a1','04b88f833e91f91de4c4e2efd6fc8c45f251329f80ca545a96ab70113eff785c','630a3ee233f3590cedf5dd06e7d97c266e537e59df17bb236c8d37da102d4fba']);
 const families=[
  [430,'s-gundam','S건담',1,0,'s-cruiser',430,498],
  [431,'s-g-cruiser','S건담G크루저',1,1,'s-cruiser',430,502],
@@ -45,7 +45,7 @@ export async function readNightlyCarryoverCatalog(blob,{baseBlob,signal,expectSh
  let baseHash=targetHash;
  if(!NIGHTLY_HASHES.has(targetHash)){
   if(!(baseBlob instanceof Blob)||baseBlob.size!==blob.size)throw Error('편집한 Nightly BIN은 같은 차수의 미편집 F 연동 BIN도 선택해 주세요.');
-  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&h=7244ab0e');
+  const {openNightlyEditor}=await import('./nightly-reedit.mjs?v=20261113-alicecopies1&h=c4825b11');
   // targetHash is this worker's own full hash of blob (computed above).
   const match=await openNightlyEditor(baseBlob,blob,{signal,customSha256:targetHash});
   baseHash=match.baseSha256;
@@ -57,8 +57,8 @@ export async function readNightlyCarryoverCatalog(blob,{baseBlob,signal,expectSh
  const read=n=>readCdUserExtent(blob,files[n].extentLba,files[n].byteLength,{signal});
  const kom=decodeFramedLz(await read('kom.pac'),131072).output;
  // Reopening an older linked disc must check the color sheet of that exact generation.
- const expectedKom = baseHash===LINKED_SRW4_HASH ? NIGHTLY_SRW4_COLOR_RAW_SHA256
-  : baseHash===colorByUnitF ? '27e77d4e58f20d628b4e6defb489819b4c7875771ef8cbb1b610152a9bdf2be7'
+ const expectedKom = nightlySrw4HasUnitColors(baseHash) ? NIGHTLY_SRW4_COLOR_RAW_SHA256
+  : colorByUnitF.has(baseHash) ? '27e77d4e58f20d628b4e6defb489819b4c7875771ef8cbb1b610152a9bdf2be7'
   : nightlySrw4HasColorSlots(baseHash) ? 'bd12e00c33f74af30ba84538bc596bd9c3449c8a75580b5e8f2d8fcd2392b56a'
   : '326624e28afb16bec434b3381d5cae94c531b72c521d570615ae0b27a89b9abe';
  assert.equal(digest(kom),expectedKom);

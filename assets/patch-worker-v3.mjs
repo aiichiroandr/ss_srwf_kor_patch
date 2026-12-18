@@ -1,6 +1,6 @@
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=ade452b4';
-import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=7f7bb2fe';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=5d7209c1';
+import {parsePatchV3,buildV3Download} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=c5f7978a';
 let prepared=null,active=null;
 const tell=(jobId,type,info={})=>postMessage({jobId,type,...info});
 self.addEventListener('message',async({data:m})=>{
