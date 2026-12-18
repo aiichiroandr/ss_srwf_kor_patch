@@ -1,11 +1,11 @@
-import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=a43a3074';
-import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=62311160';
+import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=25e54ec5';
+import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=0326e351';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=68bb6d06';
-import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=ce8d9bb4';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=bd76687f';
-import {fieldSpecs,hashNightlyBlob,isReadFailure,recoverNightlyBaseCandidate,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=714d7c3b';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=2ba511e6';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=6c443bc3';
+import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=5c4e8cca';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=9e87fe21';
+import {fieldSpecs,hashNightlyBlob,isReadFailure,recoverNightlyBaseCandidate,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=0c500b31';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=d1b8a226';
 
 const sha=NIGHTLY.target.sha256;
 const owners=new WeakMap();

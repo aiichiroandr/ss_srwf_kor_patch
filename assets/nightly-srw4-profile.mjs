@@ -5,7 +5,8 @@ export const PREVIOUS_SOLO_SRW4_TARGETS=Object.freeze({
  'bf3940d4765c48b1db85419d7acf51e07c579663d247f05b18cbcd3b91c85df1':'SRWFIN-KOR-v0.4-nightly-20261208-solo-phase-hud-srw4',
  'f086208fe7755afa68fd816edd3b8a2d228a9bf8cac8653eb452551eedd33236':'SRWFIN-KOR-v0.4-nightly-solo-srw4',
 });
-export const LINKED_SRW4_HASH='fa9e3b3bc5bff59f91d50334241068d31f9a4b470522081a2d7d2df1df8a8b3f';
+export const LINKED_SRW4_HASH='f85255a7648b4020538ddb8af09ffbb6e2356c07c9becaa07a6a40d0ab7c44c3';
+export const CALVARY_SRW4_HASH='fa9e3b3bc5bff59f91d50334241068d31f9a4b470522081a2d7d2df1df8a8b3f';
 const CONTROLS_SRW4_HASH='9e58c360e54a5802e57278344d9d7016a414980c8d7a219ff22c683012e7385f';
 const KOM_SRW4_HASH='75b9b62b3d8be553d7b2ffb14174bb899b548766608741ba39614eaeeab5ecc9';
 const BGM_SRW4_HASH='88e6aa86ca41bd8d2b738068fd39b6f22b40f0223bd2898ed20076bba9886adc';
@@ -17,6 +18,7 @@ export const REPAIRED_SRW4_HASH='b7f0d1cccb993bf042fbf2790f1d319a2e0d8f9d6f83c7c
 export const BROKEN_SRW4_HASH='e782ffe647e1bb781a51d3ef6f423a720fb6ffbdd40ef3308b5a835d5bcb3add';
 const POPUP_SRW4_HASH='255fcfa3d411a9cc6c65913ae43ed634cc47e72255d6410e7f02bf5e4897ed44';
 export const PREVIOUS_LINKED_SRW4_TARGETS=Object.freeze({
+ [CALVARY_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261218-r4-calvary-srw4',
  [CONTROLS_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261218-r4-controls-srw4',
  [KOM_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261217-r4-kom-srw4',
  [BGM_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261217-r4-bgm-srw4',
@@ -34,7 +36,7 @@ export const PREVIOUS_LINKED_SRW4_TARGETS=Object.freeze({
 });
 // These generations support unit-specific color overrides.
 export function nightlySrw4HasUnitColors(sha){
- return sha===LINKED_SRW4_HASH||sha===CONTROLS_SRW4_HASH||sha===KOM_SRW4_HASH;
+ return sha===LINKED_SRW4_HASH||sha===CALVARY_SRW4_HASH||sha===CONTROLS_SRW4_HASH||sha===KOM_SRW4_HASH;
 }
 // Original map colors are present from the reflector release onward.
 export function nightlySrw4HasColorSlots(sha){

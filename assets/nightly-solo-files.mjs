@@ -1,7 +1,7 @@
-import {SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=a43a3074';
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=68bb6d06';
+import {SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=25e54ec5';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=6c443bc3';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
-import {hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&h=714d7c3b';
+import {hashNightlyBlob} from './nightly-migration.mjs?v=20261113-alicecopies1&h=0c500b31';
 export async function chooseSoloFiles(files,{signal}={}){
  const text='편집한 단독 BIN 하나와 같은 차수의 미편집 단독 BIN을 함께 골라 주세요.';
  if(files.length>3)throw Error(text);

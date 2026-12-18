@@ -23,7 +23,7 @@ async function readCatalog(blob,gameId){
 // personalized linked targets. Size is only an optimization, not trust.
 async function readReceivingCatalog(blob,baseBlob){
  if(blob.size!==644650272)return readCatalog(blob,'srwf-final');
- const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=744a30d2');
+ const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=50c5d0a2');
  return readNightlyCarryoverCatalog(blob,{baseBlob});
 }
 // Shared with the private end-to-end runner, without relaxing the browser's

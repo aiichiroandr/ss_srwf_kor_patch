@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {existsSync,openAsBlob} from 'node:fs';
+import {join} from 'node:path';
+import {NIGHTLY} from '../assets/nightly-build.mjs';
+import {LINKED_NIGHTLY_TARGETS} from '../assets/nightly-linked-trust.mjs';
+import {CALVARY_SRW4_HASH,LINKED_SRW4_HASH,nightlySrw4HasUnitColors,nightlySrw4GrantsOnLoad} from '../assets/nightly-srw4-profile.mjs';
+import {decompressTsr,locateIsoFiles,readCdUserExtent} from '../assets/editor-core.mjs';
+import {readScenarioArchive} from '../assets/editor-scenario-archive.mjs';
+
+const priorF='dbc384f1215a63b679fb55f4a9b5f4c08b04d2db6dcf2864ca70ee9eca6d533a';
+const hash=b=>createHash('sha256').update(b).digest('hex');
+test('Nightly keeps previous clean F and Fourth-linked discs distinct and eligible for carryover',()=>{
+ const paired=[priorF,CALVARY_SRW4_HASH,NIGHTLY.target.sha256,LINKED_SRW4_HASH];
+ assert.equal(new Set(paired.map(h=>LINKED_NIGHTLY_TARGETS[h])).size,4);
+ for(const h of paired)assert.ok(Object.hasOwn(LINKED_NIGHTLY_TARGETS,h));
+ for(const h of [CALVARY_SRW4_HASH,LINKED_SRW4_HASH]){
+  assert.equal(nightlySrw4HasUnitColors(h),true);
+  assert.equal(nightlySrw4GrantsOnLoad(h),true);
+ }
+});
+
+const dir=process.env.SRWF_GOLDEN_NIGHTLY_DIR;
+for(const lane of ['linked','linked-srw4']){
+ const path=dir&&join(dir,lane+'.bin');
+ test('golden Nightly '+lane+': movies, replay list, map and reinforcement guards',{skip:!path||!existsSync(path)},async()=>{
+  const disc=await openAsBlob(path);
+  const files=await locateIsoFiles(disc,undefined,['0','TSR.BIN','SCEDATA.BIN','MAP_MAP.BIN']);
+  const read=async name=>Buffer.from(await readCdUserExtent(disc,files[name].extentLba,files[name].byteLength));
+  const exe=await read('0'),tsr=Buffer.from(decompressTsr(await read('tsr')));
+  assert.equal(hash(exe.subarray(0x83318,0x84018)),'42915422fd7203e24c1931555ce523bfb0258f8eff3196646d7775927048b89a');
+  const menu=exe.subarray(0xb8018,0xb8039);
+  assert.deepEqual([...menu],[...Array.from({length:32},(_,i)=>i),255]);
+  for(let id=0;id<13;id++){
+   const entry=0x627d+id*2, start=entry+tsr.readInt16BE(entry);
+   assert.equal(tsr.readUInt16BE(start+5),0x6828);
+   assert.equal(tsr[start+7],0x80+id);
+  }
+  assert.equal((await read('map_map'))[435253],0x1c);
+  const archive=readScenarioArchive(await read('scedata'),'srwf-final');
+  const chapter=id=>archive.bodies[archive.slots[id]].decoded;
+  for(const [id,offset,levels] of [[55,1644,[1,0,1,0,0]],[9,1755,[2,0,2,0,4]]]){
+   const [a,b,c]=chapter(id).subarray(offset+9,offset+12);
+   assert.deepEqual([a>>4,a&15,b>>4,b&15,c&15],levels);
+  }
+  assert.equal(exe.readUInt32BE(0xb4f64),0x2021d000+0x2e880);
+  assert.equal(hash(tsr.subarray(0x2e880,0x2e880+304)),'9557e241030952362d3aa5685e7d962ce23bab91738eb94e7df1c473a8774c4e');
+  assert.equal(hash(chapter(129)),'a39a9f16b6cf88c83f0bc6f14e380b04c1aac45edd6f59f47a062797a8cfc225');
+ });
+}
