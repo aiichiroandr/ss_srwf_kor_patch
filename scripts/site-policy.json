@@ -552,12 +552,12 @@
       "sha256": "33df4cba82686391e5a8e520462b177a374a387092ae50b3bceb0a67c103bcef"
     },
     "assets/nightly-build.mjs": {
-      "bytes": 2454,
-      "sha256": "2b4001b1f8cd33a0cd97117c3e4143f0edd1c73ebc2be72ab954aac0d58b5bf4"
+      "bytes": 2460,
+      "sha256": "0dcd319f978e5ba8af2bb6d15017e255cc2ab24efb344860ad5735c6e2912644"
     },
     "assets/nightly-carryover-catalog.mjs": {
-      "bytes": 8136,
-      "sha256": "2fb5ea37875167ed4c98dd6e72ddff879ee9876a58febe2328070f79d659c157"
+      "bytes": 8301,
+      "sha256": "eb361c6f84dacec8877adb56ddc57f8a349e8d0e572c4390c77562a113413dd5"
     },
     "assets/nightly-donor.mjs": {
       "bytes": 4282,
@@ -565,19 +565,19 @@
     },
     "assets/patch-core-v3.mjs": {
       "bytes": 26587,
-      "sha256": "ab7ff1ff05ac7ad4cf8c88e06e8d0b493f89ad3c9849b28501434d98db812d64"
+      "sha256": "d680bdd45cffd2dc4fca6b8119b8f305f7eef1eb5ea5ca6157f0a4aab1283d70"
     },
     "assets/patch-worker-v3.mjs": {
       "bytes": 4121,
-      "sha256": "29e9fce2be249cd72dd3c4cb9ad40aa9dbf775194a1bb0793c2450b14aeb61e3"
+      "sha256": "1178bc17c594de11a0352b0e4ee73aabb8a96ba90822bf525840d6e4c62472fd"
     },
     "assets/save-auto-carryover-ui.mjs": {
       "bytes": 6155,
       "sha256": "cdbc24a429b05934f3563a8af398b1dee996739cb0158da820f63d8c6f6267ee"
     },
     "patches/srwf-final-20261128-v0-4-nightly.srwfp": {
-      "bytes": 20584603,
-      "sha256": "bc402d41f20a4df02962290a7346ab3a09c42404355b68679e77a510ba40043f"
+      "bytes": 20584606,
+      "sha256": "7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041"
     },
     "assets/save-carryover-format.mjs": {
       "bytes": 2507,
@@ -585,11 +585,11 @@
     },
     "assets/nightly-linked-integrity.mjs": {
       "bytes": 30752,
-      "sha256": "f79d84690c9516b6c1348a07b7877ff12e88b7a0686669bce68f71179d717884"
+      "sha256": "f4c583b15aa49ef8be74995d4110078219c6ffc8ef56f7bd5489e7f08007a113"
     },
     "assets/nightly-linked-trust.mjs": {
-      "bytes": 7739,
-      "sha256": "873539e4fa055e7800288d8c7490fdbeaa382f3a10a0fa9951927c6e7ce87282"
+      "bytes": 7928,
+      "sha256": "51f4e344c28eafe6878c8e4d3ae866b270cd5de6ee0d76fb9dc3a72e716207d9"
     },
     "assets/nightly-migration-index.mjs": {
       "bytes": 339822,
@@ -597,15 +597,15 @@
     },
     "assets/nightly-migration.mjs": {
       "bytes": 22465,
-      "sha256": "28475c5ee8adc397ee9d45ebb184c2f8d0444ac82527961285e36a53d6eccd32"
+      "sha256": "6a54db186051830104276ee57723843b5d6ff95f3c53222d851bf05030cedfb8"
     },
     "assets/nightly-reedit.mjs": {
       "bytes": 7617,
-      "sha256": "a320b204663b3671226c21b1c629a838ac489025b23e23ffe88fed901cb7083f"
+      "sha256": "2c53a0897185b451b8f77d8ef3cf7d636bac6592cc0a28df3d5058bcfc2e1a60"
     },
     "assets/nightly-main-editor.mjs": {
       "bytes": 9689,
-      "sha256": "5e83808f9b94d29bf9f920e34d02f0f7d73dee7e3ac796f35fe73a82e8d3418d"
+      "sha256": "3a4884ab68d1de07ecb3588688269ef2c03bd7d3d3135c3005d365c78ea64b97"
     },
     "assets/nightly-solo-build.mjs": {
       "bytes": 1536,
@@ -613,11 +613,11 @@
     },
     "assets/nightly-solo-cue.mjs": {
       "bytes": 1210,
-      "sha256": "e3a457b3a580552c06a02bd196a3dd507236a69d501b6992fc7f21c321d15a56"
+      "sha256": "354545ad744959d9c65e5adc59f32c482108c5250f44d020be46280bf9ff1f38"
     },
     "assets/nightly-solo-files.mjs": {
       "bytes": 1251,
-      "sha256": "6842f201d7969195ec5876b84a8698daa223c2b7f6a05049d9db0d249b1c91fb"
+      "sha256": "b7759fd19f4be061d20f300efc9a92f34b3a0ea8519a1277e17894fe13b2ea5d"
     },
     "assets/nightly-solo-index.mjs": {
       "bytes": 338017,
@@ -628,8 +628,8 @@
       "sha256": "e5cc504601c6017d9992afdac5778eacc2fd91a4168d9b6abdd9cf96a047e9c7"
     },
     "assets/nightly-f-choice-worker.mjs": {
-      "bytes": 8283,
-      "sha256": "3cda7f8883c9f648df328dd46bb16736882c695641b5c33c1791f7752a49b237"
+      "bytes": 8282,
+      "sha256": "6023a08cf1e8c047f3cd8d920c7cefc4f85a9f3d45c01fde7e309367d4cd42bb"
     },
     "patches/srwf-final-20261206-v0-4-nightly-solo.srwfp": {
       "bytes": 6221721,

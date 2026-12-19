@@ -18,24 +18,26 @@ const bankPage = {
     page.set([0x01,0xf2], 0x17a);
   },
 };
-const bootPage = {
-  before: '0656da41f25565b3335d293d5ff587a08073a292394e6210ecd1c4e6180ff21c',
-  after: '365c82408ed8eef27d6d1963c416b694932d30f624712e76c25a82facdcd3852',
-  apply(page) {
-    // Reviewed CRC of the new 40 KiB bank, at IP + 0x1678.
-    page.set([0xd6,0x23,0xac,0x7d], 0x678);
-  },
-};
+// Reviewed CRC of the new 40 KiB bank, at IP + 0x1678, for each supported
+// boot page: the 2026-12-20 base (resident block run from VDP1 VRAM) and the
+// 2026-12-18 bases before it.
+const bootPages = [
+  {before: '1496ff756c706ff829d6c6c4a131722eb71f49416940279c085cb01d1946b74b',
+   after: 'a4da3caef0811fa4368d265a932d464a80e345fa3b8ac2e43e8c821ac3ca5f1c', crc: [0xb9,0x84,0xc4,0x2b]},
+  {before: '0656da41f25565b3335d293d5ff587a08073a292394e6210ecd1c4e6180ff21c',
+   after: '365c82408ed8eef27d6d1963c416b694932d30f624712e76c25a82facdcd3852', crc: [0xd6,0x23,0xac,0x7d]},
+].map(({before,after,crc}) => ({before, after, apply(page) { page.set(crc, 0x678); }}));
 const invalid = () => new Error('제4차 기체색 처리 코드가 연동판과 일치하지 않습니다.');
 
 export async function installLinkedSrw4Map(blob, {signal} = {}) {
   const map = await installNightlySrw4Color(blob, {signal});
   let outputBlob = map.outputBlob;
   const changedSectors = [...map.changedSectors];
-  for (const [extentLba, change] of [[2835+19,bankPage], [258095+19,bankPage], [2,bootPage]]) {
+  for (const [extentLba, choices] of [[2835+19,[bankPage]], [258095+19,[bankPage]], [2,bootPages]]) {
     signal?.throwIfAborted();
     const page = await readCdUserExtent(outputBlob, extentLba, 2048, {signal});
-    if (sha256Hex(page) !== change.before) throw invalid();
+    const before = sha256Hex(page), change = choices.find(choice => choice.before === before);
+    if (!change) throw invalid();
     change.apply(page);
     if (sha256Hex(page) !== change.after) throw invalid();
     const written = await rewriteCdUserExtent(outputBlob, {extentLba,byteLength:2048}, page, {signal});

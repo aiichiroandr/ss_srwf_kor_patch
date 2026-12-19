@@ -33,7 +33,7 @@ import {parsePackage,provenance} from './helpers/vcdiff-provenance.mjs';
 const root=fileURLToPath(new URL('..',import.meta.url));
 const RAW=2352, C6X_LBA=258095, C6X_SIZE=0x1f000, C6B_LBA=2835, C6B_SIZE=40960;
 const TSR_LBA=886, TSR_SIZE=0x34800, ATLAS=321732;
-const GOLDEN_VERIFIED=new Set(['bc402d41f20a4df02962290a7346ab3a09c42404355b68679e77a510ba40043f','c7631b9b1720b7395d88965a01550f4f01d4ec7b0966c3d124ac39f7d229c204','c4ad11d0c91271eec621244fd36e77a368d5f5c7190945ff91d25af60e57a154','45f90e9543cae1e835b4fc3fe3839327d50f8a4859e83d20e05edf3be4a446e0','d3fa6bde405064f12c271568cb8d4d480991eb5ff5a7faaca5c81f6d18bbe0f7','1b2717b8f79d4c93fa5c7ca434a391f826ea1b105d2c6f122a932654de515724','98bae507e64efd559febbedfbe6e358f9ff64519912fc0904ff2a86f508de9c8','4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496']);
+const GOLDEN_VERIFIED=new Set(['7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041','bc402d41f20a4df02962290a7346ab3a09c42404355b68679e77a510ba40043f','c7631b9b1720b7395d88965a01550f4f01d4ec7b0966c3d124ac39f7d229c204','c4ad11d0c91271eec621244fd36e77a368d5f5c7190945ff91d25af60e57a154','45f90e9543cae1e835b4fc3fe3839327d50f8a4859e83d20e05edf3be4a446e0','d3fa6bde405064f12c271568cb8d4d480991eb5ff5a7faaca5c81f6d18bbe0f7','1b2717b8f79d4c93fa5c7ca434a391f826ea1b105d2c6f122a932654de515724','98bae507e64efd559febbedfbe6e358f9ff64519912fc0904ff2a86f508de9c8','4a736b4bd9bf80f598ae460c5bd3ae46e2d6fcfb24eb50fa43e23fe18ec78496']);
 const GOLDEN_HINT='Decode the package to linked.bin, run this test with SRWF_GOLDEN_NIGHTLY_DIR set, '
  +'and if it passes add this package SHA-256 to GOLDEN_VERIFIED.';
 const h=hex=>Uint8Array.from(hex.match(/../g),b=>parseInt(b,16));
@@ -52,7 +52,9 @@ const EDITS=[
  ['전투 배속 / 음성',0x1a88,'ac2f34004f3bb2ac6555b2'],
  ['skip legacy voice cutoff',0x3300,'d101412b0009000926071236'],
  ['counter weapon window restore guard',0x33d4,'d107601088058b07d1066011910630108b02d10560121101a502000901290009060c956025e7a004260e386c'],
- ['counter restore target in PBL1',0x5719,'260ded54'],
+ // Literal of resident 0x260e1598 inside the packed stream. The 2026-12-20 repack (resident block moved to
+ // VDP1 VRAM) shifted the stream by one byte: 0x5719 -> 0x571a.
+ ['counter restore target in PBL1',0x571a,'260ded54'],
  ['sprite color mode selection',0x1abb0,'d1036011c820c7168b007008a0207701260ffda00000'],
  ['direct and indexed marker colors',0x1ac10,'fe87a51f979f00000087009300a20000'],
  ['choice table 0x25c68aec',0x17aec,'25c68b0125c68b0925c68b1125c68b19'],
@@ -142,7 +144,7 @@ test('golden Nightly linked: popup code, labels, CRC pins and atlas cells',{skip
  const c6b=await readCdUserExtent(blob,C6B_LBA,C6B_SIZE);
  const pin=o=>new DataView(c6b.buffer,c6b.byteOffset+o,4).getUint32(0);
  assert.equal(zlib.crc32(c6x.subarray(0xa000,0xc000))>>>0,pin(0x8b4c),'settings-bank CRC');
- assert.equal(zlib.crc32(c6x.subarray(0x12000,0x14000))>>>0,pin(0x714a),'resident CRC');
+ assert.equal(zlib.crc32(c6x.subarray(0x12000,0x14000))>>>0,pin(0x714b),'resident CRC'); // packed-stream literal, one byte later since the 2026-12-20 repack
  assert.equal(zlib.crc32(c6x.subarray(0x10000,0x12000))>>>0,0x6b07f15e,'session block CRC');
  const tsr=decompressTsr(await readCdUserExtent(blob,TSR_LBA,TSR_SIZE));
  assert.equal(144+new DataView(tsr.buffer,tsr.byteOffset).getInt32(144),ATLAS);
