@@ -779,6 +779,7 @@ test("same-folder output creation uses the exact fixed name and refuses existing
     },
     async getFileHandle(name, options) {
       calls.push({ name, options });
+      if (!options.create) throw Object.assign(new Error("missing"), { name: "NotFoundError" });
       return {
         name,
         async getFile() {
@@ -797,6 +798,8 @@ test("same-folder output creation uses the exact fixed name and refuses existing
   );
   assert.equal(handle.name, "patched.bin");
   assert.deepEqual(calls, [
+    { name: "patched.bin", options: { create: false } },
+    { name: "patched.cue", options: { create: false } },
     { name: "patched.bin", options: { create: true } },
   ]);
 
@@ -4434,6 +4437,69 @@ test("an existing output is reused while source handles and directory collisions
   assert.equal(creations, 0);
   const folder = { kind: "directory", name: "patched.bin" };
   await assert.rejects(() => __testHooks.createUnusedFileHandle({ async *entries() { yield [folder.name, folder]; } }, "patched.bin", [], true), { code: "OUTPUT_NAME_EXISTS" });
+});
+
+test("replacement checks the returned file entry even if the listing omits it", async () => {
+  const source = { kind: "file", name: "patched.bin", createWritable() {} };
+  const alias = { ...source, isSameEntry: async (other) => other === source };
+  const directory = {
+    async *entries() {},
+    async getFileHandle() { return alias; },
+  };
+  await assert.rejects(
+    () => __testHooks.createUnusedFileHandle(directory, "patched.bin", [], true, [source]),
+    { code: "OUTPUT_SOURCE_CONFLICT" },
+  );
+});
+
+test("non-replacing output refuses a companion omitted from the directory listing", async () => {
+  const existing = { name: "instructions.txt", async getFile() { return { size: 42 }; } };
+  let creates = 0;
+  const directory = {
+    async *entries() {},
+    async getFileHandle(name, { create }) {
+      if (create) creates++;
+      if (name === existing.name) return existing;
+      if (create) return { name, createWritable() {} };
+      throw Object.assign(new Error("missing"), { name: "NotFoundError" });
+    },
+  };
+
+  await assert.rejects(
+    () => __testHooks.createUnusedFileHandle(directory, "patched.bin", ["instructions.txt"]),
+    error => error.code === "OUTPUT_NAME_EXISTS" && error.existingOutputs[0].size === 42,
+  );
+  await assert.rejects(
+    () => __testHooks.createUnusedFileHandle(directory, "instructions.txt"),
+    { code: "OUTPUT_NAME_EXISTS" },
+  );
+  assert.equal(creates, 0);
+  const newHandle = await __testHooks.createUnusedFileHandle(directory, "new.txt");
+  assert.equal(newHandle.name, "new.txt");
+  assert.equal(creates, 1);
+});
+
+test("an owned output retry rejects a handle that identifies the current source", async () => {
+  const { state, getOrCreateOwnedOutputHandle } = __testHooks;
+  const previousSources = state.sourceHandles;
+  const source = { kind: "file", name: "patched.bin" };
+  let writes = 0;
+  const alias = {
+    ...source,
+    isSameEntry: async (other) => other === source,
+    createWritable() { writes++; },
+  };
+
+  state.sourceHandles = [source];
+  try {
+    await assert.rejects(
+      () => getOrCreateOwnedOutputHandle(null, alias.name, [], alias),
+      { code: "OUTPUT_SOURCE_CONFLICT" },
+    );
+    assert.equal(writes, 0);
+  } finally {
+    state.sourceHandles = previousSources;
+  }
 });
 
 test("choosing the source again permits replacing the previous BIN and CUE", async () => {

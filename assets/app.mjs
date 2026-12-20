@@ -5061,6 +5061,14 @@ async function ensureDirectoryWritePermission(directoryHandle) {
   }
 }
 
+async function requireDistinctOutputEntry(handle, sourceHandles) {
+  for (const source of sourceHandles ?? []) {
+    if (handle === source || (typeof handle.isSameEntry === "function" && await handle.isSameEntry(source))) {
+      throw new PatcherError("OUTPUT_SOURCE_CONFLICT", "An output is the currently selected source");
+    }
+  }
+}
+
 async function createUnusedFileHandle(directoryHandle, desiredName, alsoRequireUnused = [], replaceExisting = false, sourceHandles = state.sourceHandles) {
   requireSafeFilename(desiredName, "output filename");
   if (!Array.isArray(alsoRequireUnused)) {
@@ -5088,14 +5096,24 @@ async function createUnusedFileHandle(directoryHandle, desiredName, alsoRequireU
   const conflicts = requiredNames
     .map((name) => existingEntries.get(name.toLocaleLowerCase("en-US")))
     .filter(Boolean);
+  if (!replaceExisting && conflicts.length === 0) {
+    for (const name of requiredNames) {
+      try {
+        const handle = await directoryHandle.getFileHandle(name, { create: false });
+        conflicts.push({ name, handle });
+      } catch (error) {
+        if (error?.name === "TypeMismatchError") {
+          conflicts.push({ name, handle: null });
+        } else if (error?.name !== "NotFoundError") {
+          throw error;
+        }
+      }
+    }
+  }
   if (replaceExisting && conflicts.length > 0) {
     for (const { handle } of conflicts) {
       if (handle.kind !== "file") throw new PatcherError("OUTPUT_NAME_EXISTS", "An output name belongs to a directory");
-      for (const source of sourceHandles ?? []) {
-        if (handle === source || (typeof handle.isSameEntry === "function" && await handle.isSameEntry(source))) {
-          throw new PatcherError("OUTPUT_SOURCE_CONFLICT", "An output is the currently selected source");
-        }
-      }
+      await requireDistinctOutputEntry(handle, sourceHandles);
     }
   }
   if (!replaceExisting && conflicts.length > 0) {
@@ -5107,13 +5125,13 @@ async function createUnusedFileHandle(directoryHandle, desiredName, alsoRequireU
     ))));
     throw error;
   }
-  const handle = existingEntries.get(desiredName.toLocaleLowerCase("en-US"))?.handle
-    ?? await directoryHandle.getFileHandle(desiredName, { create: true });
+  const listedHandle = existingEntries.get(desiredName.toLocaleLowerCase("en-US"))?.handle;
+  const handle = listedHandle ?? await directoryHandle.getFileHandle(desiredName, { create: true });
   if (!handle || handle.name !== desiredName || typeof handle.createWritable !== "function") {
     throw new PatcherError("OUTPUT_HANDLE_INVALID", "Created output is not the requested writable file");
   }
-  // Newly-created Android entries may not expose metadata immediately. Existing
-  // output files are replaced through createWritable; source entries are protected above.
+  // A directory iterator can miss an existing file that getFileHandle returns.
+  if (!listedHandle) await requireDistinctOutputEntry(handle, sourceHandles);
   return handle;
 }
 
@@ -5146,6 +5164,7 @@ async function getOrCreateOwnedOutputHandle(
     ) {
       throw new PatcherError("OUTPUT_HANDLE_INVALID", "The session-owned output handle is invalid");
     }
+    await requireDistinctOutputEntry(ownedHandle, state.sourceHandles);
     return ownedHandle;
   }
   return createUnusedFileHandle(directoryHandle, desiredName, alsoRequireUnused, true);
