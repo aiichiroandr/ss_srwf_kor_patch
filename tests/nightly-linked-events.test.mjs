@@ -5,19 +5,20 @@ import {existsSync,openAsBlob} from 'node:fs';
 import {join} from 'node:path';
 import {NIGHTLY} from '../assets/nightly-build.mjs';
 import {LINKED_NIGHTLY_TARGETS} from '../assets/nightly-linked-trust.mjs';
-import {CALVARY_SRW4_HASH,MOVIES_SRW4_HASH,LINKED_SRW4_HASH,nightlySrw4HasUnitColors,nightlySrw4GrantsOnLoad} from '../assets/nightly-srw4-profile.mjs';
+import {CALVARY_SRW4_HASH,MOVIES_SRW4_HASH,BATTLEFIX_SRW4_HASH,LINKED_SRW4_HASH,nightlySrw4HasUnitColors,nightlySrw4GrantsOnLoad} from '../assets/nightly-srw4-profile.mjs';
 import {decompressTsr,locateIsoFiles,readCdUserExtent} from '../assets/editor-core.mjs';
 import {readScenarioArchive} from '../assets/editor-scenario-archive.mjs';
 
 const priorF='dbc384f1215a63b679fb55f4a9b5f4c08b04d2db6dcf2864ca70ee9eca6d533a';
 const moviesF='69d7e4df98d227f078637f911c26d8425408a0a459b53fb92ecf455beff16d25';
+const battlefixF='68ad7df3c75c3d4deafa0ca3d4003db2801563f1aaa1bb18150c95d548dffb82';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 test('Nightly keeps previous clean F and Fourth-linked discs distinct and eligible for carryover',()=>{
- const paired=[priorF,CALVARY_SRW4_HASH,moviesF,MOVIES_SRW4_HASH,NIGHTLY.target.sha256,LINKED_SRW4_HASH];
- assert.equal(new Set(paired).size,6);
- assert.equal(new Set(paired.map(h=>LINKED_NIGHTLY_TARGETS[h])).size,6);
+ const paired=[priorF,CALVARY_SRW4_HASH,moviesF,MOVIES_SRW4_HASH,battlefixF,BATTLEFIX_SRW4_HASH,NIGHTLY.target.sha256,LINKED_SRW4_HASH];
+ assert.equal(new Set(paired).size,8);
+ assert.equal(new Set(paired.map(h=>LINKED_NIGHTLY_TARGETS[h])).size,8);
  for(const h of paired)assert.ok(Object.hasOwn(LINKED_NIGHTLY_TARGETS,h));
- for(const h of [CALVARY_SRW4_HASH,MOVIES_SRW4_HASH,LINKED_SRW4_HASH]){
+ for(const h of [CALVARY_SRW4_HASH,MOVIES_SRW4_HASH,BATTLEFIX_SRW4_HASH,LINKED_SRW4_HASH]){
   assert.equal(nightlySrw4HasUnitColors(h),true);
   assert.equal(nightlySrw4GrantsOnLoad(h),true);
  }

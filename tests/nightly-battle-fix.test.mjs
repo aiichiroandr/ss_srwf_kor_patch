@@ -31,13 +31,10 @@ const RAW=2352, C6X_LBA=258095, C6B_LBA=2835, EXT_LBA=274005, C6X_SIZE=0x1f000;
 const HOME=0x25c73000, BLOCK=0xc000, SIZE=0x2000, LO=0x002f8000, HI=0x00300000;
 const REC=14924, RB=14394, BASE=0x260df3cc;
 const B6AT_VALUE=0x9637477c;
+const LSONG_HOME=0x25c6f800;
 const ALLOW=new Set([
  ['C6X.BIN',0xb1b4,0x202ffffb], // settings bank: upper bound of a list walk, nothing stored
- ['C6X.BIN',0xe804,0x002fd05c],['C6X.BIN',0xe808,0x002fd2c4],['C6X.BIN',0xe80c,0x002fd21c],
- ['C6X.BIN',0xe810,0x002fd29c],['C6X.BIN',0xe818,0x002fd734],['C6X.BIN',0xec54,0x002fd4b0], // L-song stage 2 (known risk)
  ['C6X.BIN',0x18c0a,0x202ff1d6], // FX4 payload bytes, not a pointer
- ['ZZFSTAT.BIN',0xab8,0x202fd83c],['ZZFSTAT.BIN',0xabc,0x402fd040],['ZZFSTAT.BIN',0xb40,0x202fd040],
- ['ZZFSTAT.BIN',0xc20,0x202fd040], // ext stage 1: L-song stage-2 cache, checked and re-read from CD
  ['IP',0x1e48,0x202f8010],['IP',0x1e4c,0x202fc010], // stock D_ANIME loader destinations
 ].map(row=>row.join(':')));
 
@@ -112,6 +109,25 @@ function check(image){
  for(let i=0;i+3<raw.length;i+=2){const v=u32(raw,i);if(v>=HOME&&v<HOME+SIZE)entries.push(BASE+i);}
  assert.deepEqual(entries,[0x260dfc84,0x260e02cc,0x260e186c],'resident entries into the block');
  assert.equal(u32(ext,0x7f4),0x25c737e6,'ext stage-1 jump');
+ // Fix 3: L-song stage-2 relocated to VDP1 VRAM 0x25C6F800 (0 pointers left in battle buffers).
+ assert.deepEqual([0xe804,0xe808,0xe80c,0xe810,0xe818,0xec54].map(o=>u32(c6x,o)),
+  [0x25c6f81c,0x25c6fa84,0x25c6f9dc,0x25c6fa5c,0x25c6fef4,0x25c6fc70],'L-song stage-2 VDP1 pointers');
+ assert.deepEqual([0xab8,0xabc,0xb40,0xc20].map(o=>u32(ext,o)),
+  [LSONG_HOME+0x7fc,0,LSONG_HOME,LSONG_HOME],'L-song stage-1 VDP1 literals');
+ assert.equal(ext.subarray(0xa86,0xa92).toString('hex'),'000900090009000900090009','L-song stage-1 uncached nop');
+ // Fix 4: Battle-OFF Clone (afterimage) V7 sound skips popup-cycle/faction-marker regions and pins exact PCM FNV.
+ assert.equal(c6x.readUInt16BE(0x15214),0x2c94,'clone sound hash length');
+ assert.equal(c6x.readUInt16BE(0x1521a),0x2c93,'clone sound SCSP LEA');
+ assert.equal(c6x.readUInt16BE(0x15226),0x0bfe,'clone sound chunk 1 words');
+ assert.equal(c6x.readUInt16BE(0x15228),0x0a4c,'clone sound chunk 2 words');
+ assert.deepEqual([0x15258,0x1526c,0x15270,0x15274,0x15278].map(o=>u32(c6x,o)),
+  [0xc403c36e,0x25c68b4c,0xffe0fa34,0x25c70718,0xffe09664],'clone sound pure PCM range & FNV');
+ let ch=0x811c9dc5,cr1=ch;
+ for(const seg of [c6x.subarray(0x17b4c,0x17b4c+0x17fc),c6x.subarray(0x1c718,0x1c718+0x1498)])
+  for(const b of seg){cr1=(ch^b)>>>0;ch=Math.imul(cr1,0x01000193)>>>0;}
+ assert.equal(cr1,0xc403c36e,'clone pure PCM premul FNV matches C6X 0x15258');
+ // Fix 5: C6B ext 3D-Pbuffer reload retry cap raised from 3 to 127 (0xE27F) with CRC32(C6B) preserved.
+ assert.equal(c6b.readUInt16BE(0x1422),0xe27f,'C6B ext reload cap #127');
  // Fix 2: the B6AT constant in both handler copies.
  const b6at=b6atValue(c6x);
  assert.equal(b6at,B6AT_VALUE);
@@ -146,7 +162,7 @@ for(const lane of ['linked','linked-srw4']){
 }
 
 // Package SHA-256s whose decoded image passed the golden lane above.
-const GOLDEN_VERIFIED=new Set(['7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041']);
+const GOLDEN_VERIFIED=new Set(['e0b0def1d736cda760c10eeb567ebf715f85bb3fec8bc910083dda2254b832c9','7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041']);
 test('linked Nightly package carries the VDP1 home and the B6AT constant',()=>{
  const bytes=new Uint8Array(readFileSync(root+NIGHTLY.patch.url));
  const sha=createHash('sha256').update(bytes).digest('hex');
