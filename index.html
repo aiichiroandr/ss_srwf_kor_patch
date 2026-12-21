@@ -19,7 +19,7 @@
     <link rel="stylesheet" href="assets/editor-battle-preview.css?v=20261113-alicecopies1&amp;h=76b0e545">
     <link rel="stylesheet" href="assets/editor-runtime.css?v=20261113-alicecopies1&amp;h=bee321c6">
     <link rel="stylesheet" href="assets/editor-graphite.css?v=20261113-alicecopies1&amp;h=1d130016">
-    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;h=652f6975"></script>
+    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;h=5a20b930"></script>
     <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;h=dbf6cea9"></script>
     <script type="module" src="assets/user-guide.mjs?v=20261113-alicecopies1&amp;h=370bf504"></script>
   <link rel="stylesheet" href="assets/saturn-theme.css?v=20261113-alicecopies1&amp;h=22090525">
@@ -397,6 +397,8 @@
                 <div class="workflow-action-item is-skip">
                   <button class="primary-button workflow-action-btn is-skip" type="button" id="workflowSkipEditor" aria-describedby="workflowSkipEditorDesc" disabled>편집 없이 저장</button>
                   <p class="workflow-action-desc" id="workflowSkipEditorDesc">바로 저장하지 않고 BIN/CUE 저장 단계로 이동합니다.</p>
+                  <input id="editorUpgradeRomFile" type="file" accept=".bin,.img,.cue" multiple hidden>
+                  <p id="editorUpgradeRomStatus" class="workflow-action-desc" role="status"></p>
                 </div>
               </div>
               <div id="workflowSetupFeedback"></div>
@@ -960,6 +962,7 @@
                   <div class="editor-preset-file-actions" role="group" aria-label="편집값 파일">
                     <button class="editor-preset-file-button" type="button" id="editorPresetSaveButton" title="이번에 바꾼 값을 JSON 파일로 저장" aria-label="편집값 저장" disabled><span class="preset-long">편집값 저장</span><span class="preset-short" aria-hidden="true">값 저장</span></button>
                     <button class="editor-preset-file-button" type="button" id="editorPresetLoadButton" title="저장한 편집값 JSON 파일 불러오기" aria-label="편집값 불러오기" aria-haspopup="dialog" aria-controls="editorChangesDialog" disabled><span class="preset-long">편집값 불러오기</span><span class="preset-short" aria-hidden="true">값 불러오기</span></button>
+
                     <input type="file" id="editorPresetFile" accept=".json,application/json" hidden>
                   </div>
                   <div class="editor-download-actions" id="editorDownloadActions" hidden>

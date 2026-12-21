@@ -93,3 +93,12 @@ test("setupToggle appears only in editor stage with existing label, while save s
   byId("workflowBackSetup").click();
   assert.equal(state.workflowStage, "setup");
 });
+
+test("the v0.3 upgrade reuses the existing skip/save action without adding a button", () => {
+  assert.doesNotMatch(html, /id="editorUpgradeRom"/);
+  assert.ok(byId('workflowSkipEditor'));
+  assert.equal(byId('editorUpgradeRomFile').hidden,true);
+  installLoadedSession();
+  hooks.syncModeUi();
+  assert.equal(byId('workflowSkipEditor').textContent,"편집 없이 저장");
+});

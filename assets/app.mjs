@@ -1563,7 +1563,10 @@ function startAutoCarryover(bin,baseBlob){
  void autoCarryover.start({bin,baseBlob,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
 }
 elements.workflowOpenEditor.addEventListener("click", () => prepareWorkflow("editor"));
-elements.workflowSkipEditor.addEventListener("click", () => prepareWorkflow("save"));
+elements.workflowSkipEditor.addEventListener("click", () => {
+  if (canUpgradeEditorRom()) void chooseUpgradeOriginal();
+  else void prepareWorkflow("save");
+});
 byId("nightlyFTrack").addEventListener("change",updateControls);
 elements.workflowSaveButton.addEventListener("click", exportEditorImage);
 const editorStorageUI=createEditorStorageUI({root:elements.editorStorageBudget,status:byId('editorStorageStatus'),list:byId('editorStorageRows'),note:byId('editorStorageNote')});
@@ -1620,6 +1623,76 @@ const editorChanges = createEditorChanges({
   validatePreset:preset=>requireMigrationIdentities(preset,state.editorBaseReleaseId),
   preparePreset: preset => state.editorScenario.preparePreset(preset),
   announce: (text) => announce(text),
+});
+// Use the original already selected for the Nightly session to reconstruct the
+// authenticated v0.3 baseline. Neither input is written, and no JSON file is needed.
+const editorUpgradeRomFile = byId("editorUpgradeRomFile");
+const editorUpgradeRomStatus = byId("editorUpgradeRomStatus");
+let editorUpgradeRunning = false;
+let editorUpgradeCandidate = null;
+function canUpgradeEditorRom() {
+  return Boolean(editorUpgradeCandidate && editorUpgradeCandidate.token===state.editorSessionToken && !state.editorChangeCount);
+}
+function buildUpgradeBase(release, sourceFile) {
+  const worker = new Worker(new URL("./patch-worker-v3.mjs?v=20261113-alicecopies1&h=3a2568af",import.meta.url),{type:"module"});
+  const jobId=createJobId(), key=releaseKey(release);
+  return new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>finish(null,Error("Nightly 준비 시간이 초과됐습니다.")),180000);
+    const finish=(blob,error)=>{clearTimeout(timeout);worker.terminate();error?reject(error):resolve(blob);};
+    const send=(data)=>{try{worker.postMessage({jobId,releaseKey:key,...data});}catch(error){finish(null,error);}};
+    worker.addEventListener("error",()=>finish(null, Error("Nightly 기준 ROM을 준비하지 못했습니다.")));
+    worker.addEventListener("messageerror",()=>finish(null, Error("Nightly 기준 ROM 응답을 읽지 못했습니다.")));
+    worker.addEventListener("message",({data:m})=>{
+      if(m?.jobId!==jobId)return;
+      if(m.type==="error"||m.type==="cancelled"){finish(null,Error("완결편 정품 원본으로 Nightly를 만드는 데 실패했습니다."));return;}
+      if(m.type!=="complete")return;
+      if(m.preparationToken){send({type:"BUILD_PATCH_DOWNLOAD",preparationToken:m.preparationToken});return;}
+      if(!(m.result?.outputBlob instanceof Blob)||m.result.targetSha256!==release.target.sha256||m.result.outputBlob.size!==release.target.size){
+        finish(null,Error("Nightly 기준 ROM 검증에 실패했습니다."));return;
+      }
+      finish(m.result.outputBlob);
+    });
+    send({type:"PREPARE_SOURCE",sourceFile,patchUrl:release.patch.url,descriptor:release.descriptor});
+  });
+}
+async function upgradeEditorRom(candidate, directory=null) {
+  if(candidate!==editorUpgradeCandidate || candidate.token!==state.editorSessionToken || editorUpgradeRunning || anyJobBusy())return;
+  editorUpgradeRunning=true;updateControls();
+  const current=()=>candidate===editorUpgradeCandidate&&canUpgradeEditorRom()&&!anyJobBusy();
+  try{
+    const selection=directory ? await normalizeSourceDirectory(directory,SOLO.source.size,SOLO.source.profileId) : candidate.stock;
+    if(!(selection?.blob instanceof Blob))throw Error("완결편 정품 원본 폴더를 선택해 주세요.");
+    editorUpgradeRomStatus.textContent="이전 편집 ROM과 정품 원본 비교 중…";
+    const {getNightlyPreset,writeNightlyPreset}=await import("./nightly-migration.mjs?v=20261113-alicecopies1&h=c5245566");
+    const preset=await getNightlyPreset(candidate.file,selection.blob);
+    if(!current())return;
+    editorUpgradeRomStatus.textContent="검증된 편집값을 새 단독판에 적용하는 중…";
+    const release=Object.freeze({...SOLO,patch:Object.freeze({...SOLO.patch,url:resolveLocalReference(SOLO.patch.url,SITE_ROOT_URL).href+'?build='+SOLO.patch.sha256})});
+    const base=await buildUpgradeBase(release,selection.blob);
+    const result=await writeNightlyPreset(base,preset);
+    if(!current()||!confirmReplaceEditorSession())return;
+    state.workflowDestination="save";
+    editorUpgradeRomStatus.textContent=`편집값 ${result.changeCount}건 적용 · 이미 동일 ${result.alreadyCount}건. 새 BIN/CUE를 저장하세요.`;
+    beginEditorInspection(result.outputBlob,{origin:"patched",localImage:true,release,nightlyBaseBlob:base,upgradeFromStable:true});
+  }catch(error){if(candidate===editorUpgradeCandidate)editorUpgradeRomStatus.textContent=error.message;}
+  finally{editorUpgradeRunning=false;updateControls();}
+}
+async function chooseUpgradeOriginal(){
+  const candidate=editorUpgradeCandidate;
+  if(!candidate||editorUpgradeRunning||anyJobBusy())return;
+  if(candidate.stock)return void upgradeEditorRom(candidate);
+  if(!state.fileSystemSupported){editorUpgradeRomFile.click();return;}
+  try{
+    const dir=await pickWorkflowDirectory(sourceDirectoryPickerOptions());
+    if(dir)await upgradeEditorRom(candidate,dir);
+  }catch(error){
+    if(!isPickerCancellation(error)&&candidate===editorUpgradeCandidate)editorUpgradeRomStatus.textContent="완결편 정품 원본 폴더를 열 수 없습니다.";
+  }
+}
+editorUpgradeRomFile.addEventListener("change",()=>{
+  const files=editorUpgradeRomFile.files;
+  if(files?.length&&editorUpgradeCandidate)void upgradeEditorRom(editorUpgradeCandidate,editorDirectoryFromFiles(files));
+  editorUpgradeRomFile.value="";
 });
 async function prepareSaveMigrationTarget({signal}={}){
   const sessionToken=state.editorSessionToken,saveNameSupport=state.editorSaveNameSupport,baseTargetSha256=state.editorBaseTargetHash;
@@ -3176,15 +3249,18 @@ function syncModeUi() {
     elements.workflowSessionBrief.textContent="F 완결편 정품 원본 · v0.4 Nightly";
     elements.workflowEditorHeading.textContent="3. 게임 데이터 편집";
   }
-  elements.workflowSkipEditor.disabled = !loaded || busy || (nightly && !state.release.solo && !donorMatchesSize);
-  elements.workflowSkipEditor.textContent = keepsCurrentEdits ? "현재 편집 포함 저장" : "편집 없이 저장";
+  const upgradeCustom=loaded&&canUpgradeEditorRom();
+  elements.workflowSkipEditor.disabled = !loaded || busy || (upgradeCustom ? editorUpgradeRunning : (nightly && !state.release.solo && !donorMatchesSize));
+  elements.workflowSkipEditor.textContent = upgradeCustom ? "편집 유지하고 v0.4로 저장" : keepsCurrentEdits ? "현재 편집 포함 저장" : "편집 없이 저장";
   const makesNightlyOutput = nightly || state.editorProvenance === "nightly-linked";
   // A solo session linked to F in the misc tab saves the F-linked image
   // (see the EXPORT branch), so the wording follows the F link, not the release.
   const soloSession = (nightly && state.release.solo) || mountedSoloEditor();
   const nightlyKind = !soloSession ? "" : optionalFLinked() ? "F 연동 " : "완결편 단독 ";
   const saveDestination = makesNightlyOutput ? `${nightlyKind}BIN/CUE를 만들어 ZIP으로 내려받습니다.` : "BIN/CUE 저장 단계로 이동합니다.";
-  elements.workflowSkipEditorDesc.textContent = loaded && !editable
+  elements.workflowSkipEditorDesc.textContent = upgradeCustom
+    ? "추가 편집 없이 기존 값을 v0.4 단독판에 옮깁니다."+(editorUpgradeCandidate.stock ? "" : " 정품 원본 폴더를 한 번 고르세요.")
+    : loaded && !editable
     ? "선택한 이전 버전 한글 패치의 BIN/CUE 저장 단계로 이동합니다."
     : keepsCurrentEdits
       ? `현재 편집한 변경 ${state.editorChangeCount.toLocaleString()}건을 포함한 ${saveDestination}`
@@ -3840,7 +3916,7 @@ async function readEditorFolder(directoryHandle, release, signal) {
   let patchedError = null;
   let tracks = null;
   try {
-    const linked=[],solo=[];
+    const linked=[],solo=[],stable=[];
     if(release.gameId==="srwf-final"){
       let seen=0;
       for await(const handle of directoryHandle.values()){
@@ -3850,6 +3926,7 @@ async function readEditorFolder(directoryHandle, release, signal) {
         const f=await handle.getFile();
         if(f.size===NIGHTLY.target.size)linked.push(f);
         else if(f.size===SOLO.target.size)solo.push(f);
+        else if(f.size===521680656)stable.push(handle);
       }
     }
     // 나이틀리는 원본과 크기가 달라 구분된다. 조합이나 검증이 실패해도 원본을 대신 열어 편집을 초기화하지 않는다.
@@ -3860,7 +3937,12 @@ async function readEditorFolder(directoryHandle, release, signal) {
     }else if(linked.length){
       patched=await chooseNightlyEditorFiles(linked,{signal,currentSha:NIGHTLY.target.sha256});
     }else{
-      const file = await findPatchedEditorImage(directoryHandle, release, {
+      const patchedDirectory = stable.length && stock ? {
+        async *values(){for await(const handle of directoryHandle.values()){
+          if(stable.some(candidate=>candidate.name===handle.name)||/\.cue$/i.test(handle.name))yield handle;
+        }}
+      } : directoryHandle;
+      const file = await findPatchedEditorImage(patchedDirectory, release, {
         signal,onCueTracks:(value)=>{tracks=value;},
       });
       if(file)patched={file,tracks};
@@ -3924,6 +4006,8 @@ async function chooseFolderGame() {
 async function openEditorFromFolder(directoryHandle) {
   let companionHandles=[];
   const previous = state.editorSource;
+  const upgradeStock = state.editorGameId==="srwf-final" && state.workflowStockSelection?.blob?.size===SOLO.source.size
+    ? state.workflowStockSelection : null;
   const sourceHandles = [];
   try {
     const found = new Set();
@@ -4030,7 +4114,7 @@ async function openEditorFromFolder(directoryHandle) {
     return;
   }
   state.editorRelease = release;
-  runEditorAttempt({ release, stock, patched, order: editorAttemptOrder(stock, patched), next: 0, note: "", sourceHandles, companionHandles });
+  runEditorAttempt({ release, stock, patched, order: stock && patched?.file.size===521680656 && release.gameId==="srwf-final" ? ["patched","stock"] : editorAttemptOrder(stock, patched), next: 0, note: "", sourceHandles, companionHandles, upgradeStock });
 }
 
 // 어느 후보를 먼저 열지. 합본 BIN 하나(원본과 결과의 크기가 같은 게임)는 두 후보를 겸하므로 정품 원본으로 확인되는지 먼저 보고 아니면
@@ -5663,6 +5747,7 @@ function beginEditorInspection(imageBlob, {
   tailReferenceBlob = null,
   nightlyBaseBlob = null,
   nightlyAlternateBaseBlob = null,
+  upgradeFromStable = false,
 } = {}) {
   if (!release || !(imageBlob instanceof Blob) || state.editorBusy) return;
   const defaultId = state.games.get(release.gameId)?.defaultReleaseId;
@@ -5676,7 +5761,7 @@ function beginEditorInspection(imageBlob, {
       && freshlyVerifiedSoloImages.has(imageBlob)));
   pendingTailReference = null;
   EDITOR_TAIL_REFERENCE.picker.hidden = true;
-  state.editorInspectContext = { origin, release, localImage, cueTracks, plan, inputSize: imageBlob.size, webPortInput:imageBlob, tailReferenceBlob,
+  state.editorInspectContext = { origin, release, localImage, cueTracks, plan, upgradeFromStable, inputSize: imageBlob.size, webPortInput:imageBlob, tailReferenceBlob,
     retryOptions: {verifiedTargetSha256, localImage, origin, release, cueTracks, plan} };
   state.editorActive = true;
   elements.editorError.hidden = true;
@@ -5927,6 +6012,17 @@ function handleEditorWorkerMessage(event) {
       failEditorSource("BIN/CUE 구성을 확인하지 못했습니다", koreanMessage(error, "검증된 트랙 구성이 아니어서 에디터를 열지 않았습니다."));
       return;
     }
+    if(context.upgradeFromStable){
+      // The new version is reflected only after accepting the migrated image,
+      // so a rejected upgrade cannot silently replace the v0.3 session.
+      state.release=release;
+      elements.releaseSelect.value=fontReleaseIdentity(NIGHTLY_ROW).groupId;
+      replaceFontOptions(NIGHTLY_ROW);
+      elements.releaseState.textContent="Nightly";
+      elements.targetName.textContent=release.target.filename;
+      elements.publishedAt.textContent=formatPublishedAt(release.publishedAt);
+      renderPatchNotesForRelease(release.id);
+    }
     // A refused or cancelled replacement must keep the existing F link.
     // Only a fully accepted inspection takes ownership of the editor.
     resetOptionalF();
@@ -5965,6 +6061,13 @@ function handleEditorWorkerMessage(event) {
     // 이 세션의 CUE 트랙 구성. 폴더에서 읽은 사용자의 CUE가 있으면 그것을, 없으면 기반 공개
     // 버전에 고정된 구성을 쓴다. 고정 표(PATCHED_IMAGE_CUE_TRACKS)는 절대 바꾸지 않는다.
     state.editorCueTracks = cueTracks;
+    const isUpgradeSource = view.gameId==="srwf-final" && !native && !isPublic && !isNightly
+      && /^srwf-final-20261005-v0-3-[abc]$/.test(view.baseReleaseId ?? "")
+      && context.webPortInput instanceof Blob && context.webPortInput.size===521680656;
+    editorUpgradeCandidate = isUpgradeSource ? {
+      token:view.sessionToken,file:context.webPortInput,stock:context.plan?.stock??context.plan?.upgradeStock??null
+    } : null;
+    editorUpgradeRomStatus.textContent="";
     state.editorDisc = {
       kind: isCleanNightly ? "nightly" : native ? "native" : fromStock ? "stock" : isPublic ? "accepted" : "personal",
       srw4Base: Boolean(isNightly && nightlySrw4Installed(view.baseTargetSha256) && view.targetHash === view.baseTargetSha256),
