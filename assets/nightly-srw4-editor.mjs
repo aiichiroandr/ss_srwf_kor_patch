@@ -7,11 +7,11 @@ import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=c543d14c';
 import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=d57a90c1';
 import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&h=5b67202b';
-import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=a6414544';
+import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=0e6c727c';
 import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=bbe8083b';
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=46ab3192';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=daab0686';
 import {installLinkedSrw4Map} from './nightly-srw4-render.mjs?v=20261113-alicecopies1&h=63779d81';
-import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=1dbc4b5b';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=afc60acc';
 
 const gameId='srwf-final',releaseId='nightly-srw4-solo';
 const fail=message=>{throw Object.assign(Error(message),{code:'SRW4_SOURCE_INVALID'});};

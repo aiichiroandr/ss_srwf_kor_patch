@@ -1,11 +1,11 @@
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=46ab3192';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=daab0686';
 import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
- [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261222-r4-lsong-clonefix-srw4',
+ [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261222-r5-lsong-badgefix-srw4',
  ...PREVIOUS_LINKED_SRW4_TARGETS,
  '77b1ca260481a4516a1dc63a3ef3723b901d2fa93f3fceafae106e3a44b1a991':'SRWFIN-KOR-v0.4-nightly-20261129',
  '2531c8a199854b84b6974dd91ad13c2be8b095550634d7d309a8d84c2f3f9d61':'SRWFIN-KOR-v0.4-nightly-20261130',
@@ -29,6 +29,7 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  '69d7e4df98d227f078637f911c26d8425408a0a459b53fb92ecf455beff16d25':'SRWFIN-KOR-v0.4-nightly-20261218-r4-movies',
  '68ad7df3c75c3d4deafa0ca3d4003db2801563f1aaa1bb18150c95d548dffb82':'SRWFIN-KOR-v0.4-nightly-20261220-r4-battlefix',
  'ff6fe71275d4f9f409250d9a8ddf133dac380738627c83b7fd4263d20e2af4e2':'SRWFIN-KOR-v0.4-nightly-20261222-r4-lsong-clonefix',
+ '15ff1502a421068d57e3eda22070d8527c972811ee3b5963239b71f3766d8007':'SRWFIN-KOR-v0.4-nightly-20261222-r5-lsong-badgefix',
 });
 // Keep exact previously supported linked bases available for reopening.
 export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
@@ -53,6 +54,7 @@ export const SHARED_NIGHTLY_REOPEN_HASHES=Object.freeze([
  '69d7e4df98d227f078637f911c26d8425408a0a459b53fb92ecf455beff16d25',
  '68ad7df3c75c3d4deafa0ca3d4003db2801563f1aaa1bb18150c95d548dffb82',
  'ff6fe71275d4f9f409250d9a8ddf133dac380738627c83b7fd4263d20e2af4e2',
+ '15ff1502a421068d57e3eda22070d8527c972811ee3b5963239b71f3766d8007',
  ...Object.keys(PREVIOUS_LINKED_SRW4_TARGETS),
  LINKED_SRW4_HASH,
 ]);

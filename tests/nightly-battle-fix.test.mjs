@@ -128,6 +128,15 @@ function check(image){
  assert.equal(cr1,0xc403c36e,'clone pure PCM premul FNV matches C6X 0x15258');
  // Fix 5: C6B ext 3D-Pbuffer reload retry cap raised from 3 to 127 (0xE27F) with CRC32(C6B) preserved.
  assert.equal(c6b.readUInt16BE(0x1422),0xe27f,'C6B ext reload cap #127');
+ // Fix 6 (r5): Bug #1 CD_IDLE checks LRX2 lrx_state LSB (0x260F7783).
+ assert.equal(u32(ext,0x564),0x260f7783,'ext CD_IDLE checks LRX2 state LSB');
+ // Fix 7 (r5): [격추예상] 0%-hit suppression + rows 23..26 + no delay-slot PC-rel load.
+ assert.equal(u32(c6x,0xdff8),0x060dcf50,'PRED trampoline ptr at 0xDFF8');
+ assert.equal(c6x.readUInt16BE(0xc8e6),0xe604,'PRED NBG1 blank check 4 rows');
+ assert.equal(u32(c6x,0xc9fc),0x12f3d5c0,'PRED NBG1 blank check row 23');
+ assert.deepEqual([c6b[0x5722],c6b[0x5763]],[0x17,0x1b],'PBL1 badge rows 23..26');
+ assert.equal(c6b.readUInt32BE(0x15d0),0x4f2268f3,'filter_both_sides entry');
+ assert.equal(c6b.readUInt32BE(0x0e96),0xd0078b01,'check_one_side mov.l + bf (no delay-slot PC-rel)');
  // Fix 2: the B6AT constant in both handler copies.
  const b6at=b6atValue(c6x);
  assert.equal(b6at,B6AT_VALUE);
@@ -162,7 +171,7 @@ for(const lane of ['linked','linked-srw4']){
 }
 
 // Package SHA-256s whose decoded image passed the golden lane above.
-const GOLDEN_VERIFIED=new Set(['e0b0def1d736cda760c10eeb567ebf715f85bb3fec8bc910083dda2254b832c9','7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041']);
+const GOLDEN_VERIFIED=new Set(['f4fb5445556944097d148f8372ef2130b2a1045e2712490a83106f26d9881fea','e0b0def1d736cda760c10eeb567ebf715f85bb3fec8bc910083dda2254b832c9','7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041']);
 test('linked Nightly package carries the VDP1 home and the B6AT constant',()=>{
  const bytes=new Uint8Array(readFileSync(root+NIGHTLY.patch.url));
  const sha=createHash('sha256').update(bytes).digest('hex');
