@@ -130,11 +130,11 @@ function check(image){
  assert.equal(c6b.readUInt16BE(0x1422),0xe27f,'C6B ext reload cap #127');
  // Fix 6 (r5): Bug #1 CD_IDLE checks LRX2 lrx_state LSB (0x260F7783).
  assert.equal(u32(ext,0x564),0x260f7783,'ext CD_IDLE checks LRX2 state LSB');
- // Fix 7 (r5): [격추예상] 0%-hit suppression + rows 23..26 + no delay-slot PC-rel load.
+ // Fix 7 (r6): [격추예상] 0%-hit suppression at ORIGINAL rows 8..11 + no delay-slot PC-rel load.
  assert.equal(u32(c6x,0xdff8),0x060dcf50,'PRED trampoline ptr at 0xDFF8');
- assert.equal(c6x.readUInt16BE(0xc8e6),0xe604,'PRED NBG1 blank check 4 rows');
- assert.equal(u32(c6x,0xc9fc),0x12f3d5c0,'PRED NBG1 blank check row 23');
- assert.deepEqual([c6b[0x5722],c6b[0x5763]],[0x17,0x1b],'PBL1 badge rows 23..26');
+ assert.equal(c6x.readUInt16BE(0xc8e6),0xe606,'PRED NBG1 blank check original 6 rows');
+ assert.equal(u32(c6x,0xc9fc),0x12f3d1c0,'PRED NBG1 blank check original row 7');
+ assert.deepEqual([c6b[0x5722],c6b[0x5763]],[0x08,0x0c],'PBL1 original badge rows 8..11');
  assert.equal(c6b.readUInt32BE(0x15d0),0x4f2268f3,'filter_both_sides entry');
  assert.equal(c6b.readUInt32BE(0x0e96),0xd0078b01,'check_one_side mov.l + bf (no delay-slot PC-rel)');
  // Fix 2: the B6AT constant in both handler copies.
@@ -171,7 +171,7 @@ for(const lane of ['linked','linked-srw4']){
 }
 
 // Package SHA-256s whose decoded image passed the golden lane above.
-const GOLDEN_VERIFIED=new Set(['f4fb5445556944097d148f8372ef2130b2a1045e2712490a83106f26d9881fea','e0b0def1d736cda760c10eeb567ebf715f85bb3fec8bc910083dda2254b832c9','7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041']);
+const GOLDEN_VERIFIED=new Set(['649cec2c8f4fd623520258762bcabca7d9ac1079b3d46492a1406cf313c07cfa','f4fb5445556944097d148f8372ef2130b2a1045e2712490a83106f26d9881fea','e0b0def1d736cda760c10eeb567ebf715f85bb3fec8bc910083dda2254b832c9','7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041']);
 test('linked Nightly package carries the VDP1 home and the B6AT constant',()=>{
  const bytes=new Uint8Array(readFileSync(root+NIGHTLY.patch.url));
  const sha=createHash('sha256').update(bytes).digest('hex');

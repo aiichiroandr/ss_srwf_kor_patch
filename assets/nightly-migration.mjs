@@ -1,5 +1,5 @@
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=daab0686';
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=284ab078';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=49eff9f8';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=88384e51';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
 import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&h=2aef48d3';
 export async function inspectSoloBase(blob,{signal}={}){
@@ -17,8 +17,8 @@ async function inspectSoloLayout(blob,sha256,signal){
  if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=df570b09';
-import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=afc60acc';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=63cac998';
+import {inspectLinkedNightlyBase,hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=7c580c48';
 export {hashNightlyBlob};
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
 import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&h=726c8d61';

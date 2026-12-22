@@ -5,7 +5,8 @@ export const PREVIOUS_SOLO_SRW4_TARGETS=Object.freeze({
  'bf3940d4765c48b1db85419d7acf51e07c579663d247f05b18cbcd3b91c85df1':'SRWFIN-KOR-v0.4-nightly-20261208-solo-phase-hud-srw4',
  'f086208fe7755afa68fd816edd3b8a2d228a9bf8cac8653eb452551eedd33236':'SRWFIN-KOR-v0.4-nightly-solo-srw4',
 });
-export const LINKED_SRW4_HASH='4237a0e87edc8392c434b266c5d3c03179957bb68817782110ccc3e4faf3233e';
+export const LINKED_SRW4_HASH='b96bc1820af3e1c95c248ad3545b73e8f77d45423ba13f57b2a64ceaad186f1c';
+export const BADGEFIX_SRW4_HASH='4237a0e87edc8392c434b266c5d3c03179957bb68817782110ccc3e4faf3233e';
 export const LSONGFIX_SRW4_HASH='ac2c1a03d4cd47c0161f366ccdb49d5807d436e239f7cb3bad9924e4f27df4be';
 export const BATTLEFIX_SRW4_HASH='b1dbe6de6a1da910eac055239d7ecf7fc51512b60ab230c31e8e1011c934e546';
 export const MOVIES_SRW4_HASH='f85255a7648b4020538ddb8af09ffbb6e2356c07c9becaa07a6a40d0ab7c44c3';
@@ -21,6 +22,7 @@ export const REPAIRED_SRW4_HASH='b7f0d1cccb993bf042fbf2790f1d319a2e0d8f9d6f83c7c
 export const BROKEN_SRW4_HASH='e782ffe647e1bb781a51d3ef6f423a720fb6ffbdd40ef3308b5a835d5bcb3add';
 const POPUP_SRW4_HASH='255fcfa3d411a9cc6c65913ae43ed634cc47e72255d6410e7f02bf5e4897ed44';
 export const PREVIOUS_LINKED_SRW4_TARGETS=Object.freeze({
+ [BADGEFIX_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261222-r5-lsong-badgefix-srw4',
  [LSONGFIX_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261222-r4-lsong-clonefix-srw4',
  [BATTLEFIX_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261220-r4-battlefix-srw4',
  [MOVIES_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261218-r4-movies-srw4',
@@ -42,7 +44,7 @@ export const PREVIOUS_LINKED_SRW4_TARGETS=Object.freeze({
 });
 // These generations support unit-specific color overrides.
 export function nightlySrw4HasUnitColors(sha){
- return sha===LINKED_SRW4_HASH||sha===LSONGFIX_SRW4_HASH||sha===BATTLEFIX_SRW4_HASH||sha===MOVIES_SRW4_HASH||sha===CALVARY_SRW4_HASH||sha===CONTROLS_SRW4_HASH||sha===KOM_SRW4_HASH;
+ return sha===LINKED_SRW4_HASH||sha===BADGEFIX_SRW4_HASH||sha===LSONGFIX_SRW4_HASH||sha===BATTLEFIX_SRW4_HASH||sha===MOVIES_SRW4_HASH||sha===CALVARY_SRW4_HASH||sha===CONTROLS_SRW4_HASH||sha===KOM_SRW4_HASH;
 }
 // Original map colors are present from the reflector release onward.
 export function nightlySrw4HasColorSlots(sha){

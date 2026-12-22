@@ -1,23 +1,23 @@
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=daab0686';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=497e6dde';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=df570b09';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=0e56f403';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=84d38f1e';
-const linkedSha='15ff1502a421068d57e3eda22070d8527c972811ee3b5963239b71f3766d8007';
-const linkedSrw4Sha='4237a0e87edc8392c434b266c5d3c03179957bb68817782110ccc3e4faf3233e';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=49eff9f8';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=0e83054c';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=63cac998';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=97a8e343';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=a7ab9463';
+const linkedSha='96d839d27af1fda6ab231ede49eb0afe2d83b5590ef3f9846aeec6208e0c3f03';
+const linkedSrw4Sha='b96bc1820af3e1c95c248ad3545b73e8f77d45423ba13f57b2a64ceaad186f1c';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
 // authenticates its output in this worker before a CRC can be reused.
 const linkedZipCrcs=new Map([
- [linkedSha,0x56700250],
- [linkedSrw4Sha,0xd54c840a],
+ [linkedSha,0xa8bc1282],
+ [linkedSrw4Sha,0x2b8094d8],
 ]);
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
 const srw4ChangedBlocks=new Map([
  [0,'56a8e6a76b33bbcf9aa7ad463be7672c07fb7ecd3d4a93e5d400be15930c9510'],
  [1,'2b34e5f901ccb4d7f694ee7049c764c936e015baa78620cbab4f62a72343885d'],
- [3,'41e0e8714002b3e7d7362c697b6afe648d4cc7c650af25f56806c270813adaa8'],
- [289,'dde3135fb0d7f3adce9cf6d2b397fa878cde6a49214b06333b4c785df14221d5'],
+ [3,'1c17c97598b9cc9f8001e3a6002b8eaaca4236f608259a021f3ebf9e8b226111'],
+ [289,'197270bd9caaca7a4960aaecdf349cc73d425844e36465f1055040f3bfb8dfe9'],
  [306,'d18997ccd829a80ad1f651d06f0bcded538757924450d9dd61631dcb6e045e4f'],
  [307,'04e8ae1688a8a915883e9d28af3935735d045b8be3f623d4c4a33e4ea8af6212'],
 ]);
