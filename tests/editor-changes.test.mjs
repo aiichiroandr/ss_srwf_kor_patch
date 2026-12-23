@@ -228,7 +228,7 @@ test('preset application preserves a draft that became invalid after file review
  const hp=field('unit','hp'),before=row('unit',1).hp;hp.value='';hp.dispatchEvent({type:'input'});
  assert.equal(editorChanges.apply('all'),null);assert.equal(hp.value,'');assert.equal(row('unit',1).hp,before);
  assert.match(byId('editorChangesMessage').textContent,/입력/);
- editorChanges.close();
+ editorChanges.drop();
 });
 
 test('a preset read cannot cross into a different ROM session',async()=>{
@@ -251,7 +251,7 @@ test('a slower older preset read cannot replace a newer review or reopen a close
  const slow={name:'old.json',size:Buffer.byteLength(first),text:()=>new Promise(resolve=>{finish=resolve;})};
  const previous=editorChanges.loadFile(slow);assert.equal(await editorChanges.loadFile(presetFile(second,'new.json')),true);
  finish(first);assert.equal(await previous,false);assert.equal(editorChanges.pending().fileName,'new.json');
- editorChanges.close();editorChanges.open();let finishClosed;
+ editorChanges.drop();editorChanges.open();let finishClosed;
  const closing=editorChanges.loadFile({name:'closed.json',size:Buffer.byteLength(first),text:()=>new Promise(resolve=>{finishClosed=resolve;})});
  editorChanges.close();finishClosed(first);assert.equal(await closing,false);assert.equal(byId('editorChangesDialog').open,false);assert.equal(editorChanges.pending(),null);
 });
@@ -389,9 +389,213 @@ test("a conflict is the value a newer image changed: 'all' takes the file's valu
   openSession(makeView(newer));
   await editorChanges.loadFile(presetFile(text));
   byId("editorPresetCancel").click();
+  byId("editorPresetDrop").click();
   assert.equal(editorChanges.pending(), null);
   assert.equal(row("unit", 1).hp, 1300);
   assert.equal(state.editorChangeCount, 0);
+});
+
+// The numbers of another version can name other records, so an entry has to say what it is.
+test("a file of another version loses only the entries that do not say what they are, and names them", async () => {
+  const known = `unit:1:${"a".repeat(64)}`;
+  const view = () => makeView({ unit: { 1: { identity: known } } });
+  const open = (releaseId) => {
+    openSession(view());
+    editorChanges.reset();
+    state.editorBaseReleaseId = releaseId;
+    state.editorOutputSwitches = { dictionaryPortraits: { enabled: false, original: false }, titleLogo: { enabled: true, original: true } };
+  };
+  const switches = () => [state.editorOutputSwitches.titleLogo.enabled, state.editorOutputSwitches.dictionaryPortraits.enabled];
+  try {
+    for (const [from, to] of [["synthetic-final-3-c", "synthetic-final-4"], ["synthetic-final-4", "synthetic-final-3-c"]]) {
+      open(from);
+      Object.assign(state.editorOutputSwitches.titleLogo, { enabled: false });
+      Object.assign(state.editorOutputSwitches.dictionaryPortraits, { enabled: true });
+      type("unit", 1, "hp", 1500);
+      type("unit", 2, "hp", 1600);
+      const text = await savedText();
+
+      open(to);
+      assert.equal(await editorChanges.loadFile(presetFile(text)), true);
+      const { plan } = editorChanges.pending();
+      assert.deepEqual([plan.counts, plan.skipReasons], [{ apply: 3, conflict: 0, same: 0, skip: 1 }, { "identity-absent": 1 }]);
+      assert.ok(byId("editorPresetDetails").textContent.includes("기체2"));
+      byId("editorPresetApplyAll").click();
+      assert.deepEqual([row("unit", 1).hp, row("unit", 2).hp, ...switches()], [1500, 1002, false, true], `${from} to ${to}`);
+
+      open(from);
+      await editorChanges.loadFile(presetFile(text));
+      byId("editorPresetApplyAll").click();
+      assert.deepEqual([row("unit", 1).hp, row("unit", 2).hp, ...switches()], [1500, 1600, false, true], "the version that wrote it");
+    }
+  } finally {
+    state.editorOutputSwitches = { dictionaryPortraits: null, titleLogo: null };
+  }
+});
+
+// Edits of an earlier image that wait in the dialog: one fits, one does not.
+function offerCarried() {
+  const clean = { unit: [{ recordIndex: 1, name: "기체1", hp: 1500, original: { hp: 1001 } }], weapon: [{ recordIndex: 999, name: "옛 무기", attack: 1777, original: { attack: 1007 } }] };
+  openSession();
+  editorChanges.reset();
+  assert.equal(editorChanges.offerPreset(buildPreset({ gameId: GAME }, clean), { fileName: "이전 편집 ROM" }), null);
+  assert.equal(byId("editorChangesDialog").open, true);
+}
+const dialog = () => byId("editorChangesDialog");
+const pressEscape = () => { const event = { type: "cancel", defaultPrevented: false, preventDefault() { this.defaultPrevented = true; } }; dialog().dispatchEvent(event); if (!event.defaultPrevented) dialog().close(); };
+
+test("closing the list of waiting edits asks first and leads back to it, whatever closes it", () => {
+  for (const [name, leave] of Object.entries({
+    button: () => byId("editorChangesClose").click(),
+    cancel: () => byId("editorPresetCancel").click(),
+    escape: pressEscape,
+    outside: () => dialog().dispatchEvent({ type: "click", target: dialog() }),
+  })) {
+    offerCarried();
+    leave();
+    assert.equal(dialog().open, true, name);
+    assert.ok(editorChanges.pending(), name);
+    assert.equal(byId("editorPresetLeave").hidden, false, `${name}: the question is shown`);
+    assert.equal(byId("editorPresetActions").hidden, true, `${name}: and nothing else can be pressed by mistake`);
+    byId("editorPresetReturn").click();
+    assert.equal(byId("editorPresetLeave").hidden, true, name);
+    assert.equal(byId("editorPresetActions").hidden, false, name);
+    byId("editorPresetApplyAll").click();
+    assert.equal(row("unit", 1).hp, 1500, `${name}: the edits were still there`);
+    leave();
+    assert.equal(dialog().open, false, `${name}: with nothing waiting it closes at once`);
+  }
+  offerCarried();
+  byId("editorChangesClose").click();
+  byId("editorPresetDrop").click();
+  assert.equal(dialog().open, false);
+  assert.equal(editorChanges.pending(), null);
+  assert.equal(row("unit", 1).hp, 1001);
+});
+
+test("a dialog the browser closed by itself keeps the waiting edits, and the save step leads back to them", async () => {
+  offerCarried();
+  dialog().close();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.ok(editorChanges.waiting(), "the edits still wait");
+  type("unit", 2, "hp", 1600);
+  hooks.updateControls();
+  assert.ok(byId("workflowSaveSummary").textContent.includes(editorChanges.waiting()), "the save step does not count them as kept");
+  const before = state.editorOperation;
+  await hooks.exportEditorImage();
+  assert.equal(state.editorOperation, before, "no file is made");
+  assert.equal(dialog().open, true);
+  assert.equal(byId("editorPresetSummary").hidden, false);
+  byId("editorPresetApplyAll").click();
+  hooks.updateControls();
+  assert.equal(editorChanges.waiting(), null);
+  assert.ok(byId("workflowSaveSummary").textContent.includes("2"));
+});
+
+test("a file saved while edits wait opens their list, and the list goes by the values of now", async () => {
+  offerCarried();
+  dialog().close();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  type("unit", 2, "hp", 1600);
+  assert.deepEqual(parsePreset(await savedText()).entries.unit.map((entry) => entry.recordIndex), [2]);
+  assert.equal(dialog().open, true, "the file is without them");
+  assert.deepEqual(editorChanges.pending().plan.counts, { apply: 1, conflict: 0, same: 0, skip: 1 });
+
+  dialog().close();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  type("unit", 1, "hp", 1500);
+  await savedText();
+  assert.equal(dialog().open, false, "the same edit was made by hand: nothing waits");
+  byId("editorChangesButton").click();
+  assert.deepEqual(editorChanges.pending().plan.counts, { apply: 0, conflict: 0, same: 1, skip: 1 });
+  editorChanges.reset();
+  editorChanges.close();
+});
+
+test("a changed spirit is listed by its name with its old and its new level", () => {
+  const spirits = (level) => [{ id: 3, level: 1 }, { id: 5, level }];
+  openSession(makeView({ pilot: { 2: { spirits: spirits(9), originalSpirits: spirits(9) } } }));
+  row("pilot", 2).spirits = spirits(17);
+  editorChanges.open();
+  const line = byId("editorChangesList").textContent;
+  assert.ok(line.includes("9레벨 → 17레벨"), line);
+  assert.doesNotMatch(line, /1레벨 →/);
+});
+
+test("a file does not replace the edits of the previous image, and a second list waits for the first", async () => {
+  openSession();
+  type("unit", 3, "hp", 1700);
+  const text = await savedText();
+  offerCarried();
+  assert.equal(await editorChanges.loadFile(presetFile(text)), false);
+  assert.equal(editorChanges.pending().fileName, "이전 편집 ROM");
+  assert.equal(byId("editorChangesMessage").dataset.tone, "error");
+  const second = buildPreset({ gameId: GAME }, { pilot: [{ recordIndex: 2, name: "파일럿2", atk: 140, original: { atk: 100 } }] });
+  assert.equal(editorChanges.offerPreset(second, { leftovers: [{ name: "제4차 기체", detail: "다시 연결합니다." }] }), null);
+  assert.equal(editorChanges.pending().fileName, "이전 편집 ROM");
+  byId("editorPresetApplyAll").click();
+  assert.equal(row("unit", 1).hp, 1500);
+  assert.ok(byId("editorPresetDetails").textContent.includes("제4차 기체"), "the next list follows");
+  byId("editorPresetApplyAll").click();
+  assert.equal(row("pilot", 2).atk, 140);
+});
+
+test("carried edits that cannot be applied at this moment stay in the list", () => {
+  openSession();
+  editorChanges.reset();
+  const hp = field("unit", "hp");
+  hp.value = "";
+  hp.dispatchEvent({ type: "input" });
+  const fits = buildPreset({ gameId: GAME }, { unit: [{ recordIndex: 2, name: "기체2", en: 123, original: { en: 100 } }] });
+  assert.equal(editorChanges.offerPreset(fits), null);
+  assert.equal(dialog().open, true);
+  assert.ok(editorChanges.waiting());
+  assert.equal(byId("editorChangesMessage").dataset.tone, "error");
+  editorChanges.drop();
+});
+
+test("the numbers of the summary add up, and a skipped record has the name its file gives it", () => {
+  offerCarried();
+  const { plan, leftovers } = editorChanges.pending();
+  const shown = byId("editorPresetCounts").querySelectorAll("strong").map((item) => Number(/([0-9]+)개/.exec(item.textContent)[1]));
+  assert.equal(shown.reduce((sum, count) => sum + count, 0), plan.items.length + leftovers.length);
+  assert.ok(byId("editorPresetSummaryText").textContent.includes(`${plan.items.length}개`));
+  assert.equal(byId("editorPresetDetails").querySelectorAll("li").length, plan.counts.skip + plan.counts.conflict);
+  assert.ok(byId("editorPresetDetails").textContent.includes("옛 무기"));
+  editorChanges.drop();
+});
+
+test("switches are listed by their own names, go through a file and are counted once", async () => {
+  const view = { ...makeView(), gameId: GAME, collections: [{ recordIndex: 1, name: "전체 열람", editable: true, enabled: 0, original: { enabled: 0 } }],
+    titleLogo: { available: true, enabled: true }, dictionaryPortraits: { available: true, enabled: false } };
+  openSession(view);
+  editorChanges.reset();
+  for (const id of ["collectionUnlock", "titleLogoToggle", "dictionaryPortraitToggle"]) {
+    byId(id).checked = !byId(id).checked;
+    byId(id).dispatchEvent({ type: "change", target: byId(id) });
+  }
+  assert.equal(state.editorChangeCount, 3);
+  editorChanges.open();
+  const entries = byId("editorChangesList").querySelectorAll("button[data-change-kind]");
+  assert.deepEqual(entries.map((button) => [button.dataset.changeKind, button.dataset.recordIndex]), [["collection", "1"], ["collection", "2"], ["collection", "3"]]);
+  assert.equal(new Set(entries.map((button) => button.querySelector(".editor-changes-name").textContent)).size, 3);
+  for (const button of entries) assert.doesNotMatch(button.textContent, /[01] →|→ [01]|증원/, "a switch has no number and is no reinforcement");
+  editorChanges.close();
+  const text = await savedText();
+  openSession(view);
+  await editorChanges.loadFile(presetFile(text));
+  assert.deepEqual(editorChanges.pending().plan.counts, { apply: 3, conflict: 0, same: 0, skip: 0 });
+  byId("editorPresetApplyAll").click();
+  assert.equal(state.editorChangeCount, 3);
+  assert.equal(byId("titleLogoToggle").checked, false);
+  assert.equal(byId("dictionaryPortraitToggle").checked, true);
+  const request = hooks.buildEditorExportRequest();
+  assert.deepEqual([request.collectionUnlock, request.titleLogo, request.dictionaryPortraits], [true, false, true]);
+  // An image that has no such switch says so instead of dropping it.
+  openSession();
+  await editorChanges.loadFile(presetFile(text));
+  assert.equal(editorChanges.pending().plan.counts.skip, 3);
+  editorChanges.drop();
 });
 
 test("a refused file leaves the open session exactly as it was and says why", async () => {

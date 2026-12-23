@@ -20,6 +20,8 @@ console.error = initialConsoleError;
 const { state } = hooks;
 const byId = (id) => document.getElementById(id);
 const settle = (milliseconds = 5) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+// The page loads the module for a move on demand, which takes longer on a busy machine.
+const savePage = async () => { for (let i = 0; i < 1000 && state.workflowStage !== "save"; i++) await settle(); };
 
 // ---- a Final release the page can build from, and fake files ----------------------------------------------------------
 
@@ -258,6 +260,202 @@ test("a raw Final original cannot take the place of a selected Nightly BIN", asy
  }
 });
 
+const eachNumberRow=(view,use)=>{for(const [kind,rows,field] of [["unit",view.units,"hp"],["pilot",view.pilots,"atk"],["weapon",view.weapons,"attack"]])
+ for(const row of rows){row.identity=`${kind}:1:${createHash("sha256").update(`${kind}${row.recordIndex}`).digest("hex")}`;use?.(row,field);}};
+// An older image opened for its numbers: standalone with the Fourth units, or
+// the F-linked build named.
+async function openOldNightly(linkedBase=null){
+ const {SOLO}=await import("../assets/nightly-solo-build.mjs"),{NIGHTLY}=await import("../assets/nightly-build.mjs"),{PREVIOUS_SOLO_SRW4_TARGETS}=await import("../assets/nightly-srw4-profile.mjs");
+ const view=viewFor({provenanceMode:"nightly-linked",base:SOLO.id,targetHash:"1".repeat(64),baseHash:linkedBase??Object.keys(PREVIOUS_SOLO_SRW4_TARGETS)[0],match:false});
+ eachNumberRow(view,(row,field)=>Object.assign(row,{nightlyEditableFields:[field],nightlyStock:{[field]:row[field]}}));
+ if(!linkedBase)view.srw4Installed={aliceEnabled:true};
+ view.units[0].hp=1200;
+ reset();
+ picks.next.push(directory(file("old.bin",(linkedBase?NIGHTLY:SOLO).target.size)));
+ await hooks.chooseSource();await settle();
+ const editor=workerNamed("srwf-local-data-editor");
+ editor.emit({type:"INSPECT_COMPLETE",jobId:editor.last("INSPECT").jobId,view});
+ hooks.syncModeUi();picks.length=0;
+ const answerWith=(type,extra)=>{editor.emit({type,jobId:editor.last("UPGRADE_DISC").jobId,...extra});return settle();};
+ return {SOLO,view,editor,answerWith,move:async()=>{byId("workflowSkipEditor").click();await settle();return editor.messages.filter(m=>m.type==="UPGRADE_DISC").length;}};
+}
+test("an older v0.4 image moves to the newest build without any other disc",async()=>{
+ try{
+  const {SOLO,view,editor,answerWith,move}=await openOldNightly();
+  assert.equal(byId("workflowSkipEditor").textContent,"편집 유지하고 최신 v0.4로 옮기기");
+  assert.match(byId("workflowSkipEditorDesc").textContent,/^고른 BIN만으로 최신 단독판\(제4차 기체 포함\)/);
+  assert.equal(byId("editorUpgradeFolderAction").hidden,true);
+  assert.equal(await move(),1);
+  assert.equal(editor.last("UPGRADE_DISC").sessionToken,view.sessionToken);
+  assert.deepEqual([state.editorBusy,byId("workflowSkipEditor").disabled,picks.length],[true,true,0]);
+  editor.emit({type:"PROGRESS",jobId:editor.last("UPGRADE_DISC").jobId,phase:"upgrade-apply",processed:1,total:2});
+  assert.equal(byId("progressTitle").textContent,"최신 v0.4로 바꾸고 있습니다");
+  const newest=new SizedBlob(SOLO.target.size,"newest.bin");
+  await answerWith("UPGRADE_DISC_COMPLETE",{outputBlob:newest});
+  // The result opens like any other image, and the numbers follow it.
+  const inspect=editor.last("INSPECT"),next=viewFor({provenanceMode:"nightly-linked",base:SOLO.id,targetHash:"2".repeat(64),baseHash:SOLO.target.sha256,match:false});
+  assert.deepEqual([inspect.imageBlob,inspect.descriptor.imageKind,inspect.descriptor.targetSha256],[newest,"local",SOLO.target.sha256]);
+  eachNumberRow(next);
+  editor.emit({type:"INSPECT_COMPLETE",jobId:inspect.jobId,view:{...next,nightlyFull:true,srw4Installed:{aliceEnabled:false}}});
+  await savePage();
+  assert.deepEqual([state.editorUnits[0].hp,state.editorChangeCount,state.workflowStage],[1200,1,"save"]);
+  assert.deepEqual([picks.length,byId("editorUpgradeRomStatus").textContent],[0,""]);
+ }finally{reset();}
+});
+test("an older v0.4 image offers no units or copies to add, and speaks of F only where the disc has it",async()=>{
+ const {PREVIOUS_LINKED_SRW4_TARGETS}=await import("../assets/nightly-srw4-profile.mjs");
+ const offered=()=>{hooks.renderUnitConstructionChoice();hooks.selectEditorTab("weapon");hooks.selectEditorRecord("weapon",state.editorWeapons[1].recordIndex);return ["weaponCloneButton","unitConstructionChoice"].map(id=>!byId(id).hidden);};
+ try{
+  for(const linked of [null,Object.keys(PREVIOUS_LINKED_SRW4_TARGETS)[0]]){
+   await openOldNightly(linked);
+   assert.deepEqual(offered(),[false,false]);
+   assert.equal(byId("workflowOpenEditorDesc").textContent.includes("F 편"),linked!==null);
+  }
+  state.editorNightlyFull=true;assert.deepEqual(offered(),[true,true]);
+ }finally{reset();}
+});
+test("a moved standalone disc that holds the S without ALICE stays that way until one click registers her",async()=>{
+ try{
+  const {SOLO,view:old,editor,answerWith,move}=await openOldNightly(),shown=()=>[byId("aliceOffer").hidden,byId("workflowSaveAlice").hidden].map(hidden=>!hidden);
+  const alice=()=>[state.editorAliceRows[0].enabled,state.editorAliceRows[0].crewEnabled,state.editorChangeCount];
+  old.units[0].hp=old.units[0].nightlyStock.hp;
+  await move();
+  await answerWith("UPGRADE_DISC_COMPLETE",{outputBlob:new SizedBlob(SOLO.target.size,"newest.bin")});
+  const next=viewFor({provenanceMode:"nightly-linked",base:SOLO.id,targetHash:"2".repeat(64),baseHash:SOLO.target.sha256,match:false});
+  eachNumberRow(next);next.units[29].construction={preset:"s-gundam"};
+  editor.emit({type:"INSPECT_COMPLETE",jobId:editor.last("INSPECT").jobId,view:{...next,nightlyFull:true,srw4Installed:{aliceEnabled:false},alice:{available:true,enabled:false,version:1}}});
+  await savePage();
+  // The disc is a current one now: no second move is offered, and everything can be edited.
+  assert.deepEqual([state.editorNightlyFull,byId("nightlyLimits").hidden,state.workflowStage],[true,false,"save"]);
+  assert.deepEqual([alice(),shown()],[[0,0,0],[true,true]]);
+  byId("aliceOfferButton").click();
+  assert.deepEqual([alice(),shown()],[[1,1,2],[false,false]]);
+  // Declined again: nothing of her is left to save, and only the pilot tab offers her.
+  byId("alicePilotToggle").click();
+  assert.deepEqual([alice(),shown()],[[0,0,0],[true,false]]);
+ }finally{reset();}
+});
+test("the original disc is asked for only when the update is missing or does not fit",async()=>{
+ try{
+  const {editor,answerWith,move}=await openOldNightly(),folder=()=>!byId("editorUpgradeFolderAction").hidden,status=()=>byId("editorUpgradeRomStatus").textContent;
+  await move();
+  byId("cancelButton").click();
+  assert.equal(editor.last("CANCEL").jobId,editor.last("UPGRADE_DISC").jobId);
+  await answerWith("CANCELLED");
+  assert.deepEqual([folder(),status(),state.editorBusy],[false,"업데이트를 중단했습니다.",false]);
+  // A file that cannot be read is no reason to go another way.
+  await move();await answerWith("ERROR",{error:{code:"EDITOR_IMAGE_READ_FAILED",message:"x"}});
+  assert.equal(folder(),false);assert.match(status(),/[가-힣]/);
+  await move();await answerWith("ERROR",{error:{code:"NIGHTLY_UPDATE_UNAVAILABLE",message:"x"}});
+  assert.equal(folder(),true);assert.match(status(),/내려받지 못했습니다/);
+  assert.match(byId("editorUpgradeFolderDesc").textContent,/완결편 정품 원본 폴더.*제4차 카트리지 원본/);
+  // The first button tries the update again; the second one asks for the folder.
+  assert.deepEqual([await move(),picks.length],[4,0]);
+  await answerWith("ERROR",{error:{code:"NIGHTLY_UPDATE_UNFIT",message:"x"}});
+  assert.deepEqual([folder(),byId("workflowSkipEditor").disabled,byId("editorUpgradeFolderButton").disabled],[true,true,false]);
+  byId("editorUpgradeFolderButton").click();await settle();
+  assert.equal(picks.length,1);
+  await openOldNightly();
+  assert.deepEqual([folder(),status()],[false,""]);
+ }finally{reset();}
+});
+
+test("a request to stop the move holds until the worker answers",async()=>{
+ try{
+  const {SOLO,view,editor,answerWith,move}=await openOldNightly(),stop=byId("cancelButton"),status=()=>byId("editorUpgradeRomStatus").textContent;
+  const progress=processed=>editor.emit({type:"PROGRESS",jobId:editor.last("UPGRADE_DISC").jobId,phase:"upgrade-apply",processed,total:4});
+  await move();progress(1);
+  assert.deepEqual([stop.disabled,stop.textContent],[false,"중단"]);
+  stop.click();progress(2);
+  assert.deepEqual([stop.disabled,stop.textContent,status(),byId("progressPercent").textContent],[true,"중단 중…","중단하는 중입니다.","25%"]);
+  await answerWith("CANCELLED");
+  // The line the editor shows next does not speak of a request any more.
+  assert.deepEqual([stop.textContent,status(),byId("editorState").textContent],["중단","업데이트를 중단했습니다.","에디터 작업을 중단했습니다."]);
+  // The disc was finished just before the request arrived: it is not opened.
+  await move();progress(1);
+  assert.deepEqual([stop.disabled,stop.textContent],[false,"중단"]);
+  const inspected=editor.messages.filter(m=>m.type==="INSPECT").length;
+  stop.click();await answerWith("UPGRADE_DISC_COMPLETE",{outputBlob:new SizedBlob(SOLO.target.size,"newest.bin")});
+  assert.deepEqual([editor.messages.filter(m=>m.type==="INSPECT").length,status(),state.editorSessionToken],[inspected,"업데이트를 중단했습니다.",view.sessionToken]);
+  // Checking another file over the open image leaves no such line either.
+  picks.next.push(directory(file("other.bin",SOLO.target.size)));
+  await hooks.chooseSource();await settle();
+  const check=editor.last("INSPECT").jobId;
+  stop.click();editor.emit({type:"PROGRESS",jobId:check,phase:"target-hash",processed:1,total:2});
+  assert.equal(stop.disabled,true);
+  editor.emit({type:"CANCELLED",jobId:check});
+  assert.deepEqual([state.editorBusy,stop.textContent,byId("editorState").textContent],[false,"중단","에디터 작업을 중단했습니다."]);
+ }finally{reset();}
+});
+test("while a v0.3 image moves to v0.4 its session cannot be edited, and an edit that gets through is kept",async()=>{
+ const {SOLO}=await import("../assets/nightly-solo-build.mjs");
+ const old=()=>viewFor({provenanceMode:"bounded-editor-profile",targetHash:"d".repeat(64),baseHash:TARGET_HASHES.c,match:false});
+ const locked=()=>[byId("editorWorkspace").inert,byId("workflowOpenEditor").disabled,byId("saveEditorOpen").disabled],LOCKED=[true,true,true],FREE=[false,false,false];
+ const refused=()=>!byId("editorError").hidden,status=()=>byId("editorUpgradeRomStatus").textContent;
+ // The patch worker that makes the clean v0.4: its one job is answered by hand.
+ const move=async()=>{byId("editorError").hidden=true;byId("workflowSkipEditor").click();await settle();const build=workers.at(-1);
+  assert.ok(build.last("PREPARE_SOURCE"));assert.deepEqual(locked(),LOCKED);
+  return async data=>{build.emit({jobId:build.last("PREPARE_SOURCE").jobId,...data});await settle();};};
+ const built={type:"complete",result:{outputBlob:new SizedBlob(SOLO.target.size,"v04.bin"),targetSha256:SOLO.target.sha256}};
+ try{
+  reset();picks.next.push(directory(file("edited.bin",FINAL_TARGET),file("stock.bin",FINAL_STOCK)));
+  await hooks.chooseSource();await settle();
+  const editor=workerNamed("srwf-local-data-editor"),inspected=()=>editor.messages.filter(m=>m.type==="INSPECT").length;
+  editor.emit({type:"INSPECT_COMPLETE",jobId:editor.last("INSPECT").jobId,view:old()});
+  const token=state.editorSessionToken,opened=inspected(),hp=value=>{hooks.selectEditorRecord("unit",3);const input=hooks.EDITOR_UI.unit.form.querySelector('[data-editor-field="hp"]');input.value=String(value);input.dispatchEvent({type:"input"});hooks.handleEditorFormChange("unit",{target:input});};
+  const kept=value=>[state.editorSessionToken===token,state.editorUnits[2].hp===value,state.editorBusy];
+  assert.deepEqual(locked(),FREE);
+  // A failed build gives the session back.
+  await (await move())({type:"error",error:{code:"PATCH_FETCH_FAILED"}});
+  assert.deepEqual([locked(),refused()],[FREE,false]);assert.match(status(),/[가-힣]/);
+  // An edit while the disc is built: the move ends there and says so.
+  let answer=await move();hp(5123);await answer(built);
+  assert.deepEqual([locked(),kept(5123),inspected(),refused(),status()],[FREE,[true,true,false],opened,true,""]);
+  // An edit while the new disc is read stops that reading in the worker too.
+  hp(1000);await (await move())(built);
+  assert.deepEqual([inspected(),locked()],[opened+1,LOCKED]);
+  hp(5123);const reading=editor.last("INSPECT").jobId;assert.equal(editor.last("CANCEL").jobId,reading);
+  editor.emit({type:"CANCELLED",jobId:reading});
+  assert.deepEqual([locked(),kept(5123),refused()],[FREE,[true,true,false],true]);
+  // Stopped by the player: free again, and no word of an edit.
+  hp(1000);await (await move())(built);byId("cancelButton").click();editor.emit({type:"CANCELLED",jobId:editor.last("INSPECT").jobId});
+  assert.deepEqual([locked(),kept(1000),refused()],[FREE,[true,true,false],false]);
+  // Another file opened meanwhile is no part of the move, and stays open after it.
+  answer=await move();picks.next.push(patchedFolder());await hooks.chooseSource();await settle();
+  editor.emit({type:"INSPECT_COMPLETE",jobId:editor.last("INSPECT").jobId,view:viewFor()});
+  const other=state.editorSessionToken,count=inspected();assert.notEqual(other,token);assert.deepEqual(locked(),FREE);
+  await answer(built);assert.deepEqual([state.editorSessionToken,inspected(),locked()],[other,count,FREE]);assert.match(status(),/[가-힣]/);
+ }finally{reset();}
+});
+test("an F-linked image says which button asks for which disc",async()=>{
+ const {BUILDS_WITHOUT_UPDATE}=await import("../assets/nightly-linked-trust.mjs"),{PREVIOUS_LINKED_SRW4_TARGETS}=await import("../assets/nightly-srw4-profile.mjs");
+ const described=id=>byId(id).textContent,status=()=>described("editorUpgradeRomStatus"),FPART=/F 편과, F에서 완결편으로/;
+ try{
+  // One of the first builds has no update: its button asks for the originals at once.
+  const early=await openOldNightly(BUILDS_WITHOUT_UPDATE[2]);
+  assert.match(described("workflowSkipEditorDesc"),/^초기 v0\.4 빌드라 최신 F 연동판을 정품 원본으로.*완결편 정품 원본 폴더를 고른 뒤 F 본편/);
+  assert.match(described("workflowOpenEditorDesc"),FPART);
+  picks.next.push(stockFolder());
+  assert.equal(await early.move(),0);await settle();
+  assert.deepEqual([picks.length,byId("editorUpgradeFolderAction").hidden],[1,true]);
+  assert.match(status(),/^완결편 원본을 찾았습니다\. 같은 단추를 다시 눌러 F 본편/);
+  assert.equal(await early.move(),0);
+  assert.equal(picks.length,2);
+  // The others have one, and beside it the second button is named.
+  const {answerWith,move}=await openOldNightly(Object.keys(PREVIOUS_LINKED_SRW4_TARGETS)[0]);
+  assert.match(described("workflowSkipEditorDesc"),/^고른 BIN만으로 최신 F 연동판/);
+  assert.equal(await move(),1);await answerWith("ERROR",{error:{code:"NIGHTLY_UPDATE_UNAVAILABLE",message:"x"}});
+  picks.next.push(stockFolder());
+  byId("editorUpgradeFolderButton").click();await settle(20);
+  assert.match(status(),/^완결편 원본을 찾았습니다\. 아래 ‘정품 원본에서 옮기기’를 한 번 더 눌러 F 본편/);
+  assert.equal(described("editorUpgradeFolderButton"),"정품 원본에서 옮기기");
+  // A standalone image has no F part to speak of.
+  await openOldNightly();
+  assert.match(described("workflowOpenEditorDesc"),/^이전 v0\.4 빌드라/);
+  assert.doesNotMatch(described("workflowOpenEditorDesc"),FPART);
+ }finally{reset();}
+});
+
 test("mixed and ambiguous Nightly picks never silently reopen the accompanying original", async () => {
  const {NIGHTLY}=await import("../assets/nightly-build.mjs");
  const {SOLO}=await import("../assets/nightly-solo-build.mjs");
@@ -269,7 +467,7 @@ test("mixed and ambiguous Nightly picks never silently reopen the accompanying o
   const picker=byId("editorSourceFiles");
   for(const [sizes,reason] of [
    [[SOLO.target.size,NIGHTLY.target.size],/단독 BIN과 F 연동 BIN/],
-   [Array(4).fill(NIGHTLY.target.size),/미편집 BIN/],
+   [Array(4).fill(NIGHTLY.target.size),/v0\.4 BIN/],
   ]){
    picker.files=[new SizedBlob(FINAL_STOCK,"stock.bin"),...sizes.map((size,i)=>new SizedBlob(size,"edit"+i+".bin"))];
    picker.dispatchEvent({type:"change",target:picker});
@@ -532,7 +730,9 @@ test("Nightly linked save starts one ZIP download and ignores the cancelled resu
   };
   byId("editorCancelButton").click();
   assert.deepEqual(worker.last("cancel"), { type: "cancel" });
+  byId("editorState").textContent = "at work";
   worker.emit({ type: "exported", job: first.job, result });
+  assert.notEqual(byId("editorState").textContent, "at work");
   assert.equal(byId("workflowSaveButton").hidden, false);
   assert.equal(byId("editorDownloadActions").hidden, true);
   assert.equal(byId("nightlyFChoiceOpen").textContent, "F 연동 해제");
@@ -544,7 +744,10 @@ test("Nightly linked save starts one ZIP download and ignores the cancelled resu
    ...Array(Math.floor(NIGHTLY.target.size / chunk.size)).fill(chunk),
    chunk.slice(0, NIGHTLY.target.size % chunk.size),
   ]);
+  byId("editorState").textContent = "at work";
   worker.emit({ type: "exported", job: worker.last("export").job, result: { ...result, outputBlob } });
+  // The editor's own line does not speak of a running save any more.
+  assert.notEqual(byId("editorState").textContent, "at work");
   assert.match(byId("editorProgressTitle").textContent, /ZIP/);
   for (let end = Date.now() + 10000; !downloadClicks && Date.now() < end;) await settle(20);
   assert.equal(downloadClicks, 1);
@@ -713,8 +916,9 @@ function outputFolder({ corruptBin = false, failCue = false, permission = "grant
     kind: "directory", name: "output",
     async requestPermission() { return permission; },
     async *entries() { for (const entry of handles) yield entry; },
-    async getFileHandle(name) {
+    async getFileHandle(name, { create = true } = {}) {
       if (handles.has(name)) return handles.get(name);
+      if (!create) throw Object.assign(new Error("missing"), { name: "NotFoundError" });
       let saved = new Blob();
       const handle = {
         kind: "file", name,
@@ -760,6 +964,20 @@ test("folder output reads back both files and verifies the complete BIN hash bef
   assert.equal(await (await target.handles.get("personal.cue").getFile()).text(), await output.cue.text());
   assert.match(byId("workflowFolderStatus").textContent, /BIN과 CUE 두 파일.*전체 파일 검증을 통과/);
   assert.equal(state.workflowSaving, false);
+  assert.equal(state.workflowOutput, output);
+});
+
+test("a ZIP result can be saved to a folder too, with the save that belongs to it", async () => {
+  const output = Object.assign(await preparedOutput(), { zip: true, companion: { name: "game.bkr", blob: new Blob(["save"]) } });
+  state.fileSystemSupported = true;
+  hooks.syncModeUi();
+  assert.equal(byId("workflowFolderSave").hidden, false);
+  const target = outputFolder();
+  picks.next.push(target.folder);
+  await hooks.saveWorkflowFolder();
+  assert.equal(await (await target.handles.get("personal.bin").getFile()).text(), "abc");
+  assert.equal(await (await target.handles.get("personal.cue").getFile()).text(), await output.cue.text());
+  assert.equal(await (await target.handles.get("game.bkr").getFile()).text(), "save");
   assert.equal(state.workflowOutput, output);
 });
 
@@ -1111,8 +1329,8 @@ test("Nightly save separates reopened edits from this session and explains how t
   assert.match(summary.textContent, /F 연동 · 제4차 연동 · 저장본 편집 1건\(기본판 대비\) · 이번 변경 0건/);
   assert.match(byId("originLine").textContent, /^입력 BIN · .*단독/);
   assert.ok(summary.title.includes(summary.textContent));
-  assert.match(intro.textContent, /원본은 바뀌지 않습니다\. 같은 브라우저에서 저장한 BIN을 다시 열어 이어서 편집/);
-  assert.match(intro.textContent, /같은 버전·연동 구성의 미편집 BIN을 함께 고르세요/);
+  assert.match(intro.textContent, /원본은 바뀌지 않습니다\. 저장한 BIN을 다시 열어 이어서 편집/);
+  assert.doesNotMatch(intro.textContent, /미편집 BIN/);
   worker.emit({type:"cancelled", job:worker.last("export").job});
   for (const [hp, remaining] of [[3100,1], [1000,0]]) {
    byId("workflowBackEditor").click();
@@ -1281,7 +1499,7 @@ test("F link: a file picker from the previous session cannot submit a stale orig
  } finally { reset(); }
 });
 
-test("Nightly edit mismatch explains which base to select and keeps the open session", async () => {
+test("a Nightly BIN that no published build claims is explained and keeps the open session", async () => {
  reset();
  const {NIGHTLY} = await openSoloNightlySession();
  try {
@@ -1292,20 +1510,20 @@ test("Nightly edit mismatch explains which base to select and keeps the open ses
    {error:{code:"NIGHTLY_RECONSTRUCTION_MISMATCH",message:"untrusted worker detail"}});
   assert.equal(state.editorSessionToken, token);
   assert.equal(byId("editorSourceError").hidden, false);
-  assert.match(byId("editorSourceErrorTitle").textContent, /편집본/);
-  assert.match(byId("editorSourceErrorMessage").textContent, /편집할 때.*미편집 BIN.*함께/);
+  assert.match(byId("editorSourceErrorTitle").textContent, /v0\.4/);
+  assert.doesNotMatch(byId("editorSourceErrorMessage").textContent, /미편집 BIN/);
   assert.doesNotMatch(byId("editorSourceErrorMessage").textContent, /untrusted/);
  } finally { reset(); }
 });
 
 for(const lane of ["F", "F + Fourth", "repaired F + Fourth", "solo + Fourth"]){
- test(`Nightly carryover on re-export uses the matching clean linked BIN (${lane})`, async () => {
+ test(`Nightly carryover starts from the saved linked BIN alone (${lane})`, async () => {
   reset();
   const {NIGHTLY,SOLO}=await openSoloNightlySession();
   const {LINKED_SRW4_HASH,BROKEN_SRW4_HASH,SOLO_SRW4_HASH}=await import("../assets/nightly-srw4-profile.mjs");
   const solo=lane==="solo + Fourth", release=solo?SOLO:NIGHTLY, size=release.target.size;
   const baseTargetSha256=solo?SOLO_SRW4_HASH:lane==="F"?NIGHTLY.target.sha256:lane==="F + Fourth"?LINKED_SRW4_HASH:BROKEN_SRW4_HASH;
-  const sha256="1".repeat(64),outputBlob=new SizedBlob(size,"edited.bin"),linkedBaseBlob=new SizedBlob(size,"clean.bin");
+  const sha256="1".repeat(64),outputBlob=new SizedBlob(size,"edited.bin");
   const f=byId("autoCarryoverF"),save=byId("autoCarryoverSave");
   try {
    Object.assign(state,{release,editorBaseReleaseId:release.id,editorBaseTargetHash:baseTargetSha256,
@@ -1315,7 +1533,7 @@ for(const lane of ["F", "F + Fourth", "repaired F + Fourth", "solo + Fourth"]){
    const editor=workerNamed("srwf-local-data-editor");
    byId("editorExportButton").click();
    editor.emit({type:"EXPORT_COMPLETE",jobId:editor.last("EXPORT").jobId,result:{
-    outputBlob,linkedBaseBlob,size,sha256,bytesChanged:2352,
+    outputBlob,size,sha256,bytesChanged:2352,
     receipt:{schema:"srwf.editor-output-receipt.v1",gameId:release.gameId,baseTargetSha256,size,sha256}}});
    assert.equal(state.workflowOutput?.sha256,sha256);
    assert.equal(byId("autoCarryover").hidden,solo);
@@ -1325,7 +1543,6 @@ for(const lane of ["F", "F + Fourth", "repaired F + Fourth", "solo + Fourth"]){
     save.dispatchEvent({type:"change",target:save});
     const request=workerNamed("srwf-auto-carryover").last("AUTO");
     assert.equal(request.finalDisc,outputBlob);
-    assert.equal(request.finalBaseDisc,linkedBaseBlob);
    }
   } finally {
    byId("editorCancelButton").click();
@@ -1394,13 +1611,13 @@ test("F link: a folder with only an old linked BIN explains why and the next pre
  await openSoloNightlySession();
  try {
   assert.equal(byId("nightlyFChoiceOpen").textContent, "F 본편 고르기");
-  assert.match(byId("nightlyFChoiceHelp").textContent, /Track 1.*기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다/);
+  assert.match(byId("nightlyFChoiceHelp").textContent, /Track 1.*기존 F 연동 BIN은 F 본편 원본 대신 쓸 수 없습니다/);
   picks.next.push(directory(file("SRWF-linked-old.bin", 644650272)));
   byId("nightlyFChoiceOpen").click();
   for (let end = Date.now() + 2000; !/찾지 못했습니다/.test(byId("nightlyFChoiceStatus").textContent) && Date.now() < end;) await settle(10);
   const status = byId("nightlyFChoiceStatus").textContent;
   assert.match(status, /F 본편 정품 Track 1\(Rev B 21M\)이나 F 전체 트랙 합본 BIN을 찾지 못했습니다/);
-  assert.match(status, /기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다/);
+  assert.match(status, /기존 F 연동 BIN은 F 본편 원본 대신 쓸 수 없습니다/);
   assert.match(status, /‘F 본편 고르기’를 다시 누르면 파일 선택 창이 열립니다/);
   const fileInput = byId("nightlyFChoiceFile");
   let opened = 0;

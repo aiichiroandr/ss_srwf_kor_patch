@@ -1,5 +1,5 @@
 // Read-only sprite preview of the authenticated input disc, not emulation.
-import { buildEditorRows, locateIsoFiles, readCdUserExtent } from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
+import { buildEditorRows, locateIsoFiles, readCdUserExtent } from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
 const SECTOR_SIZE=2352, MAX_BATTLE_DISC_BYTES=32*1024*1024;
 function fail(code,message){throw Object.assign(new Error(message),{code});}
 function checkAbort(signal){signal?.throwIfAborted();}
@@ -79,7 +79,8 @@ export async function previewEditorBattle(session, request, { signal } = {}) {
     fail('EDITOR_PREVIEW_INVALID', 'Invalid battle preview selection.');
   }
   checkAbort(signal);
-  if (!cache.rows) cache.rows = buildEditorRows(session.root, session.decoded, gameId, null, session.weaponClones);
+  if (!cache.rows) cache.rows = buildEditorRows(session.root, session.decoded, gameId, null, session.weaponClones,
+    {exsBeamPose:Boolean(session.linked)||session.exsBeamPose?.enabled===true});
   const weapon = cache.rows.weapons.find(row => row.recordIndex === weaponIndex);
   const unit = cache.rows.units.find(row => row.recordIndex === unitIndex);
   if (!weapon || !unit || !(weapon.owners ?? []).some(owner => owner.unit === unitIndex)) {

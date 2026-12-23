@@ -1,0 +1,61 @@
+{
+  "schema": "srwf-kor.nightly-update-acceptance.v1",
+  "state": "ACCEPTED_NIGHTLY_UPDATE",
+  "channel": "v0.4 Nightly",
+  "acceptedOn": "2026-12-23",
+  "scope": "아래 업데이트 패치 4개의 공개만 승인합니다. 안정판 승인이 아니며 다른 파일에는 적용하지 않습니다.",
+  "stableRelease": false,
+  "gates": {
+    "exactTarget": "PASS",
+    "hardwareTest": "NOT_CLAIMED",
+    "longPlayProgression": "NOT_CLAIMED"
+  },
+  "patches": [
+    {
+      "kind": "solo",
+      "path": "patches/srwf-final-v0-4-nightly-up-solo.srwfp",
+      "size": 13388,
+      "sha256": "499cdc32f6a608a4703f7477d03d31cd59cc672d0c21d67f514efc384aacb577",
+      "format": "srwf.sparse-byte-delta.v1",
+      "sourceSha256": "20b013f934f12366614a8ca65a7fa9f192830502198a6b9dd2f17cadffda7bb1",
+      "targetSha256": "4e4f9ac0e8593d728e34966c90913fd0d7f6c44b327bed7a2fa1ec69f5fd4031",
+      "newestBuildSha256": "b6ee478c1a1d4a61d7071c45ab35f9f1ca9c79f4bc763b35f7b2bd63843fc67b"
+    },
+    {
+      "kind": "solo4",
+      "path": "patches/srwf-final-v0-4-nightly-up-solo4.srwfp",
+      "size": 10557,
+      "sha256": "fe2f654c49f0aad6e0f00f6ad9b553fae347accefdf12c28bbff51950d8803fe",
+      "format": "srwf.sparse-byte-delta.v1",
+      "sourceSha256": "46f848d7cdccd4deb0d4c1d541b5363ef01e7ce4a1bd5cb4b14402e6dcb89024",
+      "targetSha256": "710da40c6706a5a5aba3c549a00a98a63a350153c6a6708e2e066acc94a7cbbd",
+      "newestBuildSha256": "20a1ea2016a273b2ed81661e7f7a07368685f42a41a08910aa494b32349ae752"
+    },
+    {
+      "kind": "linked",
+      "path": "patches/srwf-final-v0-4-nightly-up-linked.srwfp",
+      "size": 46632,
+      "sha256": "9546d05478a7436aa2f0fc679f469d3fd63f2641ae317b15be949e2042827c5c",
+      "format": "srwf.sparse-byte-delta.v1",
+      "sourceSha256": "9ea135e01b14cf5bc7267a1ad59f4fe245db0302ffe9f0cab44df94cbef78f90",
+      "targetSha256": "5bff4d07d71cfb7d9314c4130e6f84d0341916216a1827324854dab8502b4df9",
+      "newestBuildSha256": "2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004"
+    },
+    {
+      "kind": "linked4",
+      "path": "patches/srwf-final-v0-4-nightly-up-linked4.srwfp",
+      "size": 47821,
+      "sha256": "b249ad3eb83cef2fa06f3540998e1d7ccdfb69d08472b1ea1cc0e2d393c3c96a",
+      "format": "srwf.sparse-byte-delta.v1",
+      "sourceSha256": "99de5097b1d48755d6ed68149959e731c0698077a08de8ea3d0f778a51193f4d",
+      "targetSha256": "ce133ceb595e6788712b78da5e9a869f79ebdeb1663586f1398a336e285e5558",
+      "newestBuildSha256": "a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91"
+    }
+  ],
+  "index": {
+    "path": "assets/nightly-upgrades.mjs",
+    "size": 77346,
+    "sha256": "cb782479227327b17c1a3b6cfff1d901a53bde27fb00e8dbf0117323012efff3"
+  },
+  "decisionAuthority": "저장소 소유자가 2026-12-23에 이 업데이트 패치 4개의 공개를 승인하고 r7용 재생성을 위임함. 파일 해시는 그 뒤에 기록함. 실기·장시간 진행 미검증."
+}

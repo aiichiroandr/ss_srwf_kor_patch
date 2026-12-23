@@ -106,7 +106,7 @@ test('title: omitted keeps the input, ON matches the former write, OFF restores 
  assert.deepEqual(restored.outputBlob.steps,['title:original']);
 });
 
-test('switches are unavailable outside Final and never part of presets',async()=>{
+test('switches are unavailable outside Final and are no table of their own in presets',async()=>{
  const off=await inspectFinalOutputSwitches(new Blob([new Uint8Array(16)]),{gameId:'srwf-f'});
  assert.deepEqual(off,{dictionaryPortraits:{available:false,enabled:false},titleLogo:{available:false,enabled:false}});
  const small=await inspectFinalOutputSwitches(new Blob([new Uint8Array(16)]),{gameId:'srwf-final'});
@@ -114,7 +114,7 @@ test('switches are unavailable outside Final and never part of presets',async()=
  for(const key of ['dictionaryPortraits','titleLogo','dictionary','title'])assert.ok(!PRESET_KINDS.includes(key));
 });
 
-test('the switches sit with the other optional output fixes, default OFF',()=>{
+test('the switches sit with the other optional output fixes, default OFF',async()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  const misc=html.slice(html.indexOf('id="miscEditorPanel"'),html.indexOf('id="rewardEditorPanel"'));
  const collection=misc.indexOf('id="collectionUnlockSettings"'),debug=misc.indexOf('id="debugEntrySettings"');
@@ -127,7 +127,11 @@ test('the switches sit with the other optional output fixes, default OFF',()=>{
   assert.match(section,new RegExp(`<button id="${id}Reset" class="record-tool" type="button">불러온 값으로</button>`));
  }
  const app=readFileSync(new URL('../assets/app.mjs',import.meta.url),'utf8');
- assert.match(app,/OUTPUT_SWITCH_KEYS\.filter\(key=>state\.editorOutputSwitches\[key\]\)\.map\(key=>\[key,state\.editorOutputSwitches\[key\]\.enabled\]\)/);
+ assert.match(app,/switches:state\.editorOutputSwitches/);
+ const {buildSessionRequest}=await import('../assets/editor-session-rows.mjs');
+ const scenario=Object.fromEntries(['exportDeployments','exportEvents','exportDeadlines','exportReinforcements','exportMap','exportDialogues','exportRosterLevels'].map(key=>[key,()=>[]]));
+ const request=buildSessionRequest({sessionToken:'t',scenario,units:[],pilots:[],weapons:[],switches:{dictionaryPortraits:null,titleLogo:{enabled:true,original:false}}});
+ assert.equal(request.titleLogo,true);assert.equal(Object.hasOwn(request,'dictionaryPortraits'),false,'an unavailable switch is not requested');
  assert.match(app,/view\.gameId==='srwf-final'&&view\[key\]\?\.available===true/);
 });
 

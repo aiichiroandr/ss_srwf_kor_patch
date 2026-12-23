@@ -61,6 +61,25 @@ publish a new release row without another complete acceptance chain.
   reviewed build repository remains the source of release evidence; this
   repository receives only the accepted public artifact set.
 
+### Nightly update patches (2026-12-23)
+
+The repository owner approved publishing exactly four small patches that move an
+older v0.4 Nightly disc to the newest build of its own kind:
+`patches/srwf-final-v0-4-nightly-up-{solo,solo4,linked,linked4}.srwfp`. This is
+no ACCEPTED stable release, it adds no index row, and no hardware test is
+claimed.
+
+- `receipts/srwf-final-v0-4-nightly-up.acceptance.json` records that decision.
+  It, `assets/nightly-upgrades.mjs` (pinned there by hash), the four files and
+  the newest-build pins must agree (`scripts/nightly_gate.py`); any other
+  payload, and any other file in `patches/`, stays forbidden.
+- Build them only with `scripts/build-nightly-upgrades.cjs`. A new Nightly build
+  needs new patches, and the regenerated files need the owner's approval before
+  the record is changed.
+- They carry only newest bytes at positions where an older build differs.
+  Original game data that the user's older disc still holds must be a copy
+  reference or a packing recipe, never literal bytes.
+
 ## Binary and legal boundary
 
 - Never commit ROMs, disc or cartridge images, extracted proprietary game

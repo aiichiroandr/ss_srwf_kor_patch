@@ -51,8 +51,9 @@ function plane(width = 6, height = 4, cellStart = 16, repetitive = false) {
   for (let i = 0; i < width * height; i++) v.setUint16(cellStart + i * 2, repetitive ? 7 : (i * 37 & 1023) | (i % 16 << 12) | (i % 4 << 10));
   return bytes;
 }
-export function makeMapArchives(gameId, { repetitive = false } = {}) {
-  const a = plane(6,4,24,repetitive), b = plane(3,5,16,repetitive), pa = packGreedy(a), pb = packGreedy(b);
+// `first` and `slot`: own bytes for the first plane, and the room its stream has.
+export function makeMapArchives(gameId, { repetitive = false, first = plane(6,4,24,repetitive), slot = 0 } = {}) {
+  const a = first, b = plane(3,5,16,repetitive), stream = packGreedy(a), pa = new Uint8Array(Math.max(slot, stream.length)), pb = packGreedy(b); pa.set(stream);
   const second = 72 + pa.length, body = new Uint8Array(second + 4 + pb.length), v = new DataView(body.buffer);
   body.fill(255, 1, 66); body[0] = 0x80; v.setUint16(66, second - 67);
   body.set(new TextEncoder().encode('sc01'),68); body.set(pa,72);

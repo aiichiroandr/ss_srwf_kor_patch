@@ -1,10 +1,10 @@
 // SCEDATA carrier only. No VM command, objective or deployment write is enabled
 // by this module. Callers must separately authenticate allowed decoded changes.
-import { decompressTsr, decodeFramedLz, repackTsr, compressTsr } from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
+import { decompressTsr, decodeFramedLz, repackTsr, compressTsr } from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import { normalizeScenarioDeadlineBody } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=23c2b276';
-import { readScenarioDialogue } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=369f529a';
-import { bytesEqual as same, scenarioRootOffsets } from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import { normalizeScenarioDeadlineBody } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=06def455';
+import { readScenarioDialogue } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=2265e461';
+import { bytesEqual as same, scenarioRootOffsets } from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 
 export const SCENARIO_ARCHIVE_FORMATS = Object.freeze({
   'srwf-f': Object.freeze({ slots: 74, endCellBias: 4 }),
@@ -142,6 +142,12 @@ export async function repackScenarioBodies(sourceBytes, gameId, submitted, { sig
           end = start; borrowed = true;
         }
       }
+    }
+    // Some bodies ship without a spare byte. The wide search takes a second, so
+    // it is left for the edits that do not fit in any other way.
+    if (packed.length > end - body.start) {
+      const tight = await compressTsr(decoded, { signal, completeNearMatches: true, maxMatchCandidates: 8192 });
+      if (tight.length < packed.length) packed = tight;
     }
     if (packed.length > end - body.start) fail('The edited scenario does not fit its original compressed body span.',
       'EDITOR_SCENARIO_GROWTH_UNSUPPORTED', { physicalIndex: body.physicalIndex, packedBytes: packed.length, slotBytes: body.end - body.start });

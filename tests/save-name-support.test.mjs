@@ -89,3 +89,14 @@ test('stock UI disables every name field and forged input does not allocate glyp
  $('saveReset').click();$('saveCommonMoneyTab').click();$('saveMoney').value='1000';$('saveMoney').dispatchEvent({type:'input'});
  assert.equal($('saveDownload').disabled,false);assert.match($('saveChangeCount').textContent,/변경 1건/);
 });
+
+test('v0.4 sessions may edit names only when the whole disc proved itself',async()=>{
+ const fixture=await saveNameAuthorityFixture();
+ const nightly={...fixture.view,provenanceMode:'nightly-linked'};
+ const accepted=await fixture.accept({...nightly,nightlyFull:true});
+ assert.equal(canEditSaveNames({gameId:nightly.gameId,sessionToken:nightly.sessionToken,saveNameSupport:accepted.saveNameSupport}),true);
+ for(const view of [nightly,{...nightly,nightlyFull:false},{...nightly,nightlyFull:1},
+  {...nightly,nightlyFull:true,baseImageKind:'stock'},{...nightly,nightlyFull:true,targetHash:'f'.repeat(64)}])
+  assert.equal((await fixture.accept(view)).saveNameSupport,null);
+ fixture.close();
+});

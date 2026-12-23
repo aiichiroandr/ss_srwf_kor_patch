@@ -86,3 +86,12 @@ header helpers (`--legacy` re-emits the revision-3 bytes);
 interpreter that faults on unaligned access. Revision-3 images stay readable
 and an export with portraits ON upgrades them to revision 4; the DIC length
 becomes 81,170 bytes inside the same 81,920-byte allocation.
+
+## v0.4 Nightly (2026-12-23)
+
+The four v0.4 discs use recipes of their own: `assets/nightly-dictionary.mjs`
+and the generated `assets/nightly-dictionary-data.mjs` (our SH-2 helpers and
+Korean text, no disc bytes). The switch adds the eight default protagonists to
+the end of the person list and is off on the shipped discs. The F-linked discs
+already ship the entries of the seven imported forms and of ALICE; on a
+standalone disc those follow the units and the ALICE registration of the file.

@@ -3,13 +3,13 @@
 // control tokens, ambiguous glyphs and every detected interior entry stay
 // fixed. A reversible trailer restores the body before existing provenance
 // validation. This module does not grant scenario/archive write authority.
-import {readScenarioDialogueOwners} from './editor-scenario-display.mjs?v=20261113-alicecopies1&h=0182bff9';
-import {nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
-import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
-import {bytesEqual as same,bytesToHex,dataView as view,scenarioRootOffsets,sha256Digest as digest} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {readScenarioDialogueOwners} from './editor-scenario-display.mjs?v=20261113-alicecopies1&h=65c54d9f';
+import {nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import {bytesEqual as same,bytesToHex,dataView as view,scenarioRootOffsets,sha256Digest as digest} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {ownData,readDenseList} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
-import {normalizeScenarioDeadlineBody} from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=23c2b276';
+import {normalizeScenarioDeadlineBody} from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=06def455';
 
 const MAGIC=Uint8Array.of(83,82,87,68,73,65,48,49),MAGIC2=Uint8Array.of(83,82,87,68,73,65,48,50),MAGIC3=Uint8Array.of(83,82,87,68,73,65,48,51),MAGIC4=Uint8Array.of(83,82,87,68,73,65,48,52),MAGIC5=Uint8Array.of(83,82,87,68,73,65,48,53),MAGIC6=Uint8Array.of(83,82,87,68,73,65,48,54),FOOTER=32;
 const PAGE_BUDGET=108,MAX_PAGES=4,MAX_PAGE_LINES=3;

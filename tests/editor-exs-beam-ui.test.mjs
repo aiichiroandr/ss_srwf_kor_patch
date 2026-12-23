@@ -65,5 +65,7 @@ test('removing a loaded ON cannon turns the bundle OFF and keeps BIN export poss
  assert.match($('exsBeamPoseUnsupported').textContent,/OFF로 저장/);assert.ok(h.countEditorChanges()>0);
  change(true);assert.equal(h.buildEditorExportRequest().exsBeamPose,false,'An unowned cannon cannot be enabled');$('exsBeamPoseReset').click();assert.equal(h.buildEditorExportRequest().exsBeamPose,false);
  const source=rows(0);source[0].enabled=1;const text=serializePreset(buildPreset({gameId:'srwf-final'},{beam:source}));await h.editorChanges.loadFile({name:'enable-unowned.json',size:text.length,async text(){return text;}});h.editorChanges.apply('matching');assert.equal(h.buildEditorExportRequest().exsBeamPose,false);
- h.state.editorUnits[1].weapon1=2;h.refreshEditorAfterPreset();assert.equal($('exsBeamPoseReset').disabled,false);$('exsBeamPoseReset').click();assert.equal(h.buildEditorExportRequest().exsBeamPose,true);
+ // The page has no visible switch for it: with the cannon back the pose is back, and nothing is left to save.
+ h.state.editorUnits[1].weapon1=2;h.refreshEditorAfterPreset();assert.equal(h.buildEditorExportRequest().exsBeamPose,true);assert.equal(h.countEditorChanges(),0);
+ change(false);h.refreshEditorAfterPreset();assert.equal(h.buildEditorExportRequest().exsBeamPose,false,'Turned off by hand it stays off');
 });

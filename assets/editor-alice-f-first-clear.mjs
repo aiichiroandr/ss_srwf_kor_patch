@@ -1,6 +1,6 @@
 // The standalone F first-victory writer remains development-only. The Nightly
 // linked image uses the shared bytecode builder with its own authenticated hooks.
-import {bytesEqual as same,bytesToHex,sha256Digest,dataView,scenarioRootOffsets} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {bytesEqual as same,bytesToHex,sha256Digest,dataView,scenarioRootOffsets} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {ALICE_F_PROFILE,isAliceFBase} from './editor-alice-f-profile.mjs?v=20261113-alicecopies1&h=8494b176';
 
 const MAGIC=new TextEncoder().encode('ALCFF001'), VERSION=1, FOOTER=64;

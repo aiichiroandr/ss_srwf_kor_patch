@@ -1,5 +1,5 @@
-import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=a330cb44';
-import {alicePortrait} from './editor-alice.mjs?v=20261113-alicecopies1&h=0e85775b';
+import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=635f74e8';
+import {alicePortrait} from './editor-alice.mjs?v=20261113-alicecopies1&h=5e09df47';
 import {decodeMapIcon} from './editor-map-icons.mjs?v=20261113-alicecopies1&h=4c8aee96';
 const instructions='제4차 SFC 일본판 Rev 1 원본(SFC/SMC/ZIP)을 검증하면 기본 기체 5대와 변형 2형태를 추가합니다. 기존 기체는 중복 추가하지 않습니다.';
 const nightlyLinkedInstructions='제4차 SFC 일본판 Rev 1 원본(SFC/SMC/ZIP)을 선택한 뒤 BIN을 저장하면 기본 기체 5대와 변형 2형태를 쓸 수 있습니다.';
@@ -10,7 +10,7 @@ const node = (tag, text, className) => { const n=document.createElement(tag); if
 // Inline catalogue, not another dialog. Undecoded categories never masquerade
 // as imported graphics and a refused replacement keeps the previous catalogue.
 export function createSrw4SourcePanel(root, host) {
-  let report=null, working=false, lastMode, installedAlice;
+  let report=null, working=false, lastMode, lastAlice, installedAlice;
   const heading=node('h3','제4차 Rev 1 연동 · F/F완결편 기체 추가');
   const installed=node('p',undefined,'srw4-source-installed');installed.id='srw4InstalledStatus';installed.hidden=true;
   installed.title='불러온 BIN에서 확인한 적용 상태입니다. 아래 제4차 원본 연결 상태와는 별개입니다.';
@@ -41,15 +41,16 @@ export function createSrw4SourcePanel(root, host) {
   const results=node('div',undefined,'srw4-source-results');results.hidden=true;
   tools.append(open,undo,cancel,file);root.append(heading,tools,installed,status,availability,progress,note,saveNote,results);
 
+  const linkedAlice=()=>host.linkedAlice?.()!==false;
   function sourceStatus(mode) {
     if(!report&&mode&&typeof installedAlice==='boolean')return '이 BIN에는 제4차 기체가 이미 들어 있습니다. 원본을 다시 선택하지 않아도 저장할 수 있습니다.';
     if(!report)return mode==='linked'?nightlyLinkedInstructions:instructions;
     if(report.installed)return '제4차 Rev 1 확인 · 저장된 기체 7형태 일치';
     const summary=report.alreadyInstalled?'제4차 Rev 1 확인 · 기체 7형태 일치':
       `제4차 확인 · ${report.addedUnitCount??0}형태 추가 · ${report.beamApplied?'Ex-S 빔포 자동 적용':'Ex-S 전용 빔포 연결 확인 필요'}`;
-    // The cartridge can be verified before or after F. Its original solo
-    // preview does not determine ALICE support in the final output.
-    const hint=mode==='solo'?'단독판 ALICE 동승 미지원':mode==='linked'?'ALICE 동승 ON':report.aliceHint;
+    // The cartridge can be verified before or after F, so on the F-linked disc
+    // this follows its own rule and not what was said when it was connected.
+    const hint=mode==='linked'?`ALICE 동승 ${linkedAlice()?'ON':'OFF'}`:report.aliceHint;
     return hint?`${summary} · ${hint}`:summary;
   }
   function refresh() {
@@ -60,12 +61,13 @@ export function createSrw4SourcePanel(root, host) {
     open.disabled=working||!ready;
     undo.hidden=!host.canUndo?.();undo.disabled=working||!ready;
     cancel.hidden=!working;
-    if(!working&&nightly!==lastMode){
+    const alice=nightly==='linked'&&linkedAlice();
+    if(!working&&(nightly!==lastMode||alice!==lastAlice)){
       status.textContent=sourceStatus(nightly);
-      lastMode=nightly;
+      lastMode=nightly;lastAlice=alice;
     }
     installed.hidden=typeof installedAlice!=='boolean';
-    installed.textContent=installed.hidden?'':nightly==='linked'&&!installedAlice
+    installed.textContent=installed.hidden?'':alice&&!installedAlice
       ?'✓ 4차 기체 확장 적용됨 · F 연동 저장 시 ALICE 동승 ON'
       :`✓ 4차 기체 확장 적용됨 · ALICE 동승 ${installedAlice?'ON':'OFF'}`;
     status.hidden=Boolean(unavailable);
@@ -73,7 +75,7 @@ export function createSrw4SourcePanel(root, host) {
     saveNote.hidden=Boolean(unavailable)||Boolean(nightly&&nightly!=='linked');
     saveNote.textContent=nightly==='linked'?linkedSaveNote:stableSaveNote;
     if(nightly==='linked')note.textContent='F는 슈퍼계·리얼계 모두 1화 클리어 뒤, 완결편은 새 게임 첫 인터미션부터 기본 5대를 사용할 수 있습니다.';
-    else if(nightly==='legacy-linked')note.textContent='이전 연동판은 기존 인터미션 저장에 기체를 지급하지 않습니다. 완결편·F·제4차 원본으로 최신 연동판을 만들어 주세요.';
+    else if(nightly==='legacy-linked')note.textContent='이전 연동판은 기존 인터미션 저장에 기체를 지급하지 않습니다. 메인페이지의 ‘편집 유지하고 최신 v0.4로 옮기기’로 최신판을 만들어 주세요.';
     else if(nightly)note.textContent='세이브 인계 없이 완결편 새 게임을 시작하면 첫 인터미션에서 기본 5대를 사용할 수 있습니다.';
     else note.textContent='F: 슈퍼계·리얼계 모두 1화 클리어 뒤 첫 인터미션에서 기본 5기가 사용 가능해집니다. F완결편: 세이브 인계 없는 새 게임의 시작 인터미션에서 기본 5기가 바로 사용 가능해집니다.';
     availability.hidden=!unavailable;
@@ -119,7 +121,7 @@ export function createSrw4SourcePanel(root, host) {
       render();
     } catch(error) {
       if(picker!==file)return;
-      status.textContent=error?.name==='AbortError'?'자료 확인을 중단했습니다.':error?.message??'제4차 원본을 확인하지 못했습니다.';
+      status.textContent=error?.name==='AbortError'?'자료 확인을 중단했습니다.':/[가-힣]/.test(error?.message)?error.message:'제4차 원본을 읽지 못했습니다. 파일을 다시 골라 주세요.';
     } finally {if(picker===file){working=false;progress.hidden=true;refresh();}}
   }
   open.addEventListener('click',()=>{
@@ -135,7 +137,7 @@ export function createSrw4SourcePanel(root, host) {
     file.replaceWith(next);file=next;
     report=null;working=false;progress.hidden=true;
     installedAlice=verifiedInstall?.aliceEnabled;
-    lastMode=host.nightly?.();
+    lastMode=host.nightly?.();lastAlice=lastMode==='linked'&&linkedAlice();
     status.title='';status.textContent=sourceStatus(lastMode);render();refresh();},progress(value){
     if(!working)return;
     if(value?.phase==='srw4-read')status.textContent='제4차 원본을 읽고 있습니다…';

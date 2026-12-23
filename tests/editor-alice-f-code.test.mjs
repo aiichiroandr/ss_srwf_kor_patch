@@ -1,6 +1,6 @@
-import test from'node:test';import assert from'node:assert/strict';import{createHash}from'node:crypto';import{mkdtemp,readFile,rm}from'node:fs/promises';import{tmpdir}from'node:os';import{join}from'node:path';import{execFileSync}from'node:child_process';
+import test from'node:test';import assert from'node:assert/strict';import{createHash}from'node:crypto';import{mkdtemp,readFile,rm}from'node:fs/promises';import{tmpdir}from'node:os';import{fileURLToPath}from'node:url';import{join}from'node:path';import{execFileSync}from'node:child_process';
 import{ALICE_F_CODE_BASE,ALICE_F_CODE_WORDS,ALICE_F_CODE_LABELS,ALICE_F_TEMPLATE_SHA256}from'../assets/editor-alice-f-code.mjs';
-const script=new URL('../scripts/build_alice_crew_multi_code.py',import.meta.url).pathname;
+const script=fileURLToPath(new URL('../scripts/build_alice_crew_multi_code.py',import.meta.url));
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 const bytes=words=>{const out=new Uint8Array(words.length*2),v=new DataView(out.buffer);words.forEach((word,index)=>v.setUint16(index*2,word));return out;};
 test('F development template exactly matches the independently authored assembler at its pinned base and IDs',async()=>{

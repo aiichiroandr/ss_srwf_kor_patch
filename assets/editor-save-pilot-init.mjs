@@ -6,11 +6,11 @@ const CATEGORY_COUNT = 8;
 const GROWTH_COUNT = 16;
 const CURVE_COUNT = 99;
 
-import { ALICE_EDITOR_IDENTITY } from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=7be135ff';
+import { ALICE_EDITOR_IDENTITY } from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 import { ALICE_F_PROFILE } from './editor-alice-f-profile.mjs?v=20261113-alicecopies1&h=8494b176';
-import { getAliceFSavePilotState } from './editor-alice-f-data.mjs?v=20261113-alicecopies1&h=0506e450';
-import { getAliceFV2SavePilotState } from './editor-alice-f-storage.mjs?v=20261113-alicecopies1&h=2dbaf0af';
-import { aliceUnitTargets } from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=9f714753';
+import { getAliceFSavePilotState } from './editor-alice-f-data.mjs?v=20261113-alicecopies1&h=190b76d1';
+import { getAliceFV2SavePilotState } from './editor-alice-f-storage.mjs?v=20261113-alicecopies1&h=6edb7f6e';
+import { aliceUnitTargets } from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
 import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
 
 // This is deliberately distinct from Final's face-342 identity.  The F profile
@@ -52,7 +52,7 @@ const targetIdsValid=value=>Array.isArray(value)&&value.length>=2&&value.length<
 // the installed crew IDs must exactly be the inspected base/cruiser family.
 function aliceDependentTargets(crew, units) {
   if (crew?.enabled !== true || !targetIdsValid(crew.unitIds) || !Array.isArray(units)) return null;
-  let targetIds; try { targetIds=aliceUnitTargets(units); } catch { return null; }
+  let targetIds; try { targetIds=aliceUnitTargets(units,crew.unitIds); } catch { return null; }
   if (JSON.stringify(targetIds)!==JSON.stringify(crew.unitIds)) return null;
   const roots=[],families=[];
   try {
@@ -69,7 +69,7 @@ function aliceDependentTargets(crew, units) {
 }
 
 /** Build optional definitions only from an inspected game root. F ALICE needs its separate authenticated data result. */
-export function createSavePilotCatalog(segments, pilots, { gameId, alice, authenticatedFdata, baseSha256, units } = {}) {
+export function createSavePilotCatalog(segments, pilots, { gameId, alice, aliceAbsent = false, authenticatedFdata, baseSha256, units } = {}) {
   const growth = readSavePilotGrowth(segments, { gameId });
   if (!growth.supported || !Array.isArray(pilots)) return null;
   const entries = [];
@@ -84,13 +84,17 @@ export function createSavePilotCatalog(segments, pilots, { gameId, alice, authen
       ?? getAliceFSavePilotState(authenticatedFdata, { gameId, baseSha256 }))
     : alice;
   const dependent=aliceData?.enabled === true && aliceData?.crew?.enabled === true ? aliceDependentTargets(aliceData.crew,units) : null;
+  // Families of the same kind beyond the four forms of her crew: plain units.
+  const plain=dependent ? units.filter(row=>row.constructionGroup&&row.constructionGroupRoot===row.recordIndex&&!dependent.targetIds.includes(row.recordIndex)).map(row=>row.recordIndex) : [];
   if (aliceData?.enabled === true && aliceData?.crew?.enabled === true) {
     const donor = pilots.find(row => row?.recordIndex === 246 && row?.recordKind === 'regular');
     const entry = savePilot(donor, { id: 399, name: 'ALICE', identity: gameId === 'srwf-f' ? ALICE_F_EDITOR_IDENTITY : ALICE_EDITOR_IDENTITY, mp: aliceData.crew.spBase, mindGrowth: donor?.mindGrowth, subpilot: true });
     if (entry) entries.push(entry);
   }
   if (new Set(entries.map(entry => entry.id)).size !== entries.length) return null;
-  return Object.freeze({ version: 1, gameId, growth: Object.freeze(growth), pilots: Object.freeze(entries), ...(dependent?{aliceDependent:dependent}:{}) });
+  return Object.freeze({ version: 1, gameId, growth: Object.freeze(growth), pilots: Object.freeze(entries), ...(dependent?{aliceDependent:dependent}:{}),...(plain.length?{alicePlain:Object.freeze(plain)}:{}),
+    // The disc is known to have no crew code, so an S/Ex-S hull is a plain unit there.
+    ...(aliceAbsent===true&&aliceData?.crew?.enabled!==true?{aliceAbsent:true}:{}) });
 }
 
 export function initializeSavePilotRow({ id, level, mp, mindGrowth, subpilot = false } = {}, growth, gameId = 'srwf-final') {

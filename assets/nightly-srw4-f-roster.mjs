@@ -1,9 +1,9 @@
 // The linked game runs Final's VM with the F scripts in the same archive.
-import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
-import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=6f6ec72d';
-import {buildAliceFFirstClearProgram} from './editor-alice-f-first-clear.mjs?v=20261113-alicecopies1&h=386cc0c4';
-import {bytesEqual,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
-import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
+import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
+import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=e241a715';
+import {buildAliceFFirstClearProgram} from './editor-alice-f-first-clear.mjs?v=20261113-alicecopies1&h=2da535be';
+import {bytesEqual,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 
 const rules=[
  {slot:1,physical:102,hook:2972,sha256:'f3c6ec9bd495bf7a05ae8ed7b9d18b5d3ca12717a4b261ae2a770df9f466482c'},

@@ -3165,6 +3165,22 @@ body[data-view="editor"] .editor-region {
 .alice-crew-panel :is(select,input[type="number"]) { color: var(--ed-text); background: #001a2a; border: 1px solid #30647a; border-radius: 0; font: inherit; }
 .alice-crew-panel :is(select,input)[aria-invalid="true"] { border-color: #f18e7c; }
 
+.alice-offer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  margin: 0 0 6px;
+  padding: 6px 10px;
+  color: var(--ed-text);
+  font: 500 var(--ed-label) / 1.35 "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+}
+.alice-offer[hidden] { display: none !important; }
+.alice-offer p { flex: 1 1 200px; min-width: 0; margin: 0; }
+.alice-offer .record-tool { min-height: 36px; white-space: nowrap; }
+
 .pilot-hero-links {
   flex: 0 0 auto;
   min-width: 0;
@@ -4977,6 +4993,21 @@ html:has(#editorAiDialog[open]) { overflow: hidden; }
   margin-top: 10px;
 }
 
+/* asked before waiting edits are left out */
+.editor-preset-leave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #e9d870;
+}
+
+.editor-preset-leave p {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
 /* the field that a change list entry led to */
 .is-change-target {
   outline: 2px solid #ffe04e;
@@ -4997,7 +5028,7 @@ html:has(#editorAiDialog[open]) { overflow: hidden; }
     padding: 8px 10px;
   }
 
-  .editor-preset-actions button {
+  :is(.editor-preset-actions, .editor-preset-leave) button {
     flex: 1 1 100%;
   }
 }
@@ -5896,8 +5927,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 .editor-tab[hidden],.collection-unlock-panel[hidden] { display:none!important; }
 .collection-unlock-panel { display:grid; gap:5px; align-content:start; max-width:760px; margin:0; padding:8px; }
 .collection-unlock-panel h3,.collection-unlock-panel p { margin:0; }
-.collection-unlock-panel p { color:#aec3cb; line-height:1.35; font-size:11px; }
-#nightlyFChoice p,#criticalFixUnsupported { color:var(--ed-muted,#aec3cb); }
+.collection-unlock-panel p { color:var(--ed-muted,#aec3cb); line-height:1.35; font-size:12px; }
 /* F link requirements and errors stay readable on phones (the other misc
    panels keep their compact 10-11 px layout). */
 #miscEditorPanel #nightlyFChoice #nightlyFChoiceHelp { font-size:12px; line-height:1.45; }
@@ -5906,8 +5936,8 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 .collection-unlock-panel button { justify-self:start; }
 .critical-fix-heading { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .critical-fix-heading h3 { margin-right:auto; }
-.critical-fix-heading output { border:1px solid #52707a; border-radius:4px; padding:2px 8px; color:#b9cbd0; font-size:12px; line-height:1.4; }
-.critical-fix-heading output.is-enabled { border-color:#7cb09e; color:#b9efd3; }
+.critical-fix-heading output { border:1px solid #52707a; border-radius:4px; padding:2px 8px; color:var(--ed-muted,#b9cbd0); font-size:12px; line-height:1.4; }
+.critical-fix-heading output.is-enabled { border-color:#7cb09e; color:var(--ed-text,#b9efd3); font-weight:700; }
 .critical-fix-panel [hidden] { display:none; }
 
 /* Both weapon editors show the game modifier beside the applied modifier.
@@ -6440,7 +6470,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 #srw4SourceStatus,#srw4SourceAvailability { grid-column:1 / -1; font-size:11px; line-height:1.35; }
 #srw4SourceAvailability { color:var(--ed-muted,#b6c7cf); }
 .srw4-source-asset strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }
-.misc-help > summary { cursor:pointer; font-size:11px; color:#9cdce5; }
+.misc-help > summary { cursor:pointer; font-size:12px; color:var(--ed-cyan,#9cdce5); }
 .misc-help p { margin:4px 0; }
 @media (max-width:1000px) { .editor-misc-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:760px) { .editor-misc-panel { grid-template-columns:minmax(0,1fr); } }
@@ -6538,3 +6568,19 @@ body[data-view="editor"] .editor-tab-row > .editor-tab { min-height:32px; paddin
 
 .patch-notes-timeline-link { display: inline-block; margin-top: 3px; color: inherit; font-size: var(--fs-label); text-underline-offset: .18em; }
 .patch-notes-timeline-link[hidden] { display: none; }
+
+/* The optional Nightly save uses the existing theme, but not the search
+   dialog's top-anchored position or split-column actions. */
+#upgradeSaveDialog {
+  inset: 0;
+  margin: auto;
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+#upgradeSaveDialog .editor-search-header h2 { white-space: normal; }
+#upgradeSaveDialog :is(.editor-search-summary, #upgradeSaveStatus) { color: inherit; }
+#upgradeSaveStatus { margin: 0; overflow-wrap: anywhere; }
+#upgradeSaveStatus:empty { display: none; }
+#upgradeSaveDialog .editor-filter-tools { flex-wrap: wrap; justify-content: flex-start; margin: 0; }
+#upgradeSaveDialog .editor-search-actions { display: flex; justify-content: flex-start; }
+#upgradeSaveSelect { max-width: 100%; }

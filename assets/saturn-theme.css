@@ -88,7 +88,7 @@ html[data-srwf-theme="beige"] dialog :is(.save-slot-card[aria-pressed="true"],.s
 html[data-srwf-theme="beige"] body[data-view="editor"] :is(.record-option-meta,.record-option.is-selected .record-option-meta,.record-option.is-read-only,.editor-preset-file-button:disabled) { color: var(--saturn-muted); }
 html[data-srwf-theme="beige"] body[data-view="editor"] .record-option { border-bottom-color: var(--saturn-line); }
 html[data-srwf-theme="beige"] body[data-view="editor"] .record-option-dot { color: var(--saturn-warn); }
-html[data-srwf-theme="beige"] body[data-view="editor"] .editor-game-screen :is(input[data-editor-field],select):not(.is-modified),
+html[data-srwf-theme="beige"] body[data-view="editor"] .editor-game-screen :is(input[data-editor-field],input[data-alice-field],select):not(.is-modified),
 html[data-srwf-theme="beige"] dialog :is(.save-editor-shell select,.save-editor-shell input[type="number"],.save-slot-card,.editor-search-shell select,.editor-search-shell input:not([type="checkbox"])) {
   color: var(--saturn-ink); border-color: var(--saturn-strong-line); background-color: var(--saturn-shine);
 }
@@ -104,6 +104,37 @@ html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.editor-search-dialo
 html[data-srwf-theme="beige"] dialog :is(.save-editor-header,.save-editor-footer,.save-fast-preview,.save-slot-summary,.save-slot-browser,.save-check,.save-add-unit,.save-empty-card,.save-empty-shortcuts,.save-empty-notes,.save-record-art) {
   border-color: var(--saturn-strong-line); background: var(--saturn-raised);
 }
+/* The save dialogs also open before the ROM editor does, so the shared panel,
+   list and button colors cannot depend on body[data-view="editor"]. */
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog),
+html[data-srwf-theme="beige"] dialog .carryover-shell {
+  --ed-text: var(--saturn-ink); --ed-ink: var(--saturn-ink);
+  --ed-muted: var(--saturn-muted); --ed-cyan: var(--saturn-link);
+  --ed-rail: var(--saturn-strong-line); --ed-gold: var(--saturn-selected-ink);
+  --ed-modified: var(--saturn-changed-ink);
+}
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog) .game-panel {
+  border-image-source: var(--light-frame);
+  --light-frame: url("./editor-beige-frame.svg?v=20261113-alicecopies1&theme=20261125-1");
+  background: linear-gradient(var(--saturn-raised),var(--saturn-panel));
+}
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog) .record-list { color: var(--saturn-ink); border-color: var(--saturn-strong-line); background: var(--saturn-shell); }
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog) :is(.editor-tab,.record-tool:not(.is-primary),.editor-search,.save-pager button) {
+  color: var(--saturn-ink); border-color: var(--saturn-strong-line);
+  background: linear-gradient(var(--saturn-shine),var(--saturn-shell)); box-shadow: inset 0 1px 0 var(--saturn-shine);
+}
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog) :is(.editor-tab,.record-option):not(:disabled):hover,
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog) :is(.editor-tab[aria-pressed="true"],.record-option.is-selected) {
+  color: var(--saturn-selected-ink); border-color: var(--saturn-focus); background: var(--saturn-selected); box-shadow: none;
+}
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog) .record-option { border-bottom-color: var(--saturn-line); }
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog) :is(.record-option-meta,.record-option.is-selected .record-option-meta) { color: var(--saturn-muted); }
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog) .editor-search::placeholder { color: var(--saturn-muted); }
+html[data-srwf-theme="beige"] dialog :is(.carryover-header,.carryover-stage,.carryover-help,.carryover-status:not(.is-error)) { background: var(--saturn-raised); }
+html[data-srwf-theme="beige"] dialog :is(.carryover-file-field input[type="file"],.carryover-slot-field select) { color: var(--saturn-ink); border-color: var(--saturn-strong-line); background: var(--saturn-shine); }
+html[data-srwf-theme="beige"] dialog .carryover-warning { color: var(--saturn-changed-ink); background: var(--saturn-changed-bg); }
+html[data-srwf-theme="beige"] dialog .carryover-status.is-error { color: var(--saturn-error); background: #f5ded9; }
+html[data-srwf-theme="beige"] dialog:is(.save-editor-dialog,.carryover-dialog) #saveEditorStatus:not(.is-error) { color: var(--saturn-ink); border-left-color: var(--saturn-focus); background: var(--saturn-raised); }
 html[data-srwf-theme="beige"] dialog :is(.save-check.is-warn,.save-game-bundle,.save-bundle-badge) { color: var(--saturn-changed-ink); background: var(--saturn-changed-bg); }
 html[data-srwf-theme="beige"] dialog :is(.save-check.is-error,#saveEditorStatus.is-error,.save-check-body li.is-error) { color: var(--saturn-error); background: #f5ded9; }
 html[data-srwf-theme="beige"] dialog :is(.save-check > summary) { color: var(--saturn-success); }
@@ -183,6 +214,33 @@ html[data-srwf-theme="beige"] body[data-view="editor"] .editor-data-panel :is(.u
 html[data-srwf-theme="beige"] body[data-view="editor"] .editor-game-screen .panel-note {
   color: var(--saturn-warn);
 }
+html[data-srwf-theme] #editorSourceSelection .file-type,
+html[data-srwf-theme] #editorExportButton:not(:disabled) { color: #fff; }
+html[data-srwf-theme] #editorSourceSelection .file-check:not(.is-error) { color: #a7e8cd; }
+/* Weapon, crew and dialogue parts that kept their dark-theme colors. */
+html[data-srwf-theme="beige"] body[data-view="editor"] #unitWeaponAddButton,
+html[data-srwf-theme="beige"] body[data-view="editor"] :is(.unit-weapon-row,.owner-chip,.unit-weapon-edit button) { color: var(--saturn-ink); border-color: var(--saturn-strong-line); background: var(--saturn-shine); }
+html[data-srwf-theme="beige"] body[data-view="editor"] .unit-weapon-entry { color: var(--saturn-ink); border-color: var(--saturn-line); background: transparent; }
+html[data-srwf-theme="beige"] body[data-view="editor"] .unit-weapon-detail { color: var(--saturn-ink); border-color: var(--saturn-strong-line); background: var(--saturn-raised); }
+html[data-srwf-theme="beige"] body[data-view="editor"] .unit-weapon-detail :is(input,select,button):not(.is-modified) { color: var(--saturn-ink); border-color: var(--saturn-strong-line); background-color: var(--saturn-shine); }
+html[data-srwf-theme="beige"] body[data-view="editor"] :is(.unit-weapon-detail-scope,.unit-weapon-no-ammo) { color: var(--saturn-muted); }
+html[data-srwf-theme="beige"] body[data-view="editor"] :is(.unit-weapon-section-title,.unit-weapon-dialogue-details > summary) { color: var(--saturn-link); }
+html[data-srwf-theme="beige"] body[data-view="editor"] :is(.unit-weapon-detail-status,.critical-applied-value) { color: var(--saturn-warn); }
+html[data-srwf-theme="beige"] dialog :is(.editor-changes-header h2,.editor-changes-heading) { color: var(--saturn-selected-ink); }
+html[data-srwf-theme="beige"] dialog .editor-preset-count { color: var(--saturn-ink); background: var(--saturn-raised); }
+html[data-srwf-theme="beige"] dialog .editor-preset-count.is-conflict { border-left-color: var(--saturn-warn); }
+html[data-srwf-theme="beige"] dialog :is(.editor-preset-file,.editor-preset-count span,.editor-changes-empty) { color: var(--saturn-muted); }
+html[data-srwf-theme="beige"] dialog .editor-preset-details summary { color: var(--saturn-link); }
+html[data-srwf-theme="beige"] dialog.editor-search-dialog :is(.editor-search-summary,.editor-bulk-fields label) { color: var(--saturn-muted); }
+html[data-srwf-theme="beige"] body[data-view="editor"] .unit-weapon-row.is-selected { border-color: var(--saturn-focus); background: var(--saturn-selected); }
+html[data-srwf-theme="beige"] body[data-view="editor"] .unit-weapon-row.is-modified { border-color: var(--saturn-warn); }
+html[data-srwf-theme="beige"] body[data-view="editor"] :is(.unit-weapon-entry,.owner-chip):not(:disabled):hover { color: var(--saturn-selected-ink); background: var(--saturn-selected); }
+html[data-srwf-theme="beige"] body[data-view="editor"] .unit-weapon-row.is-selected > .unit-weapon-entry { color: var(--saturn-selected-ink); }
+html[data-srwf-theme="beige"] body[data-view="editor"] :is(.owner-chip-meta,.pilot-mental-none,.weapon-name-field small,.weapon-entry-slot,.weapon-entry-stats,.weapon-entry-flags) { color: var(--saturn-muted); }
+html[data-srwf-theme="beige"] body[data-view="editor"] .weapon-dialogue-lines { color: var(--saturn-ink); border-color: var(--saturn-strong-line); background: var(--saturn-shine); }
+html[data-srwf-theme="beige"] body[data-view="editor"] #weaponCriticalActual { color: var(--saturn-warn); }
+html[data-srwf-theme="beige"] body[data-view="editor"] .weapon-name-field input:not(.is-modified):not([aria-invalid="true"]) { color: var(--saturn-ink); border-color: var(--saturn-strong-line); background: var(--saturn-shine); }
+html[data-srwf-theme="beige"] body[data-view="editor"] .weapon-name-field .weapon-name-error { color: var(--saturn-error); }
 html[data-srwf-theme="beige"] body[data-view="editor"] :is(.editor-search,.unit-weapon-search)::placeholder {
   color: var(--saturn-muted);
 }
@@ -272,6 +330,12 @@ html[data-srwf-theme="graphite"] body[data-view="save"] .workflow-save:not([hidd
   --ink: #e9edf3; --ink-soft: #bac4d3; --white: #303944; --paper: #303944; --line: #657487;
   color: var(--ink); background-color: #303944; border-color: #657487;
 }
+/* --white is the dark surface there: text that takes its colour from it needs a real
+   white, and dark red or blue text a light ground or --ink. */
+html[data-srwf-theme="graphite"] body[data-view="save"] .workflow-save .primary-button,
+html[data-srwf-theme="graphite"] body[data-view="editor"] .editor-region .editor-primary-button { color: #fff; }
+html[data-srwf-theme="graphite"] body .editor-error-close { background: #fff; }
+html[data-srwf-theme="graphite"] body[data-view="save"] .workflow-save :is(.workflow-folder-save,.download-link.is-cue) { color: var(--ink); }
 html[data-srwf-theme="graphite"] body[data-view="setup"] .patch-console::after { color: #dae2ee; text-shadow: none; }
 .nightly-notice{display:grid;gap:.25rem;margin:12px 0 0;padding:.65rem .85rem;border:1px solid #a4773a;border-inline-start:3px solid #a4773a;border-radius:6px;color:inherit;font-size:.84rem;background:color-mix(in srgb,#b98943 12%,transparent)}
 .nightly-notice[hidden]{display:none}

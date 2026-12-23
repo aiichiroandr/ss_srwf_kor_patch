@@ -1,12 +1,12 @@
 // Nightly's map bank keeps the original 512 icons and additional runtime data.
-import {bytesEqual, hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
-import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
-import {SRW4_NATIVE_ICON_HASHES, srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1&h=61534dd1';
+import {bytesEqual, hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import {SRW4_NATIVE_ICON_HASHES, srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1&h=9a65de42';
 
 const sourceHash='8064c8be9d41f6b632ac055dd5fcca028a177b9176188c6ca6a9062574d3e4a1';
 const sourceDecodedHash='de6bec531322610a75b3eab261e555831ad845061a16266fb34f9451a42e54d0';
 const rawBytes=108672, sectorBytes=2048, extentBytes=31*sectorBytes;
-const oldLength=62001, newLength=62303;
+const fileLba=221865, oldLength=62001, newLength=62303;
 const firstIcon=498;
 const keys=Object.keys(SRW4_NATIVE_ICON_HASHES);
 const fail=()=>{throw Object.assign(Error('나이틀리 제4차 지도 아이콘의 원본 또는 저장 공간을 확인하지 못했습니다.'),{code:'EDITOR_SRW4_MAP_INVALID'});};
@@ -41,7 +41,7 @@ export function verifyNightlySrw4Map(raw,assets) {
 
 export function createNightlySrw4MapCodec({decode,encode,read,write,locate}){
  async function build(blob,file,original,assets,{signal}={}){
-  if(file.extentLba!==221865||file.byteLength!==oldLength||file.recordLba!==20||file.recordOffset!==920||
+  if(file.extentLba!==fileLba||file.byteLength!==oldLength||file.recordLba!==20||file.recordOffset!==920||
      sha256Hex(original)!==sourceHash)fail();
   const raw=decode(original,rawBytes).output;
   if(sha256Hex(raw)!==sourceDecodedHash)fail();
@@ -53,6 +53,28 @@ export function createNightlySrw4MapCodec({decode,encode,read,write,locate}){
   const bytes=new Uint8Array(extentBytes);
   bytes.set(packed);
   return {bytes,decoded,recovery:recovery.slice(),nightly:true,file:{...file,byteLength:extentBytes}};
+ }
+ // Reopening needs no cartridge: the icon slots carry pinned pixels and every
+ // other decoded byte must be the shipped one.
+ async function inspect(blob,file,{signal}={}){
+  if(file.extentLba!==fileLba||file.recordLba!==20||file.recordOffset!==920||![oldLength,newLength].includes(file.byteLength))fail();
+  const padded=await read(blob,file.extentLba,extentBytes,{signal}),current=padded.slice(0,file.byteLength);
+  if(padded.subarray(file.byteLength).some(Boolean))fail();
+  if(file.byteLength===oldLength){
+   if(sha256Hex(current)!==sourceHash)fail();
+   return {nightly:true,installed:false,current,file};
+  }
+  const decoded=decode(current,rawBytes).output;
+  if(decoded.length!==rawBytes)fail();
+  const original=decoded.slice();
+  for(const [i,key] of keys.entries()){
+   const at=iconStart(firstIcon+i),pixels=new Uint8Array(256);
+   for(let j=0;j<128;j++){pixels[2*j]=original[at+j]>>4;pixels[2*j+1]=original[at+j]&15;}
+   if(sha256Hex(pixels)!==SRW4_NATIVE_ICON_HASHES[key])fail();
+   original.fill(0,at,at+128);
+  }
+  if(sha256Hex(original)!==sourceDecodedHash)fail();
+  return {nightly:true,installed:true,decoded,current,bytes:current,file};
  }
  async function exportMap(blob,plan,{signal}={}){
   const patched=await write(blob,plan.file,plan.bytes,{signal});
@@ -70,5 +92,9 @@ export function createNightlySrw4MapCodec({decode,encode,read,write,locate}){
   if(!bytesEqual(decode(stored,rawBytes).output,plan.decoded))fail();
   return {outputBlob:updated.outputBlob,changedSectors:[...patched.changedSectors,...updated.changedSectors]};
  }
- return Object.freeze({build,exportMap});
+ // The file's own sectors plus the length in its directory record; `inspect`
+ // accepts exactly two contents and two lengths for them.
+ const rawMasks=Object.freeze([[20*2352+16+920+10,8,255],
+  ...Array.from({length:extentBytes/sectorBytes},(_,i)=>[(fileLba+i)*2352+16,2352-16,255])].map(Object.freeze));
+ return Object.freeze({build,exportMap,inspect,rawMasks});
 }

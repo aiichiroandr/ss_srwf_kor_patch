@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readMapArchive, readMapBankArchive, repackMapTiles } from '../assets/editor-map-archive.mjs';
-import { decodeFramedLz } from '../assets/editor-core.mjs';
+import { compressTsr, decodeFramedLz } from '../assets/editor-core.mjs';
 import { packGreedy, randomBytes } from './helpers/synthetic-iso.mjs';
 
 import { makeMapArchives as fixture, archive } from './helpers/synthetic-scenario.mjs';
@@ -51,6 +51,16 @@ test('map plane growth is refused and requested values are captured before async
   const noisy=fixture('srwf-f'),wanted={mapIndex:0,plane:0,x:1,y:2,tileId:700};
   const result=await repackMapTiles(noisy.bytes,noisy.bankBytes,'srwf-f',[wanted],{onProgress(){wanted.tileId=900;noisy.bytes.fill(255);noisy.bankBytes.fill(255);}});
   assert.equal(readMapArchive(result.bytes,'srwf-f').members[0].planes[0].tiles[13],700);
+});
+test('map tiles that only the widest search packs small enough are stored',async()=>{
+  // Like the scenario sample: a row of tiles, many that start the same way, then the row again.
+  const W=32,H=24,N=W*H,noise=randomBytes(N*4,5),tile=i=>(noise[i*2]<<8|noise[i*2+1])&1023,row=Array.from({length:20},(_,i)=>(noise[i]*7+i)&1023);
+  const wanted=Array.from({length:N},(_,i)=>tile(i));wanted.splice(10,20,...row);for(let at=40;at<N-95;at+=5)wanted.splice(at,3,...row.slice(0,3));for(const at of [N-80,N-56,N-32])wanted.splice(at,20,...row);
+  const stored=wanted.map((id,i)=>i>=60&&i<330?0:i>=N-80?tile(i+N):id);
+  const planeOf=tiles=>{const b=new Uint8Array(24+N*2),v=new DataView(b.buffer);b.set([64,64,2,0]);v.setUint32(4,20);b[10]=W;b[11]=H;tiles.forEach((id,i)=>v.setUint16(16+i*2,id));return b;};
+  const room=(await compressTsr(planeOf(wanted),{completeNearMatches:true,maxMatchCandidates:8192})).length;assert.ok((await compressTsr(planeOf(wanted),{completeNearMatches:true})).length>room);
+  const f=fixture('srwf-final',{first:planeOf(stored),slot:room}),edits=wanted.flatMap((tileId,i)=>tileId===stored[i]?[]:[{mapIndex:0,plane:0,x:i%W,y:i/W|0,tileId}]);
+  const result=await repackMapTiles(f.bytes,f.bankBytes,'srwf-final',edits);assert.deepEqual(readMapArchive(result.bytes,'srwf-final').members[0].planes[0].tiles,wanted);
 });
 test('bounded framed LZ requires END and permits an output exactly at its configured bound',()=>{
   const raw=randomBytes(300,19),packed=packGreedy(raw);assert.deepEqual(decodeFramedLz(packed,300).output,raw);

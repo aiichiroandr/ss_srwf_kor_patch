@@ -1,8 +1,9 @@
 // A fixed EXEC literal connects critical calculation to its existing display
 // table. Exact normalization precedes ordinary disc authentication; no writable
 // provenance masks or file allocation limits are changed.
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
-import {CRITICAL_FIX_PROFILES,inspectCriticalFix,setCriticalFix} from './editor-critical-fix.mjs?v=20261113-alicecopies1&h=42e267fb';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
+import {CRITICAL_FIX_PROFILES,inspectCriticalFix,setCriticalFix} from './editor-critical-fix.mjs?v=20261113-alicecopies1&h=7f799995';
+import {readResidentBlock,residentCritical,setResidentCritical,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=ace328b8';
 
 const unavailable=()=>Object.freeze({available:false,enabled:false,identity:null});
 function unsupported(){const error=new Error('크리티컬 보정 코드가 확인된 F·완결편 실행 파일과 일치하지 않습니다.');error.code='EDITOR_CRITICAL_FIX_UNSUPPORTED';throw error;}
@@ -25,20 +26,37 @@ async function readImage(blob,gameId,signal){
  return {file,bytes,state:inspectCriticalFix(bytes,gameId)};
 }
 
-export async function inspectCriticalFixImage(blob,{gameId,signal}={}){
- return (await readImage(blob,gameId,signal)).state;
+// The standalone v0.4 disc offers the same switch in its battle-map settings
+// (Y+START). That screen starts from a word of its own and writes the pointer
+// when it closes, so both have to say the same. The word is in the resident block.
+async function readIngameDefault(blob,signal){
+ const resident=await readResidentBlock(blob,{signal}),enabled=resident&&residentCritical(resident.bytes);
+ return enabled===null?null:{enabled,resident};
 }
 
-export async function criticalFixImage(blob,{gameId,enabled,signal}={}){
+export async function inspectCriticalFixImage(blob,{gameId,signal,nightly=null}={}){
+ const {state}=await readImage(blob,gameId,signal);
+ if(nightly!=='solo'||!state.available)return state;
+ const ingame=await readIngameDefault(blob,signal);
+ return ingame?.enabled===state.enabled?state:unavailable();
+}
+
+export async function criticalFixImage(blob,{gameId,enabled,signal,nightly=null}={}){
  if(typeof enabled!=='boolean')unsupported();
  const {file,bytes,state}=await readImage(blob,gameId,signal);
  if(!state.available)unsupported();
+ const ingame=nightly==='solo'?await readIngameDefault(blob,signal):null;
+ if(nightly==='solo'&&ingame?.enabled!==state.enabled)unsupported();
  if(enabled===state.enabled)return Object.freeze({outputBlob:blob,changedSectors:Object.freeze([]),previouslyEnabled:state.enabled,enabled});
  const after=setCriticalFix(bytes,gameId,enabled);
- const written=await rewriteCdUserExtent(blob,file,after,{signal});
+ let written=await rewriteCdUserExtent(blob,file,after,{signal});
+ if(ingame){
+  const settings=await writeResidentBlock(written.outputBlob,ingame.resident,setResidentCritical(ingame.resident.bytes.slice(),enabled),{signal});
+  written={...written,outputBlob:settings.outputBlob,changedSectors:Object.freeze([...written.changedSectors,...settings.changedSectors])};
+ }
  // The shared sector writer validates checksums and exact payload read-back;
  // also require the resulting option state through the same narrow parser.
- const checked=await inspectCriticalFixImage(written.outputBlob,{gameId,signal});
+ const checked=await inspectCriticalFixImage(written.outputBlob,{gameId,signal,nightly});
  if(!checked.available||checked.enabled!==enabled||checked.identity!==state.identity)unsupported();
  return Object.freeze({...written,previouslyEnabled:state.enabled,enabled});
 }

@@ -1,15 +1,15 @@
 import {PUBLIC_EDITOR_FEATURES} from './editor-public-features.mjs?v=20261113-alicecopies1&h=2b81fdf6';
-import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=369f529a';
+import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=2265e461';
 import {canonicalAfterDialogueJson,readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {ALLY_REINFORCEMENT_FIELDS,isAllyReinforcementRow} from './editor-scenario-reinforcement-data.mjs?v=20261113-alicecopies1&h=a81e39dd';
-import { EVENT_CRITERIA_FIELDS } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=0766e4ff';
-import { EVENT_PHASE_FIELDS } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=992b7429';
-import { CRITERIA_FIELDS } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=dccec82a';
+import { EVENT_CRITERIA_FIELDS } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=70d7d888';
+import { EVENT_PHASE_FIELDS } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=e015f4e0';
+import { CRITERIA_FIELDS } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=55e20106';
 // Sparse map rows share the ordinary diff/preset model without allocating a
 // mutable object for every cell of every map on a phone.
 import { createMapGraphics } from './editor-map-graphics.mjs?v=20261113-alicecopies1&h=a58980b1';
 import {scenarioAppearance} from './editor-scenario-appearance.mjs?v=20261113-alicecopies1&h=0049d02d';
-import {objectiveContextFor as contextFor,snapshotRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=41c3f3bb';
+import {objectiveContextFor as contextFor,snapshotRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=4f95a73c';
 export function createScenarioModel(view = {}) {
   const graphics = createMapGraphics();
   const gameId=view.gameId??null,units=view.units??[],pilots=view.pilots??[];

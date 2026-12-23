@@ -1,10 +1,10 @@
 // Hangar-only creation effect. C2.04 creates an unassigned unit instance and
 // reports success in the VM predicate. This module does not choose an event
 // hook, authorize a map, allocate a story flag or create an actor/pilot.
-import {dataRecordOffsets} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
+import {dataRecordOffsets} from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
 import {weaponsOfUnit} from './editor-weapon-links.mjs?v=20261113-alicecopies1&h=561183bd';
 import {ownData} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
+import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 
 const encoder=new TextEncoder(),word=(b,p)=>b[p]*256+b[p+1],FAMILY_TYPES=new Set([6,8,9]);
 const SUPPORTED_GAMES=new Set(['srwf-f','srwf-final']);

@@ -2,7 +2,7 @@
 // does not authorize a write; callers must authenticate the canonical body.
 import { F_NAME_MAP, FINAL_NAME_MAP } from './editor-name-map.mjs?v=20261113-alicecopies1&h=a28dce75';
 import { F_NAME_SUPPLEMENT } from './editor-pilot-name-map.mjs?v=20261113-alicecopies1&h=d4edfa29';
-import { bytesEqual as same, bytesToHex, dataView as viewOf, scenarioRootOffsets as rootsOf } from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import { bytesEqual as same, bytesToHex, dataView as viewOf, scenarioRootOffsets as rootsOf } from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 // Match the existing F name/text codec: the accepted font also contains
 // supplemental cells such as F193 (맵), used by original F63 objectives.
 const F_OBJECTIVE_NAME_MAP=new Map([...F_NAME_SUPPLEMENT,...F_NAME_MAP]);

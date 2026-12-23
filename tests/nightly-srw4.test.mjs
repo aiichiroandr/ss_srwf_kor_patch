@@ -2,72 +2,55 @@ import assert from 'node:assert/strict';
 import {existsSync,openAsBlob} from 'node:fs';
 import {join} from 'node:path';
 import test from 'node:test';
-import {attachNightlyMainSrw4,exportNightlyMainEditor,inspectNightlyMainEditor} from '../assets/nightly-main-editor.mjs';
-import {openNightlyEditor} from '../assets/nightly-reedit.mjs';
-import {SOLO_SRW4_HASH,LINKED_SRW4_HASH} from '../assets/nightly-srw4-profile.mjs';
-import {SOLO} from '../assets/nightly-solo-build.mjs';
+import {attachNightlyMainSrw4,exportNightlyMainEditor,inspectNightlyMainEditor,prepareNightlyMainSrw4} from '../assets/nightly-main-editor.mjs';
+import {carryPreset,carryRequest,carrySession} from '../assets/editor-carry.mjs';
+import {LINKED_SRW4_HASH} from '../assets/nightly-srw4-profile.mjs';
 import {NIGHTLY} from '../assets/nightly-build.mjs';
 
 const dir=process.env.SRWF_GOLDEN_NIGHTLY_DIR;
 const cartridge=process.env.SRWF_GOLDEN_SRW4_ROM;
-test('Nightly carryover rejects custom media without a clean base or with a forged one',async()=>{
+class InvalidDisc extends Blob{
+ get size(){return NIGHTLY.target.size;}
+ stream(){return new Blob(['invalid']).stream();}
+ slice(){return new Blob(['invalid output']);}
+}
+test('Nightly carryover rejects an image that no published build claims',async()=>{
  const {readNightlyCarryoverCatalog}=await import('../assets/nightly-carryover-catalog.mjs');
- class InvalidDisc extends Blob{
-  get size(){return NIGHTLY.target.size;}
-  stream(){return new Blob(['invalid base']).stream();}
-  slice(){return new Blob(['invalid output']);}
- }
- const output=new InvalidDisc(),baseBlob=new InvalidDisc();
- await assert.rejects(readNightlyCarryoverCatalog(output),/미편집 F 연동 BIN/);
- await assert.rejects(readNightlyCarryoverCatalog(output,{baseBlob,expectSha256:LINKED_SRW4_HASH}),/검증된 미편집 Nightly BIN/);
+ await assert.rejects(readNightlyCarryoverCatalog(new InvalidDisc()),/공개된 v0.4 F 연동 빌드/);
+ await assert.rejects(readNightlyCarryoverCatalog(new InvalidDisc(),{expectSha256:LINKED_SRW4_HASH}),/공개된 v0.4 F 연동 빌드/);
 });
 
-for(const [lane,release,expected] of [['solo',SOLO,SOLO_SRW4_HASH],['linked',NIGHTLY,LINKED_SRW4_HASH]]){
- const image=dir&&join(dir,lane+'.bin');
- test(`golden Nightly ${lane}: Rev 1 import, exact save and numeric reopen`,{
-  timeout:180000,skip:!image||!cartridge||!existsSync(image)||!existsSync(cartridge),
- },async()=>{
-  const base=await openAsBlob(image);
-  const {session,view}=await inspectNightlyMainEditor(base,{gameId:'srwf-final',targetSize:base.size,
-    targetSha256:release.target.sha256,imageKind:'local'});
-  assert.equal(view.srw4Installed,null);
-  const before={sessionToken:session.sessionToken,nightlyEdits:[]};
-  const connected=await attachNightlyMainSrw4(session,await openAsBlob(cartridge));
-  assert.equal(connected.importReady,true);
-  const clean=await exportNightlyMainEditor(session,before);
-  assert.equal(clean.sha256,expected);
-  assert.equal(clean.size,release.target.size);
-  assert.match(clean.cueText,/TRACK 04 MODE1\/2352/);
-  const requested=await exportNightlyMainEditor(session,{...before,nightlyEdits:[{kind:'unit',id:1,field:'hp',value:2999}]});
-  assert.equal(clean.linkedBaseBlob,lane==='linked'?clean.outputBlob:undefined);
-  assert.equal(requested.linkedBaseBlob,lane==='linked'?clean.outputBlob:undefined);
-  const stream=clean.outputBlob.stream.bind(clean.outputBlob);
-  let baseReads=0;
-  clean.outputBlob.stream=()=>{baseReads++;return stream();};
-  const reopened=await openNightlyEditor(clean.outputBlob,requested.outputBlob);
-  assert.equal(baseReads,1,'replay must hash this base exactly once');
-  assert.equal(reopened.rows.find(r=>r.kind==='unit'&&r.id===1).values.hp,2999);
-  assert.equal(reopened.rows.filter(r=>r.kind==='unit'&&r.id>=430&&r.id<=436).length,7);
-  assert.equal((await reopened.save([])).targetSha256,requested.sha256);
-  assert.equal(baseReads,1,'same worker reuses only its own verified base');
-  const single=await inspectNightlyMainEditor(requested.outputBlob,{gameId:'srwf-final',imageKind:'local',
-   targetSize:requested.size,targetSha256:release.target.sha256});
-  assert.equal(single.view.baseTargetSha256,expected);
-  assert.equal(single.view.targetHash,requested.sha256);
-  assert.equal(single.view.units.find(row=>row.recordIndex===1).hp,2999);
-  assert.equal(single.view.srw4Installed.aliceEnabled,lane==='linked');
-  if(lane==='linked'){
-   const more=await exportNightlyMainEditor(single.session,{sessionToken:single.session.sessionToken,
-    nightlyEdits:[{kind:'unit',id:1,field:'en',value:81}]});
-   assert.ok(more.receipt.nightlyReferences.length>0);
-   const descriptor={gameId:'srwf-final',imageKind:'local',targetSize:more.size,targetSha256:release.target.sha256};
-   const inspect=receipt=>inspectNightlyMainEditor(more.outputBlob,{...descriptor,customOutputReceipts:[receipt]});
-   const restored=await inspect(JSON.parse(JSON.stringify(more.receipt)));
-   assert.equal(restored.view.baseTargetSha256,expected);
-   assert.equal(restored.view.targetHash,more.sha256);
-   const unit=restored.view.units.find(row=>row.recordIndex===1);
-   assert.deepEqual([unit.hp,unit.en],[2999,81]);
-   await assert.rejects(inspect({...more.receipt,sha256:requested.sha256}),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
-  }
- });
-}
+test('a linked image that no reader knows is refused in Korean, a file that stops being readable as such',async()=>{
+ const {readReceivingCatalog}=await import('../assets/save-srw4-carryover-worker.mjs'),refusals=[];
+ class LostDisc extends InvalidDisc{slice(){return {arrayBuffer:async()=>{throw new DOMException('gone','NotReadableError');}};}}
+ for(const disc of [new InvalidDisc(),new LostDisc()])await assert.rejects(readReceivingCatalog(disc),error=>{refusals.push(error.message);return /[가-힣]/.test(error.message)&&!/[a-z]{4}/.test(error.message);});
+ assert.notEqual(refusals[0],refusals[1]);
+});
+
+// The standalone import is covered by nightly-old-builds.test.mjs.
+const image=dir&&join(dir,'linked.bin');
+test('golden Nightly linked: Rev 1 import, exact save and reopen with an edit',{
+ timeout:180000,skip:!image||!cartridge||!existsSync(image)||!existsSync(cartridge),
+},async()=>{
+ const blob=await openAsBlob(image);
+ const {session,view}=await inspectNightlyMainEditor(blob,{gameId:'srwf-final',targetSize:blob.size,
+  targetSha256:NIGHTLY.target.sha256,imageKind:'local'});
+ assert.equal(view.srw4Installed,null);
+ const request=(edits={})=>{
+  const source=carrySession(view),target=carrySession(view);
+  Object.assign(source.units.find(row=>row.recordIndex===1),edits);
+  return carryRequest(carryPreset(source,target),target).request;
+ };
+ await attachNightlyMainSrw4(session,await prepareNightlyMainSrw4(await openAsBlob(cartridge),{session}));
+ const clean=await exportNightlyMainEditor(session,request());
+ assert.equal(clean.sha256,LINKED_SRW4_HASH);
+ assert.equal(clean.size,NIGHTLY.target.size);
+ assert.match(clean.cueText,/TRACK 04 MODE1\/2352/);
+ const edited=await exportNightlyMainEditor(session,request({hp:2999}));
+ const reopened=await inspectNightlyMainEditor(edited.outputBlob,{gameId:'srwf-final',imageKind:'local',
+  targetSize:edited.size,targetSha256:NIGHTLY.target.sha256});
+ assert.equal(reopened.view.baseTargetSha256,LINKED_SRW4_HASH);
+ assert.equal(reopened.view.targetHash,edited.sha256);
+ assert.equal(reopened.view.units.find(row=>row.recordIndex===1).hp,2999);
+ assert.equal(reopened.view.srw4Installed.aliceEnabled,true);
+});

@@ -1,17 +1,17 @@
 // Only the authenticated Nightly worker passes a sealed clean/numeric image to
 // this adapter. The regular editor still owns the unit, weapon and art writes.
-import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
-import {planSrw4UnusedImport} from './editor-srw4-unused.mjs?v=20261113-alicecopies1&h=f5c06d4d';
-import {EDITOR_FIELD_BOUNDS} from './editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472';
+import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
+import {planSrw4UnusedImport} from './editor-srw4-unused.mjs?v=20261113-alicecopies1&h=b905056f';
+import {EDITOR_FIELD_BOUNDS} from './editor-fields.mjs?v=20261113-alicecopies1&h=c0d1514e';
 import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
-import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=c543d14c';
-import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=d57a90c1';
-import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&h=5b67202b';
-import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=6617ea51';
-import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=bbe8083b';
-import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=49eff9f8';
-import {installLinkedSrw4Map} from './nightly-srw4-render.mjs?v=20261113-alicecopies1&h=63779d81';
-import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=7c580c48';
+import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
+import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=1993c829';
+import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&h=7fbeb93d';
+import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=e392dbd6';
+import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=5293025b';
+import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=5ff937bc';
+import {installLinkedSrw4Map} from './nightly-srw4-render.mjs?v=20261113-alicecopies1&h=fcdc8a37';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=7402f979';
 
 const gameId='srwf-final',releaseId='nightly-srw4-solo';
 const fail=message=>{throw Object.assign(Error(message),{code:'SRW4_SOURCE_INVALID'});};
@@ -35,7 +35,7 @@ function planImport(view,session){
  }
  for(const row of weapons)row.original={...row};
  const plan=planSrw4UnusedImport(units,weapons,gameId);
- if(plan.added.length!==7||plan.unavailableForms.length)fail('완결편 단독판의 제4차 기체 7형태를 모두 준비하지 못했습니다.');
+ if(plan.added.length!==7)fail('완결편 단독판의 제4차 기체 7형태를 모두 준비하지 못했습니다.');
  const added=plan.units.filter(row=>row.pendingConstruction),clones=plan.weapons.filter(row=>row.pendingWeaponClone);
  const unitRestorations=added.map(row=>({recordIndex:row.recordIndex,preset:row.pendingConstruction,loadoutVersion:row.construction.loadoutVersion}));
  const request={
@@ -95,7 +95,7 @@ export async function prepareNightlySoloSrw4(base,handle,{signal,onProgress}={})
  const {request,roster}=planImport(view,session);
  await preflightSrw4HandPoints(session,request.unitRestorations,{signal});
  const catalog=await attachSrw4EditorSource(session,handle,{signal,nightlySolo:true});
- return {catalog:{...catalog,nightly:true,addedUnitCount:7,beamApplied:true,aliceHint:'단독판 ALICE 동승 미지원'},session,request,roster};
+ return {catalog:{...catalog,nightly:true,addedUnitCount:7,beamApplied:true,aliceHint:'ALICE 동승 OFF'},session,request,roster};
 }
 export async function writeNightlySrw4Image(base,connection,{signal,onProgress,verifyOutput}={}){
  if(!connection?.roster)return base;

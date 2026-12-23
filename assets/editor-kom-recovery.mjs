@@ -77,3 +77,5 @@ export function restoreKomRecovery(raw,ledger){
  if(pos!==ledger.length-1)fail();const m=matches(raw,params),w=writer();let used=0;for(let at=0;at<raw.length;){const explicit=overrides.get(at),t=explicit??greedy(at,m);if(explicit)used++;if(t.kind)for(let j=0;j<t.length;j++)if(raw[at+j]!==raw[at-t.distance+j])fail();w.token(t,raw,at);at+=t.length;}
  if(used!==overrides.size)fail();return w.finish(ledger.at(-1));
 }
+// The same tokens and writer serve the other files packed this way.
+export {parse as readPackedTokens,writer as packedTokenWriter};

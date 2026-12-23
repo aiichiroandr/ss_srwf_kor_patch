@@ -1,12 +1,12 @@
-import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1&h=32853266';
-import {canAddSavePilots} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=ebdcd025';
+import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1&h=c079b3de';
+import {canAddSavePilots} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=e3951a5c';
 import { createUpgradeBar } from './save-upgrade-bar.mjs?v=20261113-alicecopies1&h=72957d5c';
 import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1&h=24640298';
-import { SAVE_SCALAR_RULES, requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&h=9013bb4c';
-import { saveSummary, saveHeroName } from './save-metadata.mjs?v=20261113-alicecopies1&h=f74f5d05';
-import { openSave } from './save-core.mjs?v=20261113-alicecopies1&h=acaf0c03';
+import { SAVE_SCALAR_RULES, requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&h=847af239';
+import { saveSummary, saveHeroName } from './save-metadata.mjs?v=20261113-alicecopies1&h=9b3d54dc';
+import { openSave } from './save-core.mjs?v=20261113-alicecopies1&h=ff0fa108';
 import { pageItems,fitPages } from './save-pages.mjs?v=20261113-alicecopies1&h=43e62d7c';
-import { SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName } from './save-names.mjs?v=20261113-alicecopies1&h=6f1797af';
+import { SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName } from './save-names.mjs?v=20261113-alicecopies1&h=ac8cda21';
 import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
 import { buildSaveZip } from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 
@@ -71,7 +71,9 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
     const addedPilot=type==='pilot'&&canAddSavePilots(c)?c.savePilotCatalog?.pilots.find(p=>p.id===row.id):null;
     return match?.name||match?.alias||addedPilot?.name||`${type==='pilot'?'파일럿':'기체'} #${row.id}`;
   }
-  function message(text,error=false){$('saveEditorStatus').textContent=text;$('saveEditorStatus').classList.toggle('is-error',error);}
+  // A browser error comes in the browser's language and says nothing useful.
+  const readable=text=>/[가-힣]/.test(text??'')?text:'세이브 작업을 마치지 못했습니다. 고른 세이브 파일은 바뀌지 않았습니다. 파일을 다시 골라 시도해 주세요.';
+  function message(text,error=false){if(error)text=readable(text);$('saveEditorStatus').textContent=text;$('saveEditorStatus').classList.toggle('is-error',error);}
   let pendingBundle=null,pairedLinks=null;
   const pairedIds=['saveGameZip'],startedDownloads=new Set();
   const pairedStamp=()=>{const c=context();return {token:c.sessionToken,revision:c.revision,outputHash:c.outputHash,change:changeSignature(),generation,session};};
@@ -379,7 +381,8 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
       key=rows.find(r=>r.editable)?.key??rows[0]?.key??null;select.value=String(key);slot=null;
       $('saveFileName').textContent=fileName;$('saveFileName').title=fileName;
       const f=session.format;$('saveFileFormat').textContent=`${f.bytes/1024} KiB · ${f.gzipLayers?'gzip · ':''}${f.interleaved?'인터리브 · ':''}${rows.length}개 저장 슬롯`;
-      const broken=rows.filter(r=>session.check(r.key).some(i=>i.level==='error')).length;
+      // The check panel is closed in a numbers-only session, so do not send anyone there.
+      const broken=context().scalarOnly===true?0:rows.filter(r=>session.check(r.key).some(i=>i.level==='error')).length;
       if(broken)message(`세이브 검사: ${broken}개 슬롯에 게임이 멈출 수 있는 깨진 칸이 있습니다. 「세이브 검사」에서 내용을 보고 고치세요.`,true);
       else if(rows.some(r=>r.editable))message('저장을 고르고 수치를 수정하세요.');
       else if(next.list().length===0)message('이 파일에는 저장 슬롯이 없습니다. 게임에서 실제로 사용하는 일반 저장 파일을 선택하세요.');
@@ -425,7 +428,7 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
         const item=document.createElement('li'),summary=saveSummary(row);
         item.textContent=`슬롯 ${row.name.slice(-2)} · ${summary.progress} · ${summary.date}${row.editable?'':' · 읽기 전용'}`;rows.append(item);
       }
-    }catch(error){if(live())heading.textContent=error.message;}
+    }catch(error){if(live())heading.textContent=readable(error.message);}
   }
   async function openPrepared(prepareCatalog){
     if(busy)return;
@@ -538,7 +541,7 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
   $('saveAddUnitSelect').addEventListener('change',render);
   $('saveAddUnitButton').addEventListener('click',()=>{
     if(busy||!context().verified)return;
-    try{const result=session.addUnit(key,Number($('saveAddUnitSelect').value));slot=result.slot;$('saveSearch').value='';$('saveAddUnitRow').open=false;$('saveRecordLayout').dataset.mobileView='detail';render();const alice=result.alicePrepared===null?'':` ALICE 필요 ${result.aliceRequired}명 · 새 준비 ${result.alicePrepared}명 · 준비 후 전체 ${result.aliceTotal}명 · 남은 파일럿 칸 ${result.freePilotSlots}칸${result.aliceReclaimable?` · 기존 다른 기체 연결 ${result.aliceReclaimable}명은 게임 동기화가 재사용합니다`:''}입니다. 실제 게임에서 인간 파일럿이 탑승해야 연결됩니다.`;message(`연결·합체 구성용 행을 포함해 기체 저장 칸 ${result.added}개를 추가했습니다. 남은 기체 칸 ${result.freeUnitSlots}칸입니다. 게임에서 탑승·변형·합체를 확인하세요.${alice}`);}
+    try{const result=session.addUnit(key,Number($('saveAddUnitSelect').value));slot=result.slot;$('saveSearch').value='';$('saveAddUnitRow').open=false;$('saveRecordLayout').dataset.mobileView='detail';render();const alice=result.aliceAbsent?' 이 BIN은 ALICE 동승이 꺼져 있어 기체만 추가했습니다.':result.alicePlain?' 따로 추가한 기체에는 ALICE가 타지 않아 기체만 추가했습니다.':result.alicePrepared===null?'':` ALICE 필요 ${result.aliceRequired}명 · 새 준비 ${result.alicePrepared}명 · 준비 후 전체 ${result.aliceTotal}명 · 남은 파일럿 칸 ${result.freePilotSlots}칸${result.aliceReclaimable?` · 기존 다른 기체 연결 ${result.aliceReclaimable}명은 게임 동기화가 재사용합니다`:''}입니다. 실제 게임에서 인간 파일럿이 탑승해야 연결됩니다.`;message(`연결·합체 구성용 행을 포함해 기체 저장 칸 ${result.added}개를 추가했습니다. 남은 기체 칸 ${result.freeUnitSlots}칸입니다. 게임에서 탑승·변형·합체를 확인하세요.${alice}`);}
     catch(e){message(e.message,true);}
   });
   $('saveUpgradeMode').addEventListener('change',()=>{

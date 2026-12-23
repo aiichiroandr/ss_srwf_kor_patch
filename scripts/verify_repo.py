@@ -17,9 +17,13 @@ from typing import Any, Callable
 from urllib.parse import unquote, urlsplit
 import zlib
 try:
-    from .nightly_gate import nightly_artifact, standalone_nightly_artifact
+    from .nightly_gate import (
+        UPGRADE_ACCEPTANCE, UPGRADE_FMT, nightly_artifact, nightly_upgrade_artifacts, standalone_nightly_artifact,
+    )
 except ImportError:
-    from nightly_gate import nightly_artifact, standalone_nightly_artifact
+    from nightly_gate import (
+        UPGRADE_ACCEPTANCE, UPGRADE_FMT, nightly_artifact, nightly_upgrade_artifacts, standalone_nightly_artifact,
+    )
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -2475,6 +2479,8 @@ def validate_index(files: list[Path]) -> None:
     actual_patches = {
         name for name in present if PurePosixPath(name).suffix.lower() == ".srwfp"
     }
+    # Nothing but payloads belongs in patches/, whatever its suffix says.
+    actual_patches |= {name for name in present if PurePosixPath(name).parts[0].lower() == "patches"}
     actual_receipts = {
         name
         for name in present
@@ -2524,9 +2530,32 @@ def validate_index(files: list[Path]) -> None:
                 separate_nightly.add(solo)
         except (ValueError, KeyError, OSError, TypeError, struct.error) as exc:
             complain(f"invalid standalone Nightly asset: {exc}")
+    nightly_receipts = set()
+    if "assets/nightly-upgrades.mjs" in present:
+        try:
+            upgrades = nightly_upgrade_artifacts(ROOT) or {}
+            for name, descriptor in upgrades.items():
+                require_srwfp_descriptor(
+                    ROOT / name,
+                    source={"size": descriptor["sourceSize"], "sha256": descriptor["sourceSha256"]},
+                    target={"size": descriptor["targetSize"], "sha256": descriptor["targetSha256"]},
+                    patch={
+                        "format": UPGRADE_FMT,
+                        "size": descriptor["patchSize"],
+                        "sha256": descriptor["patchSha256"],
+                        "recordCount": descriptor["recordCount"],
+                        "bodyUncompressedSize": descriptor["bodyUncompressedSize"],
+                    },
+                    context=f"Nightly update {name}",
+                )
+            if upgrades:
+                separate_nightly.update(upgrades)
+                nightly_receipts.add(UPGRADE_ACCEPTANCE)
+        except (ValueError, KeyError, OSError, TypeError, IndexError, struct.error) as exc:
+            complain(f"invalid Nightly update patches: {exc}")
     for name in sorted(actual_patches - referenced_patches - withdrawn_patches - separate_nightly):
-        complain(f"unaccepted or unindexed .srwfp payload is forbidden: {name}")
-    for name in sorted(actual_receipts - referenced_receipts - withdrawn_receipts):
+        complain(f"unaccepted or unindexed patch payload is forbidden: {name}")
+    for name in sorted(actual_receipts - referenced_receipts - withdrawn_receipts - nightly_receipts):
         complain(f"unindexed acceptance receipt is forbidden: {name}")
 
 

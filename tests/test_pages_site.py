@@ -96,6 +96,27 @@ class SitePackagingTests(unittest.TestCase):
             original=(self.root/name).read_bytes();self.put(name,original+b'X')
             with self.assertRaises(site.PackageError):self.lock()
             self.put(name,original)
+    def test_nightly_update_patches_must_be_complete_listed_and_pinned(self):
+        gate=site.nightly_gate();updates=[*gate.UPGRADE_PATCHES.values(),gate.UPGRADE_ACCEPTANCE]
+        for name in [gate.META,gate.SOLO_META,gate.SRW4_META,gate.UPGRADE_META,*updates]:self.put(name,(BASE/name).read_bytes())
+        files,pins=self.policy['files'],self.policy['pins']
+        def listed(names,pinned=()):
+            self.policy.update(files=sorted(files+names),pins={**pins,**{x:{'bytes':(self.root/x).stat().st_size,'sha256':site.file_hash(self.root/x)} for x in pinned}})
+        pinned=[gate.UPGRADE_META,*updates]
+        listed(pinned,pinned)
+        self.assertEqual(len(self.lock()['files']),len(self.policy['files']))
+        def refused(message):
+            with self.assertRaisesRegex(site.PackageError,message):self.lock()
+        for name in updates:
+            listed([x for x in pinned if x!=name],[x for x in pinned if x!=name]);refused('listed and pinned')
+            listed(pinned,[x for x in pinned if x!=name]);refused('listed and pinned')
+        listed(pinned,updates);refused('listed and pinned')
+        # The patches mean nothing without their index, and no other payload passes.
+        listed(updates,updates);refused('Unaccepted patch payload')
+        for other in ['patches/other.srwfp','patches/other.srwfp.txt','patches/x.json','assets/other.SRWFP']:
+            self.put(other,b'x');listed([*pinned,other],[*pinned,other]);refused('Unaccepted patch payload')
+        data=(self.root/updates[0]).read_bytes();self.put(updates[0],data[:-1]+bytes([data[-1]^1]))
+        listed(pinned,pinned);refused('Invalid Nightly update patches')
     def test_missing_source_and_notice_refused(self):
         for name in ['web-port/runtime/source-'+('1'*20)+'.tar.gz','weapon-preview/runtime/COPYING']:
             p=self.root/name;data=p.read_bytes();p.unlink()

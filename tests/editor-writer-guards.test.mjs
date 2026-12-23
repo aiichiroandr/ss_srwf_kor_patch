@@ -1,6 +1,7 @@
 // The guards of the three record writers, one value or one byte at a time: the range of every field the writer accepts,
 // the offset it writes to, the whole-record comparison that keeps a read-only record unchanged, and the pilot skill list
 // rules. Everything is synthetic (made-up letters, numbers chosen here); no game data is read.
+import { screenFieldOverflows } from '../assets/editor-fields.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -59,7 +60,7 @@ const unitEdits = (rows, change = () => {}) => rows.map((row) => {
 test('unit writer: each field accepts exactly its range, and a value one past it is refused', () => {
   const { rows, bytes } = unitFixture();
   // en, speed and limit are printed in three-digit screen fields (docs/EDITOR_FACTS.md "screen field widths")
-  const limits = [['hp', 65535], ['en', 999], ['armor', 65535], ['speed', 999], ['limit', 999], ['move', 255],
+  const limits = [['hp', 65535], ['en', 999], ['armor', 65535], ['speed', 999], ['limit', 999], ['move', 99],
     ['ability1', 255], ['ability2', 255], ['ability3', 255], ['ability4', 255],
     ['abilityValue1', 255], ['abilityValue2', 255], ['abilityValue3', 255], ['abilityValue4', 255]];
   for (const [field, maximum] of limits) {
@@ -69,9 +70,21 @@ test('unit writer: each field accepts exactly its range, and a value one past it
         code('EDITOR_VALUE_OUT_OF_RANGE'), `${field} = ${value}`);
     }
   }
-  // the move byte in particular: 255 is the last byte value, 256 and 300 would silently wrap into a different move
+  // the move byte in particular: 256 and 300 would silently wrap into a different move
   assert.throws(() => updateUnitRecords(bytes(), unitEdits(rows, (id, fields) => { if (id === 1) fields.move = 300; })), code('EDITOR_VALUE_OUT_OF_RANGE'));
   assert.throws(() => updateUnitRecords(bytes(), unitEdits(rows, (id, fields) => { if (id === 1) fields.move = 256; })), code('EDITOR_VALUE_OUT_OF_RANGE'));
+});
+
+test('a move or range that is already too wide for its field stays until it is changed', () => {
+  const unit = unitFixture(), units = unit.bytes(), at = unit.rows.find((row) => row.recordIndex === 1).byteOffset + 24;
+  units[at] = 200;
+  const wide = unit.rows.map((row) => (row.recordIndex === 1 ? { ...row, move: 200 } : row));
+  updateUnitRecords(units, unitEdits(wide)); assert.equal(units[at], 200);
+  assert.throws(() => updateUnitRecords(units, unitEdits(wide, (id, fields) => { if (id === 1) fields.move = 150; })), code('EDITOR_VALUE_OUT_OF_RANGE'));
+  updateUnitRecords(units, unitEdits(wide, (id, fields) => { if (id === 1) fields.move = 9; })); assert.equal(units[at], 9);
+  assert.deepEqual(screenFieldOverflows('unit', { move: 200, en: 999, hp: 60000 }), [{ field: 'move', value: 200, minimum: 0, maximum: 99, fitted: 99 }]);
+  assert.deepEqual(screenFieldOverflows('weapon', { minRange: 0, maxRange: 255, hit: -128 }).map(({ field, fitted }) => [field, fitted]), [['hit', -99], ['maxRange', 99]]);
+  assert.deepEqual(screenFieldOverflows('pilot', { agi: 9999 }), []);
 });
 
 test('unit writer: the move goes to byte +24 and the neighbouring bytes are untouched', () => {
@@ -151,7 +164,7 @@ test('weapon writer: new hit modifiers stay within -99..99, everything else keep
     assert.throws(() => updateWeaponRecords(bytes(), weaponEdits(rows, (id, fields) => { if (id === 1) fields.hit = value; })),
       code('EDITOR_VALUE_OUT_OF_RANGE'), `hit ${value}`);
   }
-  for (const [field, maximum] of [['attack', 9999], ['critical', 15], ['minRange', 255], ['maxRange', 255], ['terrain', 255], ['energy', 999]]) {
+  for (const [field, maximum] of [['attack', 9999], ['critical', 15], ['minRange', 99], ['maxRange', 99], ['terrain', 255], ['energy', 999]]) {
     updateWeaponRecords(bytes(), weaponEdits(rows, (id, fields) => { if (id === 1) fields[field] = maximum; }));
     assert.throws(() => updateWeaponRecords(bytes(), weaponEdits(rows, (id, fields) => { if (id === 1) fields[field] = maximum + 1; })),
       code('EDITOR_VALUE_OUT_OF_RANGE'), field);

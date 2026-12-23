@@ -144,4 +144,9 @@ test('dependent catalog binds both transform forms to each inspected family coor
  const result=createSavePilotCatalog(source,rows,{gameId:'srwf-final',units,alice:{enabled:true,crew:{enabled:true,spBase:25,unitIds:[300,301,310,311]}}});
  assert.deepEqual(result.aliceDependent,{pilotId:399,targetIds:[300,301,310,311],roots:[300,310],families:[{root:300,members:[300,301]},{root:310,members:[310,311]}]});
  const incomplete=createSavePilotCatalog(source,rows,{gameId:'srwf-final',units,alice:{enabled:true,crew:{enabled:true,spBase:25,unitIds:[300,310]}}});assert.equal(incomplete.aliceDependent,undefined);
+ // Four forms are all her crew takes. A further pair is a plain one; a pair that would still fit is a mismatch.
+ const further=units.slice(2).map(row=>({...row,recordIndex:row.recordIndex+10,constructionGroupRoot:320})),alice={enabled:true,crew:{enabled:true,spBase:25,unitIds:[300,301,310,311]}};
+ assert.equal(createSavePilotCatalog(source,rows,{gameId:'srwf-final',units,alice:{enabled:true,crew:{...alice.crew,unitIds:[300,301]}}}).aliceDependent,undefined);
+ const known=createSavePilotCatalog(source,rows,{gameId:'srwf-final',units:[...units,...further],alice});
+ assert.deepEqual(known.aliceDependent,result.aliceDependent);assert.deepEqual(known.alicePlain,[320]);
 });

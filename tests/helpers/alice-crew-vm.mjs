@@ -42,15 +42,16 @@ export function executeAliceCrewSynthetic({code,base,entry,profile,units=[],pilo
   const execute=(at,w)=>{
     const n=w>>>8&15,m=w>>>4&15,low=w&15,op=w&0xf00f;
     if(w===0x0009)return;
-    if(w===0x0102){r[15]=(r[15]-4)>>>0;write(r[15],4,sr);return;}
+    if((w&0xf0ff)===0x0002){r[n]=sr;return;}
     if(w===0x4f22){r[15]=(r[15]-4)>>>0;write(r[15],4,pr);return;}
     if(w===0x4f02){r[15]=(r[15]-4)>>>0;write(r[15],4,mach);return;}
     if(w===0x4f12){r[15]=(r[15]-4)>>>0;write(r[15],4,macl);return;}
-    if(w===0x410e){sr=r[1];return;}
+    if((w&0xf0ff)===0x400e){sr=r[n];return;}
     if(w===0x4f16){macl=read(r[15],4);r[15]=(r[15]+4)>>>0;return;}
     if(w===0x4f06){mach=read(r[15],4);r[15]=(r[15]+4)>>>0;return;}
     if(w===0x4f26){pr=read(r[15],4);r[15]=(r[15]+4)>>>0;return;}
     if((w&0xf000)===0xd000){r[n]=read(((at+4)&~3)+(w&255)*4,4);return;}
+    if((w&0xff00)===0xc700){r[0]=(((at+4)&~3)+(w&255)*4)>>>0;return;}
     if((w&0xf000)===0xe000){r[n]=s8(w&255)>>>0;return;}
     if((w&0xf000)===0x7000){r[n]=(r[n]+s8(w&255))>>>0;return;}
     if(op===0x2000){write(r[n],1,r[m]);return;}
@@ -58,7 +59,10 @@ export function executeAliceCrewSynthetic({code,base,entry,profile,units=[],pilo
     if(op===0x2002){write(r[n],4,r[m]);return;}
     if(op===0x2008){setT((r[n]&r[m])===0);return;}
     if(op===0x2009){r[n]&=r[m];return;}
-    if(op===0x2006){r[n]=(r[n]-4)>>>0;write(r[n],4,r[m]);return;}
+    if(op>=0x2004&&op<=0x2006){const size=1<<(op&3);r[n]=(r[n]-size)>>>0;write(r[n],size,r[m]);return;}
+    if(op>=0x000c&&op<=0x000e){const size=1<<(op&3),value=read((r[0]+r[m])>>>0,size);r[n]=(size===1?s8(value):size===2?s16(value):value)>>>0;return;}
+    if((w&0xff00)===0x8400){r[0]=s8(read(r[m]+low,1))>>>0;return;}
+    if((w&0xff00)===0x8800){setT(r[0]===s8(w&255)>>>0);return;}
     if(op===0x6000){r[n]=s8(read(r[m],1))>>>0;return;}
     if(op===0x6001){r[n]=s16(read(r[m],2))>>>0;return;}
     if(op===0x6002){r[n]=read(r[m],4);return;}
@@ -67,8 +71,11 @@ export function executeAliceCrewSynthetic({code,base,entry,profile,units=[],pilo
     if(op===0x600c){r[n]=r[m]&255;return;}
     if(op===0x600d){r[n]=r[m]&65535;return;}
     if(op===0x3000){setT(r[n]===r[m]);return;}
+    if(op===0x3002){setT(r[n]>=r[m]);return;}
+    if(op===0x3006){setT(r[n]>r[m]);return;}
+    if(op===0x3008){r[n]=(r[n]-r[m])>>>0;return;}
     if(op===0x300c){r[n]=(r[n]+r[m])>>>0;return;}
-    if(op===0x3006){setT(s32(r[n])>s32(r[m]));return;}
+    if((w&0xf0ff)===0x4011){setT(s32(r[n])>=0);return;}
     if((w&0xf0ff)===0x4008){r[n]=(r[n]<<2)>>>0;return;}
     if((w&0xf0ff)===0x4009){r[n]>>>=2;return;}
     if((w&0xf0ff)===0x4010){r[n]=(r[n]-1)>>>0;setT(r[n]===0);return;}
@@ -91,6 +98,7 @@ export function executeAliceCrewSynthetic({code,base,entry,profile,units=[],pilo
     if(pc===profile.continueActor||pc===profile.continuePilot){returned=true;break;}
     const w=readCode(memory,pc),top=w&0xff00;
     if(top===0x8900||top===0x8b00){const taken=top===0x8900?getT():!getT();pc=taken?(pc+4+s8(w&255)*2)>>>0:(pc+2)>>>0;continue;}
+    if(top===0x8d00||top===0x8f00){const taken=top===0x8d00?getT():!getT();execute(pc+2,readCode(memory,pc+2));pc=(taken?pc+4+s8(w&255)*2:pc+4)>>>0;continue;}
     if((w&0xf000)===0xa000){execute(pc+2,readCode(memory,pc+2));pc=(pc+4+s12(w&0xfff)*2)>>>0;continue;}
     if((w&0xf0ff)===0x400b){pr=(pc+4)>>>0;execute(pc+2,readCode(memory,pc+2));pc=r[w>>>8&15]>>>0;continue;}
     if((w&0xf0ff)===0x402b){execute(pc+2,readCode(memory,pc+2));pc=r[w>>>8&15]>>>0;continue;}

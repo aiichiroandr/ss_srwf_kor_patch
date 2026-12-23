@@ -1,7 +1,7 @@
 import {constructUnitRow,UNIT_CONCEPTS,unitConstructionRewards} from '../assets/editor-unit-construction.mjs';
 import {authenticatedSaveCatalog} from './helpers/authenticated-save-catalog.mjs';
 const openSave=async(input,catalog)=>openUntrustedSave(input,await authenticatedSaveCatalog(catalog));
-import test from 'node:test';import assert from 'node:assert/strict';
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import {extractMigrationPreset,requireMigrationIdentities} from '../assets/editor-migration.mjs';
 import {checkSaveCompatibility,applyCompatibleNames} from '../assets/save-compatibility.mjs';
 import {encodeEditorText} from '../assets/editor-text-codec.mjs';
@@ -73,6 +73,13 @@ test('upgraded weapons require semantic identity even when numeric IDs and slots
  assert.equal(checkSaveCompatibility([record],source,target).compatible,false);
 });
 
+test('a refused legacy JSON sends the player to a button that exists, not to files the page no longer takes',()=>{
+ let message='';try{requireMigrationIdentities({releaseId:'srwf-final-20261005-v0-3-c',entries:{unit:[{recordIndex:1}]}},'srwf-final-20261024-v0-4-c');}catch(error){message=error.message;}
+ const buttons=[...message.matchAll(/‘([^’]+)’/g)].map(match=>match[1]),page=readFileSync(new URL('../assets/app.mjs',import.meta.url),'utf8');
+ assert.ok(buttons.length);for(const button of buttons)assert.ok(page.includes(`"${button}"`),button);
+ assert.doesNotMatch(message,/기준 BIN/);
+});
+
 test('cross-version or unidentified legacy JSON cannot guess identities from numeric IDs',()=>{
  const preset={releaseId:'srwf-final-20261005-v0-3-a',entries:{unit:[{recordIndex:1}]}};
  assert.doesNotThrow(()=>requireMigrationIdentities(preset,'srwf-final-20261005-v0-3-c'));
@@ -117,7 +124,9 @@ test('BIN extraction retains collection and every ALICE setting with stable sema
   assert.equal(preset.aiPilots[0].fields[field].to,to,field);
  }
  requireMigrationIdentities(parsed,'srwf-final-20261024-v0-4-c');
- const target=structuredClone(before),plan=planPresetApplication(parsed,target);
+ // She needs a unit to ride: see editor-carried-fourth.test.mjs.
+ const target=structuredClone(before);target.units.push({recordIndex:430,name:'S건담',construction:{preset:'s-gundam'},original:{},weaponList:{entries:[]}});
+ const plan=planPresetApplication(parsed,target);
  assert.ok(plan.items.filter(item=>item.kind==='alice'||item.kind==='collection').every(item=>item.status==='apply'));
  applyPresetPlan(plan,target,'matching');
  assert.equal(target.collections[0].enabled,1);assert.equal(target.aiPilots[0].spBase,37);

@@ -1,9 +1,9 @@
-import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&h=fa9dc963';
+import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&h=af1a1de1';
 import {findPatchedEditorImage} from './editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63';
 // Semantic transfer only: old disc offsets and compressed bytes are never copied.
-import {buildPreset,parsePreset,serializePreset,PRESET_TABLE_KEYS} from './editor-preset.mjs?v=20261113-alicecopies1&h=a460d20c';
-import {inspectMigrationImage,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
-import {constructUnitRow,unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=029f71d8';
+import {buildPreset,parsePreset,serializePreset,PRESET_TABLE_KEYS} from './editor-preset.mjs?v=20261113-alicecopies1&h=6a9f9738';
+import {inspectMigrationImage,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
+import {constructUnitRow,unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=6e372c99';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function extractMigrationPreset(base,edited){
  if(base.gameId!==edited.gameId||base.targetHash!==edited.baseTargetSha256||!['accepted','stock'].includes(base.provenanceMode))throw Error('편집본과 정확히 같은 버전·글꼴의 편집 전 기준 BIN이 필요합니다.');
@@ -88,9 +88,17 @@ export async function findMigrationDirectoryImage(directory,gameId){
  const file=candidates[0];return findPatchedEditorImage(directory,{gameId,target:{size:file.size,filename:file.name},source:{size:file.size}});
 }
 
+// A number alone names a record only within the version that wrote the file.
+const unidentified=entry=>!entry.identity&&!entry.construction;
+const family=id=>typeof id==='string'?id.replace(/-[abc]$/,''):null;
+const sameFamily=(preset,targetReleaseId)=>Boolean(family(preset.releaseId))&&family(preset.releaseId)===family(targetReleaseId);
+// Those entries stay behind and are listed; the rest of the file goes on.
+export function leaveUnidentified(preset,targetReleaseId){
+ if(sameFamily(preset,targetReleaseId))return preset;
+ return {...preset,entries:Object.fromEntries(Object.entries(preset.entries).map(([kind,entries])=>[kind,entries.map(entry=>unidentified(entry)?{...entry,blocked:'identity-absent'}:entry)]))};
+}
 export function requireMigrationIdentities(preset,targetReleaseId){
- const family=id=>typeof id==='string'?id.replace(/-[abc]$/,''):null;
- if(family(preset.releaseId)&&family(preset.releaseId)===family(targetReleaseId))return;
- const missing=Object.values(preset.entries??{}).flat().filter(entry=>!entry.identity&&!entry.construction);
- if(missing.length){const error=Error(`이 JSON의 ${missing.length}개 항목에는 버전 간 식별 정보가 없습니다. 이전 편집 BIN과 기준 BIN으로 가져와 주세요.`);error.code="EDITOR_MIGRATION_IDENTITY";throw error;}
+ if(sameFamily(preset,targetReleaseId))return;
+ const missing=Object.values(preset.entries??{}).flat().filter(unidentified);
+ if(missing.length){const error=Error(`이 JSON의 ${missing.length}개 항목은 저장한 버전에서만 알아볼 수 있습니다. 편집을 저장해 둔 BIN이 있으면 JSON 대신 그 BIN을 열어 주세요. 완결편은 BIN을 연 뒤 ‘편집 유지하고 v0.4로 저장’을 누르면 v0.4로 옮겨집니다.`);error.code="EDITOR_MIGRATION_IDENTITY";throw error;}
 }

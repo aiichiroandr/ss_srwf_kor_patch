@@ -1,10 +1,11 @@
 // Newly entered Hangul only. Existing game glyphs never leave the supplied TSR.
 // The authenticated pools contain no known consumer references in accepted a/b/c.
-import { sha256Hex } from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
-import { base64UrlToBytes, bytesEqual as equal, bytesToHex as hex, hexToBytes as unhex } from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import { sha256Hex } from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import { base64UrlToBytes, bytesEqual as equal, bytesToHex as hex, hexToBytes as unhex } from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {requireTsrRuntimeSize,requireTsrInspectionSize,tsrRuntimeLimit} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
 import { EDITOR_GLYPH_PROFILES } from './editor-glyph-pools.mjs?v=20261113-alicecopies1&h=9a636fc4';
+import { NIGHTLY_GLYPH_PROFILES } from './nightly-glyph-pools.mjs?v=20261113-alicecopies1&h=9e2b0610';
 import { EDITOR_HANGUL_PACKED, EDITOR_HANGUL_BITMAP_SHA256 } from './editor-hangul-bitmap-data.mjs?v=20261113-alicecopies1&h=337c7744';
 
 const MAGIC = 'SRWGLY01', FOOTER = 16, MAX_PAYLOAD = 32 * 1024;
@@ -84,6 +85,25 @@ export function generateHangulGlyph(character) {
   return bank.slice(slot * CELL_BYTES, (slot + 1) * CELL_BYTES);
 }
 
+// The bundled font draws eleven rare syllables exactly like another one. An
+// inline pool keeps no list, so a bitmap has to name one syllable: the first.
+let firstOfBitmap;
+function bitmapSyllable(bitmap) {
+  if (!firstOfBitmap) {
+    const bank = loadFontBank(); firstOfBitmap = new Map();
+    for (let slot = 0; slot < FONT_BYTES / CELL_BYTES; slot++) {
+      const key = hex(bank.subarray(slot * CELL_BYTES, (slot + 1) * CELL_BYTES));
+      if (!firstOfBitmap.has(key)) firstOfBitmap.set(key, String.fromCharCode(0xac00 + slot));
+    }
+  }
+  return firstOfBitmap.get(bitmap);
+}
+function requireOwnBitmap(character, profile) {
+  if (!profile.inline) return;
+  const drawn = bitmapSyllable(hex(generateHangulGlyph(character)));
+  if (drawn !== character) fail(`‘${character}’은(는) 보조 글꼴에서 ‘${drawn}’와 모양이 같아 따로 추가할 수 없습니다. ‘${drawn}’로 입력해 주세요.`);
+}
+
 function atlasRange(decoded, profile) {
   if (!(decoded instanceof Uint8Array) || decoded.length < 148) fail('Missing decoded TSR for glyph editing.');
   const view = new DataView(decoded.buffer, decoded.byteOffset, decoded.byteLength);
@@ -108,11 +128,12 @@ function cleanProfile(input) {
   const gameId = ownData(input, 'gameId'), baseSha256 = ownData(input, 'baseSha256');
   const atlasOffset = ownData(input, 'atlasOffset'), atlasBytes = ownData(input, 'atlasBytes'), atlasSha256 = ownData(input, 'atlasSha256');
   if (!['srwf-f', 'srwf-final'].includes(gameId) || !HASH.test(baseSha256) || !Number.isInteger(atlasOffset) || atlasOffset < 164 || atlasBytes !== ATLAS_BYTES || !HASH.test(atlasSha256)) fail('Invalid trusted glyph profile.');
+  const inline = ownData(input, 'inline') === true;
   const seen = new Set();
   const cells = dense(ownData(input, 'cells'), 256, 'trusted glyph pool').map(cell => {
     const code = ownData(cell, 'code'), originalSha256 = ownData(cell, 'sha256'), wasZero = ownData(cell, 'zero');
     codeNumber(code);
-    if (seen.has(code) || !HASH.test(originalSha256) || typeof wasZero !== 'boolean') fail('Invalid trusted glyph cell.');
+    if (seen.has(code) || !HASH.test(originalSha256) || typeof wasZero !== 'boolean' || inline && !wasZero) fail('Invalid trusted glyph cell.');
     seen.add(code); return Object.freeze({ code, originalSha256, wasZero });
   }).sort((a, b) => a.code.localeCompare(b.code));
   const baselineEntries = dense(ownData(input, 'baselineEntries') ?? [], 2816, 'baseline glyph').map(entry => {
@@ -121,7 +142,7 @@ function cleanProfile(input) {
     if (seen.has(code) || typeof unicode !== 'string' || [...unicode].length !== 1 || unicode.normalize('NFC') !== unicode || /[\u0000-\u001f\u007f]/.test(unicode)) fail('Invalid baseline glyph mapping.');
     seen.add(code); return Object.freeze({code, unicode});
   });
-  return Object.freeze({ gameId, baseSha256, atlasOffset, atlasBytes, atlasSha256, cells: Object.freeze(cells), baselineEntries: Object.freeze(baselineEntries) });
+  return Object.freeze({ gameId, baseSha256, atlasOffset, atlasBytes, atlasSha256, inline, cells: Object.freeze(cells), baselineEntries: Object.freeze(baselineEntries) });
 }
 
 // The production exports below bind only the accepted metadata. The factory is
@@ -131,6 +152,14 @@ export function createGlyphEditor(trustedProfiles) {
   for (const profile of profiles) {
     const key = `${profile.gameId}:${profile.baseSha256}`;
     if (keys.has(key)) fail('Duplicate trusted glyph profile.'); keys.add(key);
+  }
+  // Discs that share a font share its inline pool too. The provenance of the
+  // disc, not this module, then says which of them it is.
+  const inlineAtlases = [];
+  for (const profile of profiles.filter(item => item.inline)) {
+    const key = JSON.stringify({ ...profile, baseSha256: null }), known = inlineAtlases.find(atlas => atlas.key === key);
+    if (known) known.bases.push(profile.baseSha256);
+    else inlineAtlases.push({ key, gameId: profile.gameId, profile, bases: [profile.baseSha256] });
   }
   function profileFor(gameId, baseSha256) {
     const profile = profiles.find(item => item.gameId === gameId && item.baseSha256 === baseSha256);
@@ -146,13 +175,19 @@ export function createGlyphEditor(trustedProfiles) {
     const profile = profileFor(gameId, baseSha256); authenticate(decoded, profile);
     return profile.cells.map(cell => ({ ...cell }));
   }
+  // The name each pool of the game has in a preset. What is added is plain text,
+  // so a preset saved from one of them can be used with any other.
+  function glyphPoolIdentities(gameId) {
+    return new Map(profiles.filter(profile => profile.gameId === gameId).map(profile => [profile.baseSha256,
+      `glyph:1:${sha256Hex(new TextEncoder().encode(JSON.stringify([profile.baseSha256, profile.cells])))}`]));
+  }
   function validateEntries(input, profile, original, { current = false } = {}) {
     const codes = new Set(), characters = new Set(), allowed = new Map(profile.cells.map(cell => [cell.code, cell]));
     return dense(input, profile.cells.length, 'glyph addition').map(value => {
       const fields = ['unicode', 'code', 'bitmap', 'originalSha256', 'originalBitmap'];
       if (!exact(value, fields)) fail('Unknown or missing glyph addition field.');
       const entry = Object.fromEntries(fields.map(key => [key, ownData(value, key)]));
-      syllable(entry.unicode); codeNumber(entry.code);
+      syllable(entry.unicode); codeNumber(entry.code); requireOwnBitmap(entry.unicode, profile);
       const cell = allowed.get(entry.code);
       if (!cell || codes.has(entry.code) || characters.has(entry.unicode)) fail('A glyph addition duplicates or leaves its authenticated pool.');
       if (entry.originalSha256 !== cell.originalSha256 || !HASH.test(entry.bitmap) || !HASH.test(entry.originalBitmap)) fail('Invalid glyph bitmap or original identity.');
@@ -187,7 +222,7 @@ export function createGlyphEditor(trustedProfiles) {
     for (const text of textList) {
       if (typeof text !== 'string' || (total += text.length) > 262144) fail('추가 글자를 계산할 수 있는 입력 길이를 넘었습니다.');
       for (const character of text.normalize('NFC')) if (!known.has(character) && character !== '\n' && character !== '\r') {
-        syllable(character); wanted.add(character);
+        syllable(character); requireOwnBitmap(character, profile); wanted.add(character);
       }
     }
     const free = profile.cells.filter(cell => !occupied.has(cell.code) && !reserved.has(cell.code));
@@ -204,7 +239,7 @@ export function createGlyphEditor(trustedProfiles) {
       const remainingKnown = knownCharacters(merged);
       for (const text of textList) for (const char of text.normalize('NFC')) {
         if (char === '\n' || char === '\r' || remainingKnown.has(char) || pending.includes(char)) continue;
-        syllable(char); pending.push(char);
+        syllable(char); requireOwnBitmap(char, profile); pending.push(char);
       }
       if (pending.length - i - 1 > free.length) fail('안전한 글꼴 칸이 부족하여 기존 글자를 보존할 수 없습니다.', 'EDITOR_GLYPH_POOL_EXHAUSTED');
     }
@@ -223,6 +258,11 @@ export function createGlyphEditor(trustedProfiles) {
     const packed = encodeGlyphManifest(decoded, input, options);
     if (!packed.entries.length) return { ...packed, decoded: decoded.slice(), manifest: null };
     const profile = profileFor(options.gameId, options.baseSha256);
+    if (profile.inline) {
+      const output = decoded.slice();
+      for (const entry of packed.entries) output.set(unhex(entry.bitmap), cellOffset(profile, entry.code));
+      return { ...packed, decoded: output, manifest: null };
+    }
     // Review bases have consumed the old public pool. Their separately pinned
     // zero-cell pool can reconstruct the original bitmap exactly, saving 32B
     // per entry without changing any game data or weakening preimage checks.
@@ -240,12 +280,41 @@ export function createGlyphEditor(trustedProfiles) {
     output.set(new TextEncoder().encode(zeroOriginals?ZERO_ORIGINAL_MAGIC:compact?COMPACT_MAGIC:MAGIC), footer); view.setUint32(footer + 8, decoded.length); view.setUint32(footer + 12, payload.length);
     return { ...packed, decoded: output };
   }
+  // The pool cells of an inline profile are the list. Null when the atlas is
+  // not this profile's even with the pool blanked.
+  function readInlineAdditions(decoded, profile) {
+    const restored = decoded.slice(), entries = [];
+    try {
+      atlasRange(decoded, profile);
+      for (const { code } of profile.cells) restored.fill(0, cellOffset(profile, code), cellOffset(profile, code) + CELL_BYTES);
+      authenticate(restored, profile);
+    } catch { return null; }
+    for (const { code, originalSha256 } of profile.cells) {
+      const cell = decoded.subarray(cellOffset(profile, code), cellOffset(profile, code) + CELL_BYTES);
+      if (!cell.some(Boolean)) continue;
+      const bitmap = hex(cell), unicode = bitmapSyllable(bitmap);
+      if (!unicode) fail('추가 글자 칸에 보조 글꼴이 아닌 그림이 들어 있습니다.');
+      entries.push({ unicode, code, bitmap, originalSha256, originalBitmap: '00'.repeat(CELL_BYTES) });
+    }
+    return { decoded: entries.length ? restored : decoded, entries: validateEntries(entries, profile, decoded, { current: true }) };
+  }
+  function findInline(decoded, { gameId, baseSha256 }) {
+    const own = inlineAtlases.filter(atlas => atlas.gameId === gameId && (!baseSha256 || atlas.bases.includes(baseSha256)));
+    for (const { profile, bases } of own) {
+      const found = readInlineAdditions(decoded, profile);
+      if (found) return { ...found, glyphMap: mapOf([...profile.baselineEntries, ...found.entries]), replacedCodes: found.entries.map(entry => entry.code),
+        baseSha256: baseSha256 ?? (bases.length === 1 ? bases[0] : null), manifest: null, fontNotice: EDITOR_GLYPH_FONT_NOTICE };
+    }
+    if (baseSha256 && own.length) fail('The original glyph atlas differs from its accepted identity.');
+    return null;
+  }
   function decodeGlyphManifest(decoded, bytes, { gameId, baseSha256 } = {}) {
     if (!(decoded instanceof Uint8Array) || !(bytes instanceof Uint8Array) || !bytes.length || bytes.length > MAX_PAYLOAD) fail('Invalid glyph metadata payload.');
     let manifest;
     try { manifest = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)); } catch { fail('Malformed glyph metadata.'); }
     if (!exact(manifest, ['version', 'gameId', 'baseSha256', 'atlasSha256', 'entries']) || manifest.version !== 1 || manifest.gameId !== gameId || (baseSha256 !== undefined && manifest.baseSha256 !== baseSha256)) fail('Glyph metadata identity mismatch.');
     const profile = profileFor(gameId, manifest.baseSha256); atlasRange(decoded, profile);
+    if (profile.inline) fail('An inline glyph pool has no separate metadata.');
     if (manifest.atlasSha256 !== profile.atlasSha256) fail('Glyph metadata atlas identity mismatch.');
     const entries = validateEntries(manifest.entries, profile, decoded, { current: true });
     if (!entries.length) fail('An empty glyph metadata footer is not canonical.');
@@ -261,6 +330,8 @@ export function createGlyphEditor(trustedProfiles) {
     const footer = decoded.length - FOOTER;
     const marker=footer<0?'':String.fromCharCode(...decoded.subarray(footer,footer+8)),zeroOriginals=marker===ZERO_ORIGINAL_MAGIC,compact=marker===COMPACT_MAGIC||zeroOriginals;
     if (marker!==MAGIC&&!compact) {
+      const inline = findInline(decoded, options);
+      if (inline) return inline;
       let profile = profiles.find(p => p.gameId === options.gameId && p.baseSha256 === options.baseSha256);
       if (!options.baseSha256) {
         const matches = profiles.filter(p => p.gameId === options.gameId && p.baselineEntries.length).filter(p => {
@@ -278,7 +349,7 @@ export function createGlyphEditor(trustedProfiles) {
     if(compact&&!profiles.some(p=>p.gameId===options.gameId&&p.baseSha256===hex(payload.subarray(2,34))))fail('Glyph metadata identity mismatch.');
     return decodeGlyphManifest(decoded.subarray(0, baseLength), compact?expandManifest(payload,options.gameId,zeroOriginals):payload, options);
   }
-  return Object.freeze({ glyphPool, planGlyphAdditions, writeGlyphAdditions, readGlyphAdditions, encodeGlyphManifest, decodeGlyphManifest });
+  return Object.freeze({ glyphPool, glyphPoolIdentities, planGlyphAdditions, writeGlyphAdditions, readGlyphAdditions, encodeGlyphManifest, decodeGlyphManifest });
 }
-const production = createGlyphEditor([...EDITOR_GLYPH_PROFILES]);
-export const { glyphPool, planGlyphAdditions, writeGlyphAdditions, readGlyphAdditions, encodeGlyphManifest, decodeGlyphManifest } = production;
+const production = createGlyphEditor([...EDITOR_GLYPH_PROFILES, ...NIGHTLY_GLYPH_PROFILES]);
+export const { glyphPool, glyphPoolIdentities, planGlyphAdditions, writeGlyphAdditions, readGlyphAdditions, encodeGlyphManifest, decodeGlyphManifest } = production;

@@ -1,4 +1,4 @@
-import { Sha256, sha256Hex } from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
+import { Sha256, pauseForMessages, sha256Hex } from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 
 export { Sha256, sha256Hex };
 
@@ -735,6 +735,7 @@ async function* blobChunks(blob, signal) {
     let finished = false;
     try {
       while (true) {
+        await pauseForMessages();
         throwIfAborted(signal);
         const { done, value } = await reader.read();
         if (done) {

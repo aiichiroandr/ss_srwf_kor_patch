@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import {existsSync,openAsBlob} from 'node:fs';
 import {join} from 'node:path';
 import test from 'node:test';
-import {NIGHTLY_SRW4_INTERMISSION_LAYOUT as layout,relocateNightlySrw4Dispatch} from '../assets/nightly-srw4-intermission.mjs';
+import {NIGHTLY_SRW4_INTERMISSION_LAYOUT as layout,packIntoSlot,relocateNightlySrw4Dispatch} from '../assets/nightly-srw4-intermission.mjs';
 import {BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4GrantsOnLoad} from '../assets/nightly-srw4-profile.mjs';
-import {createMode1Sector,readCdUserExtent} from '../assets/editor-core.mjs';
+import {compressTsr,createMode1Sector,decompressTsr,readCdUserExtent} from '../assets/editor-core.mjs';
+import {asset,discBlob,have,requestFor,sessionOf} from './helpers/nightly-golden.mjs';
 
 const be32=(bytes,at)=>((bytes[at]<<24)|(bytes[at+1]<<16)|(bytes[at+2]<<8)|bytes[at+3])>>>0;
 // The former dispatch site: zero on disc, but runtime data in RAM (the game
@@ -26,6 +27,14 @@ function oldDispatchFixture(corrupt){
  return new Blob([bytes]);
 }
 
+test('tables that no longer fit are refused with their size, and those that do keep the length of the file',async()=>{
+ const noise=(length,seed=7)=>Uint8Array.from({length},()=>(seed=seed*1103515245+12345&0x7fffffff)>>16),decoded=new Uint8Array(4096);decoded.set(noise(300));
+ const stream=await compressTsr(decoded),slot=new Uint8Array(stream.length+40);slot.set(stream);
+ const changed=decoded.slice();changed[4000]=9;const packed=await packIntoSlot(slot,changed);
+ assert.equal(packed.length,slot.length);assert.deepEqual(decompressTsr(packed),changed);
+ changed.set(noise(1500,9),1000);
+ await assert.rejects(packIntoSlot(slot,changed),({code,details})=>code==='EDITOR_TSR_GROWTH_UNSUPPORTED'&&details.writableBytes===slot.length&&details.packedBytes>slot.length);
+});
 test('old Fourth SRW grant relocation restores runtime data, checks all three sectors and preserves the source',async()=>{
  const base=oldDispatchFixture();
  const {outputBlob,changedSectors}=await relocateNightlySrw4Dispatch(base);
@@ -163,44 +172,71 @@ test('golden Nightly linked: 4th SRW export writes the dispatch into the gap',{
 });
 
 const legacy=process.env.SRWF_GOLDEN_SRW4_INTERMISSION_V1;
-test('golden old SRW4 BIN and edits resave as verified r2 and reopen with either base',{
+test('golden old SRW4 BIN and its edits are saved with the intermission fix',{
  timeout:240000,skip:!legacy||!existsSync(legacy),
 },async()=>{
  const {inspectNightlyMainEditor,exportNightlyMainEditor,attachNightlyMainSrw4}=await import('../assets/nightly-main-editor.mjs');
  const {writeNightlyPreset}=await import('../assets/nightly-migration.mjs');
  const {openNightlyEditor}=await import('../assets/nightly-reedit.mjs');
  const original=await openAsBlob(legacy);
- const inspect=(blob,base)=>inspectNightlyMainEditor(blob,{gameId:'srwf-final',imageKind:'local',targetSize:blob.size},{nightlyBaseBlob:base});
+ const inspect=blob=>inspectNightlyMainEditor(blob,{gameId:'srwf-final',imageKind:'local',targetSize:blob.size});
  const save=(session,nightlyEdits=[])=>exportNightlyMainEditor(session,{sessionToken:session.sessionToken,nightlyEdits});
  const {session,view}=await inspect(original);
  assert.equal(view.baseTargetSha256,BROKEN_SRW4_HASH);
  const clean=await save(session);
  assert.equal(clean.sha256,REPAIRED_SRW4_HASH);
- assert.equal(clean.linkedBaseBlob,original);
- assert.equal(clean.receipt.baseTargetSha256,BROKEN_SRW4_HASH);
  assert.equal(clean.bytesChanged,3*2352);
  const cartridge=process.env.SRWF_GOLDEN_SRW4_ROM;
  if(cartridge&&existsSync(cartridge)){
   assert.equal((await attachNightlyMainSrw4(session,await openAsBlob(cartridge))).installed,true);
   assert.equal((await save(session)).sha256,REPAIRED_SRW4_HASH);
  }
+ // An edit written before the fix keeps its values and gets the fix.
  const edits=[{kind:'unit',id:1,field:'hp',value:2999}];
- const old=await openNightlyEditor(original,null);
- const oldEdit=await writeNightlyPreset(original,old.preset(edits));
+ const oldEdit=await writeNightlyPreset(original,(await openNightlyEditor(original,null)).preset(edits));
  const single=await inspect(oldEdit.outputBlob);
  assert.equal(single.view.baseTargetSha256,BROKEN_SRW4_HASH);
  assert.equal(single.view.targetHash,oldEdit.targetSha256);
  assert.equal(single.view.units.find(row=>row.recordIndex===1).hp,2999);
- const fixed=await save((await inspect(oldEdit.outputBlob,original)).session);
- assert.equal(fixed.linkedBaseBlob,original);
+ const fixed=await save(single.session);
  assert.notEqual(fixed.sha256,oldEdit.targetSha256);
  assert.equal(fixed.sha256,(await save(session,edits)).sha256);
- for(const base of [original,clean.outputBlob]){
-  const reopened=await openNightlyEditor(base,fixed.outputBlob);
-  assert.equal(reopened.rows.find(r=>r.kind==='unit'&&r.id===1).values.hp,2999);
-  assert.equal((await reopened.save([])).targetSha256,fixed.sha256);
- }
- const tampered=new Blob([fixed.outputBlob.slice(0,-1),Uint8Array.of(new Uint8Array(await fixed.outputBlob.slice(-1).arrayBuffer())[0]^1)]);
- await assert.rejects(openNightlyEditor(original,tampered),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
- await assert.rejects(inspect(tampered),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
+ const reopened=await inspect(fixed.outputBlob);
+ assert.equal(reopened.view.baseTargetSha256,REPAIRED_SRW4_HASH);
+ assert.equal(reopened.view.units.find(row=>row.recordIndex===1).hp,2999);
+ const last=new Uint8Array(await fixed.outputBlob.slice(-1).arrayBuffer())[0];
+ await assert.rejects(inspect(new Blob([fixed.outputBlob.slice(0,-1),Uint8Array.of(last^1)])),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
+});
+
+// The editor stores Fourth's units on a standalone disc in its own places, so
+// that disc is no published file. It holds the same things all the same.
+test('a standalone disc that got the Fourth units in the editor is as current as the published one',{
+ timeout:900000,skip:!have('solo','solo4','linked','linked4')||!process.env.SRWF_GOLDEN_SRW4_ROM||!existsSync(process.env.SRWF_GOLDEN_SRW4_ROM),
+},async()=>{
+ const main=await asset('nightly-main-editor.mjs'),{planSrw4UnusedImport}=await asset('editor-srw4-unused.mjs'),{nightlySrw4IconId}=await asset('editor-srw4-nightly-map.mjs'),{chooseNightlyEditorFiles,nightlyBuildStem}=await asset('nightly-linked-trust.mjs');
+ const open=async blob=>main.inspectNightlyMainEditor(blob,{gameId:'srwf-final',imageKind:'local',targetSize:blob.size,targetSha256:'0'.repeat(64)},{}),solo=await discBlob('solo'),pinned=await discBlob('solo4');
+ const make=async(source,change=()=>{})=>{
+  const {session,view}=await open(source),s=sessionOf(view);
+  if(!view.srw4Installed){await main.attachNightlyMainSrw4(session,await main.prepareNightlyMainSrw4(await openAsBlob(process.env.SRWF_GOLDEN_SRW4_ROM),{session}),{});Object.assign(s,planSrw4UnusedImport(s.units,s.weapons,'srwf-final',{iconId:nightlySrw4IconId}));}
+  change(s);return main.exportNightlyMainEditor(session,requestFor(s),{});
+ };
+ const made=await make(solo),{view}=await open(made.outputBlob),published=(await open(pinned)).view;
+ assert.notEqual(made.sha256,SOLO_SRW4_HASH);assert.equal(published.targetHash,SOLO_SRW4_HASH);
+ // Everything the page, the save editor and the carryover of a clear save go by.
+ for(const key of ['baseTargetSha256','nightlyFull','srw4Installed','units','pilots','weapons','partNames'])assert.deepEqual(view[key],published[key],key);
+ assert.equal(nightlyBuildStem(made.sha256),null,'not taken for an older build that needs a move');
+ const hashes=new Map([[solo,view.baseTargetSha256],[made.outputBlob,made.sha256]]);assert.equal((await chooseNightlyEditorFiles([solo,made.outputBlob],{hash:async file=>hashes.get(file)})).file,made.outputBlob);
+ // With ALICE on board its F link gives the published linked disc, and so does the
+ // published disc as it is. Left out in a saved disc she is left out there as well,
+ // and an edit on either gives one file.
+ const hp=s=>{s.units.find(row=>row.recordIndex===430).hp+=100;},ride=s=>{Object.assign(s.aiPilots[0],{enabled:1,crewEnabled:1});},edits=[await make(made.outputBlob,hp),await make(pinned,hp)];
+ await withFreshFWorker(async send=>{
+  const link=async({outputBlob:blob,sha256},recoverBase)=>{const posts=await send({job:sha256.slice(0,8),edited:{blob,sha256},recoverBase}),{type,result}=posts.at(-1);assert.equal(type,'exported');assert.equal(result.srw4Installed,true);return {posts,result,sha256:result.sha256};};
+  assert.equal((await link(await make(made.outputBlob,ride),await discBlob('linked'))).sha256,LINKED_SRW4_HASH);
+  assert.equal((await link({outputBlob:pinned,sha256:SOLO_SRW4_HASH})).sha256,LINKED_SRW4_HASH);
+  const own=await link(made);assert.notEqual(own.sha256,LINKED_SRW4_HASH);
+  assert.equal((await open(own.result.outputBlob)).view.alice.enabled,false);
+  const [one,two]=[await link(edits[0]),await link(edits[1])];assert.equal(one.sha256,two.sha256);assert.notEqual(one.sha256,LINKED_SRW4_HASH);
+  assert.ok(one.posts.some(post=>post.phase==='output-check'));
+ });
 });

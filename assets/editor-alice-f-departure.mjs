@@ -1,9 +1,9 @@
 // Development-only F gifted-unit departure guard.  This is intentionally not wired
 // into the editor or product availability path.
-import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
-import {bytesEqual,dataView,scenarioRootOffsets} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import {bytesEqual,dataView,scenarioRootOffsets} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {isAliceFBase} from './editor-alice-f-profile.mjs?v=20261113-alicecopies1&h=8494b176';
-import {normalizeAliceFFirstClearBody} from './editor-alice-f-first-clear.mjs?v=20261113-alicecopies1&h=386cc0c4';
+import {normalizeAliceFFirstClearBody} from './editor-alice-f-first-clear.mjs?v=20261113-alicecopies1&h=2da535be';
 import {ALICE_F_DEPARTURE_PROFILES} from './editor-alice-f-departure-profiles.mjs?v=20261113-alicecopies1&h=7f58f1cf';
 
 const MAGIC=new TextEncoder().encode('ALCFDEP1'), COMPACT_MAGIC=new TextEncoder().encode('ALCFDC01'), FOOTER=26, LEGACY_LIMIT=0x9000, LIMIT=0x8000;

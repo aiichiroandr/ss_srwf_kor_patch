@@ -1,4 +1,5 @@
-import { filterFields, filterField, gradeChoices, gradeText, filterValue, isValidCondition, matchesConditions, isValidBulkValue, planBulkEdit, applyBulkEdit, undoBulkEdit, MAX_EDITOR_CONDITIONS } from "./editor-filter.mjs?v=20261113-alicecopies1&h=611abb87";
+import {screenFieldLimit} from './editor-fields.mjs?v=20261113-alicecopies1&h=c0d1514e';
+import { filterFields, filterField, gradeChoices, gradeText, filterValue, isValidCondition, matchesConditions, isValidBulkValue, planBulkEdit, applyBulkEdit, undoBulkEdit, MAX_EDITOR_CONDITIONS } from "./editor-filter.mjs?v=20261113-alicecopies1&h=57dcefe1";
 import { packMeasuredGroups } from "./editor-layout.mjs?v=20261113-alicecopies1&h=fd4d1ccf";
 import { criticalChoices, criticalPercentLabel, criticalValues } from "./editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4";
 
@@ -112,7 +113,8 @@ export function createEditorSearchTools(host) {
   function valueControl(kind, field, value, edit = false) {
     const input = node(field.type === "number" ? "input" : "select");
     if (field.type === "number") {
-      input.type = "number"; input.min = String(field.bounds[0]); input.max = String(edit && kind === "weapon" && field.key === "requiredMorale" ? 150 : field.bounds[1]);
+      const [low, high] = (edit ? screenFieldLimit(kind, field.key) : null) ?? field.bounds;
+      input.type = "number"; input.min = String(low); input.max = String(edit && kind === "weapon" && field.key === "requiredMorale" ? 150 : high);
       if (edit && kind === "weapon" && field.key === "ammo") input.min = "1";
       input.step = "1"; input.inputMode = field.bounds[0] < 0 ? "text" : "numeric";
       if (edit) input.placeholder = "새 값 입력";

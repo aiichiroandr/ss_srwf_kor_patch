@@ -4,6 +4,9 @@
 // executing in the same origin (which can already write arbitrary save files).
 const permissions=new WeakMap();
 const MODES=new Set(['accepted','registered-editor-output','bounded-editor-profile']);
+// v0.4 sessions qualify only when the whole disc proved itself against the
+// generated profile. A session opened for numbers alone does not.
+const editable=view=>MODES.has(view.provenanceMode)||view.provenanceMode==='nightly-linked'&&view.nightlyFull;
 const HASH=/^[a-f0-9]{64}$/;
 export const SAVE_NAME_SUPPORT_MESSAGE='이름 편집은 검증된 한글 ROM에서만 지원합니다. 일본어 원본은 이름 바이트를 유지하며 수치만 편집할 수 있습니다.';
 export function canEditSaveNames(catalog,gameId=catalog?.gameId){
@@ -22,7 +25,7 @@ export function createSaveNameAuthority(worker){
   if(message?.type!=='INSPECT_COMPLETE'||!view)return;
   // Snapshot primitives before another listener can change the public view.
   observed.set(event,Object.freeze({gameId:view.gameId,sessionToken:view.sessionToken,
-   baseImageKind:view.baseImageKind,provenanceMode:view.provenanceMode,
+   baseImageKind:view.baseImageKind,provenanceMode:view.provenanceMode,nightlyFull:view.nightlyFull===true,
    targetHash:view.targetHash,baseTargetSha256:view.baseTargetSha256}));
  };
  worker.addEventListener('message',observe);
@@ -33,7 +36,7 @@ export function createSaveNameAuthority(worker){
    const view=observed.get(event);if(!view)return null;
    observed.delete(event);
    owner.active=null;
-   if(view.baseImageKind!=='korean'||!MODES.has(view.provenanceMode)
+   if(view.baseImageKind!=='korean'||!editable(view)
     ||!['srwf-f','srwf-final'].includes(view.gameId)||!HASH.test(view.targetHash??'')
     ||!HASH.test(view.baseTargetSha256??'')||typeof view.sessionToken!=='string'
     ||!view.sessionToken.startsWith(view.targetHash+':'))return null;

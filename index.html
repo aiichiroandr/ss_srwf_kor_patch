@@ -17,12 +17,12 @@
     <title>세가새턴 슈퍼로봇대전 F 한글패치</title>
     <link rel="stylesheet" href="assets/style.css?v=20261113-alicecopies1&amp;h=2457c848">
     <link rel="stylesheet" href="assets/editor-battle-preview.css?v=20261113-alicecopies1&amp;h=76b0e545">
-    <link rel="stylesheet" href="assets/editor-runtime.css?v=20261113-alicecopies1&amp;h=bee321c6">
-    <link rel="stylesheet" href="assets/editor-graphite.css?v=20261113-alicecopies1&amp;h=1d130016">
-    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;h=1cd8f4d2"></script>
-    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;h=6780d65c"></script>
+    <link rel="stylesheet" href="assets/editor-runtime.css?v=20261113-alicecopies1&amp;h=be27cb4f">
+    <link rel="stylesheet" href="assets/editor-graphite.css?v=20261113-alicecopies1&amp;h=486c20f8">
+    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;h=45f8749b"></script>
+    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;h=e1f43a73"></script>
     <script type="module" src="assets/user-guide.mjs?v=20261113-alicecopies1&amp;h=370bf504"></script>
-  <link rel="stylesheet" href="assets/saturn-theme.css?v=20261113-alicecopies1&amp;h=22090525">
+  <link rel="stylesheet" href="assets/saturn-theme.css?v=20261113-alicecopies1&amp;h=e364a140">
   <script type="module" src="assets/saturn-theme.mjs?v=20261113-alicecopies1&amp;h=dfcbeaa3"></script>
     <script type="module" src="assets/notice-return.mjs?v=20261113-alicecopies1&amp;h=6526ed9c"></script>
   </head>
@@ -181,7 +181,7 @@
                 <strong>Nightly · 안정판 아님</strong>
                 <span>수시 갱신되는 검수판입니다. 플레이 전 세이브를 백업하세요.</span>
                 <span>기본 결과는 완결편 단독입니다. F 연동은 3단계 롬 에디터의 기타 탭에서 합니다.</span>
-                <span id="nightlyDonorNeed">F 연동에는 F 본편 정품(Rev B 21M) Track 1 또는 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다.</span>
+                <span id="nightlyDonorNeed">F 연동에는 F 본편 정품(Rev B 21M) Track 1 또는 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN은 F 본편 원본 대신 쓸 수 없습니다.</span>
                 <details class="nightly-controls">
                   <summary>게임 안 조작·지급 안내</summary>
                   <span>단독판 HUD 수정판은 첫 전투 맵에서 아군·적군 기체색이 켜집니다. Y+L로 맵 HP/EN 설정, Y+R로 기체색 설정을 엽니다.</span>
@@ -400,6 +400,10 @@
                   <input id="editorUpgradeRomFile" type="file" accept=".bin,.img,.cue" multiple hidden>
                   <p id="editorUpgradeRomStatus" class="workflow-action-desc" role="status"></p>
                 </div>
+                <div class="workflow-action-item is-skip" id="editorUpgradeFolderAction" hidden>
+                  <button class="primary-button workflow-action-btn" type="button" id="editorUpgradeFolderButton" aria-describedby="editorUpgradeFolderDesc">정품 원본에서 옮기기</button>
+                  <p class="workflow-action-desc" id="editorUpgradeFolderDesc"></p>
+                </div>
               </div>
               <div id="workflowSetupFeedback"></div>
               <details class="workflow-entry-details" id="workflowEntryDetails" hidden>
@@ -439,6 +443,7 @@
             <section class="workflow-save workflow-zone" id="workflowSaveRegion" tabindex="-1" hidden aria-labelledby="workflow-save-heading">
               <h3 id="workflow-save-heading">4. BIN/CUE 저장</h3>
               <p id="workflowSaveSummary" role="status"></p>
+              <p class="workflow-save-alice" id="workflowSaveAlice" role="status" hidden>이 BIN의 S건담·Ex-S건담에는 ALICE가 타지 않습니다. 태우려면 저장하기 전에 ‘편집으로’를 누르고 파일럿 탭에서 ‘ALICE 등록’을 누르세요.</p>
               <p class="editor-fallback-note" id="workflowSaveFallback" role="status" hidden></p>
               <section class="editor-storage-budget" id="editorStorageBudget" aria-labelledby="editorStorageHeading" hidden>
                 <div class="editor-budget-heading"><h4 id="editorStorageHeading">롬 내부 용량</h4><button type="button" id="editorStorageCheck" disabled>롬 용량 확인</button></div>
@@ -449,6 +454,21 @@
               <div id="workflowSaveFeedback"></div>
               <p id="workflowFolderStatus" role="status" hidden></p>
               <button class="primary-button" type="button" id="workflowSaveButton" disabled>BIN/CUE 만들기</button>
+              <dialog class="editor-search-dialog" id="upgradeSaveDialog" aria-labelledby="upgradeSaveTitle" aria-describedby="upgradeSaveIntro">
+                <div class="editor-search-shell">
+                <header class="editor-search-header"><h2 id="upgradeSaveTitle">이어서 할 세이브가 있나요?</h2><button type="button" id="upgradeSaveCancel" aria-label="닫기">✕</button></header>
+                <p class="editor-search-summary" id="upgradeSaveIntro">현재 연 v0.3 ROM으로 플레이한 일반 저장을 골라 주세요. 호환되면 세이브 사본을 함께 받습니다. 사본은 에뮬레이터의 저장 폴더에 넣어 사용하세요.</p>
+                <input id="upgradeSaveFile" type="file" hidden>
+                <input id="upgradeSaveFolder" type="file" webkitdirectory hidden>
+                <label id="upgradeSaveSelectLabel" for="upgradeSaveSelect" hidden>이어할 파일 <select id="upgradeSaveSelect"></select></label>
+                <p id="upgradeSaveStatus" role="status"></p>
+                <div class="editor-filter-tools">
+                  <button type="button" id="upgradeSaveChoose">파일 고르기</button>
+                  <button type="button" id="upgradeSaveChooseFolder">폴더에서 찾기</button>
+                </div>
+                <div class="editor-search-actions"><button type="button" class="is-primary" id="upgradeSaveSkip">세이브 없이 받기</button></div>
+                </div>
+              </dialog>
               <nav class="workflow-save-navigation" aria-label="저장 및 이동">
                 <button class="workflow-link workflow-folder-save" type="button" id="workflowFolderSave" title="선택한 폴더에 BIN과 CUE 두 파일을 함께 저장" hidden>폴더에 저장</button>
                 <button class="workflow-link" type="button" id="workflowBackEditor">편집으로</button>
@@ -501,7 +521,7 @@
               <section class="game-panel collection-unlock-panel" id="fCampaignSourcePanel" aria-label="F 원본 시나리오 연결" hidden></section>
               <section class="game-panel collection-unlock-panel" id="nightlyFChoice" aria-label="F 연동" hidden>
                 <h3>F 연동</h3>
-                <p id="nightlyFChoiceHelp">F 본편 원본이 들어 있는 폴더를 고르세요. F 본편 정품(Rev B 21M) Track 1 또는 F 정품 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다. 연결한 뒤 저장하면 F부터 또는 완결편부터 시작할 수 있습니다.</p>
+                <p id="nightlyFChoiceHelp">F 본편 원본이 들어 있는 폴더를 고르세요. F 본편 정품(Rev B 21M) Track 1 또는 F 정품 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN은 F 본편 원본 대신 쓸 수 없습니다. 연결한 뒤 저장하면 F부터 또는 완결편부터 시작할 수 있습니다.</p>
                 <input id="nightlyFChoiceFolder" type="file" webkitdirectory hidden>
                 <input id="nightlyFChoiceFile" type="file" accept=".bin,.img" hidden>
                 <input id="nightlyFChoiceStock" type="file" accept=".bin,.img,.cue" multiple hidden>
@@ -528,7 +548,7 @@
                 <h3 id="collectionUnlockHeading">도감·영상 해금</h3>
                 <label class="collection-unlock-choice"><input id="collectionUnlock" type="checkbox"> 인물사전·로봇대도감·데모 영상 전체 열람</label>
                 <button id="collectionUnlockReset" class="record-tool" type="button">불러온 값으로</button>
-                <p>완결편 BIN에 적용 · 해금 후 저장한 기록은 남을 수 있습니다.</p>
+                <p id="collectionUnlockNote">완결편 BIN에 적용 · 해금 후 저장한 기록은 남을 수 있습니다.</p>
               </section>
               <section class="game-panel collection-unlock-panel" id="debugEntrySettings" aria-labelledby="debugEntryHeading" hidden>
                 <div class="critical-fix-heading"><h3 id="debugEntryHeading">디버그 메뉴</h3></div>
@@ -538,15 +558,19 @@
               </section>
               <section class="game-panel collection-unlock-panel" id="dictionaryPortraitSettings" aria-labelledby="dictionaryPortraitHeading" hidden>
                 <h3 id="dictionaryPortraitHeading">인물사전 숨은 주인공</h3>
-                <label class="collection-unlock-choice"><input id="dictionaryPortraitToggle" type="checkbox"> 숨은 주인공 초상·추가 사전 항목 표시</label>
+                <label class="collection-unlock-choice"><input id="dictionaryPortraitToggle" type="checkbox"> <span id="dictionaryPortraitLabel">숨은 주인공 초상·추가 사전 항목 표시</span></label>
                 <button id="dictionaryPortraitReset" class="record-tool" type="button">불러온 값으로</button>
-                <p>완결편 BIN에 적용 · 기본은 꺼짐입니다. 저장된 파일럿 자료는 바뀌지 않습니다.</p>
+                <p id="dictionaryPortraitNote">완결편 BIN에 적용 · 기본은 꺼짐입니다. 저장된 파일럿 자료는 바뀌지 않습니다.</p>
               </section>
               <section class="game-panel collection-unlock-panel" id="titleLogoSettings" aria-labelledby="titleLogoHeading" hidden>
                 <h3 id="titleLogoHeading">타이틀 로고</h3>
                 <label class="collection-unlock-choice"><input id="titleLogoToggle" type="checkbox"> 완결편 타이틀 로고 보정</label>
                 <button id="titleLogoReset" class="record-tool" type="button">불러온 값으로</button>
-                <p>완결편 BIN에 적용 · 기본은 꺼짐입니다. F 원본 시나리오를 연결하면 그 설정을 따릅니다.</p>
+                <p id="titleLogoNote">완결편 BIN에 적용 · 기본은 꺼짐입니다. F 원본 시나리오를 연결하면 그 설정을 따릅니다.</p>
+              </section>
+              <section class="game-panel collection-unlock-panel" id="nightlyLimits" aria-labelledby="nightlyLimitsHeading" hidden>
+                <h3 id="nightlyLimitsHeading">v0.4에서 넣을 수 있는 양</h3>
+                <p id="nightlyLimitsText"></p>
               </section>
             </section>
 
@@ -785,7 +809,7 @@
                     <section class="game-panel unit-core-panel" data-editor-section="main" aria-label="기체 능력">
                       <h4>기체능력 <button type="button" class="record-tool" data-upgrade-cost-open="unit">개조 비용</button></h4>
                       <div class="unit-core-grid" data-editor-numeric-row tabindex="0" role="group" aria-label="기체 기본 수치">
-                        <label>이동력<input type="number" data-editor-field="move" min="0" max="255" step="1" inputmode="numeric"></label>
+                        <label>이동력<input type="number" data-editor-field="move" min="0" max="99" step="1" inputmode="numeric"></label>
                         <label>운동성<input type="number" data-editor-field="speed" min="0" max="999" step="1" inputmode="numeric"></label>
                         <label>장갑<input type="number" data-editor-field="armor" min="0" max="65535" step="1" inputmode="numeric"></label>
                         <label>한계반응<input type="number" data-editor-field="limit" min="0" max="999" step="1" inputmode="numeric"></label>
@@ -824,9 +848,13 @@
                   <div class="record-filter-chips" id="pilotFilterChips" hidden></div>
                   <div class="record-bulk-note" id="pilotBulkNote" hidden></div>
                   <div class="record-list" id="pilotRecordList" role="listbox" tabindex="0" aria-label="파일럿 목록" aria-describedby="pilotListCount"></div>
-                  <div class="record-actions"><p class="record-count" id="pilotListCount"></p><button class="record-tool" id="alicePilotToggle" type="button" hidden>ALICE 추가</button><button class="record-tool" id="pilotBulkButton" type="button" aria-haspopup="dialog" aria-controls="editorSearchDialog" disabled>일괄 편집</button></div>
+                  <div class="record-actions"><p class="record-count" id="pilotListCount"></p><button class="record-tool" id="alicePilotToggle" type="button" hidden>ALICE 등록</button><button class="record-tool" id="pilotBulkButton" type="button" aria-haspopup="dialog" aria-controls="editorSearchDialog" disabled>일괄 편집</button></div>
                 </aside>
                 <div class="game-screen-shell">
+                  <div class="alice-offer game-panel" id="aliceOffer" role="note" hidden>
+                    <p>이 BIN의 S건담·Ex-S건담에는 ALICE가 타지 않습니다.</p>
+                    <button type="button" class="record-tool" id="aliceOfferButton">ALICE 등록</button>
+                  </div>
                   <section class="pilot-hero-links game-panel" id="pilotHeroLinks" aria-labelledby="pilotHeroLinksTitle" hidden>
                     <div class="pilot-hero-links-header">
                       <h4 id="pilotHeroLinksTitle">주인공 원본 편집</h4>
@@ -842,11 +870,11 @@
                     </figure>
                     <section class="game-panel alice-crew-panel" id="aliceCrewSettings" aria-labelledby="aliceCrewTitle" hidden>
                       <h4 id="aliceCrewTitle">ALICE 서브파일럿</h4>
-                      <label class="alice-crew-toggle"><input type="checkbox" data-alice-field="crewEnabled"> Ex-S·G크루저에 동승</label>
+                      <label class="alice-crew-toggle"><input type="checkbox" data-alice-field="crewEnabled"> S건담·Ex-S건담·G크루저에 동승</label>
                       <p class="alice-crew-note" data-alice-note></p>
                       <label class="alice-sp-base">기본 SP <input type="number" min="0" max="999" step="1" inputmode="numeric" data-alice-field="spBase" aria-label="ALICE 기본 정신 포인트"></label>
                       <div class="alice-spirit-grid" data-alice-spirits></div>
-                      <p class="alice-crew-note">초기 정신기 구성은 편집 가능한 제안값입니다. ALICE 웹 실행은 완결편 v0.3c(Mona)를 지원합니다.</p>
+                      <p class="alice-crew-note">초기 정신기 구성은 편집 가능한 제안값입니다. 완결편은 v0.3 c와 v0.4에서 ALICE를 쓸 수 있습니다.</p>
                     </section>
                     <section class="game-panel pilot-combat-panel" data-editor-section="main" aria-label="파일럿 전투 능력">
                       <h4 id="pilotCombatHeading">능력</h4>
@@ -931,8 +959,8 @@
                       <div id="weaponNameControl"></div><div class="weapon-detail-grid is-stacked" data-editor-numeric-row tabindex="0" role="group" aria-label="무기 수치">
                         <label>공격력<input type="number" data-editor-field="attack" min="0" max="9999" step="1" inputmode="numeric"></label>
                         <label>명중 보정<input type="number" data-editor-field="hit" min="-99" max="99" step="1" inputmode="numeric"></label>
-                        <label>최소 사거리<input type="number" data-editor-field="minRange" min="0" max="255" step="1" inputmode="numeric"></label>
-                        <label>최대 사거리<input type="number" data-editor-field="maxRange" min="0" max="255" step="1" inputmode="numeric"></label>
+                        <label>최소 사거리<input type="number" data-editor-field="minRange" min="0" max="99" step="1" inputmode="numeric"></label>
+                        <label>최대 사거리<input type="number" data-editor-field="maxRange" min="0" max="99" step="1" inputmode="numeric"></label>
                         <label>소비 EN<input type="number" data-editor-field="energy" min="0" max="999" step="1" inputmode="numeric"></label>
                         <label>탄수<input type="number" data-editor-field="ammo" min="1" max="255" step="1" inputmode="numeric"><output class="editor-field-info" hidden></output></label>
                         <label>필요 기력<input type="number" data-editor-field="requiredMorale" min="0" max="150" step="1" inputmode="numeric"></label>
@@ -1222,7 +1250,12 @@
           <p class="editor-preset-file" id="editorPresetSummaryText"></p>
           <ul class="editor-preset-counts" id="editorPresetCounts"></ul>
           <details class="editor-preset-details" id="editorPresetDetails" hidden></details>
-          <div class="editor-preset-actions">
+          <div class="editor-preset-leave" id="editorPresetLeave" role="group" aria-labelledby="editorPresetLeaveText" hidden>
+            <p id="editorPresetLeaveText"></p>
+            <button class="editor-changes-tool is-primary" type="button" id="editorPresetReturn">목록으로 돌아가기</button>
+            <button class="editor-changes-tool" type="button" id="editorPresetDrop">적용하지 않고 닫기</button>
+          </div>
+          <div class="editor-preset-actions" id="editorPresetActions">
             <button class="editor-changes-tool is-primary" type="button" id="editorPresetApplyAll">모두 적용</button>
             <button class="editor-changes-tool" type="button" id="editorPresetApplyMatching">원래 값이 같은 것만 적용</button>
             <button class="editor-changes-tool" type="button" id="editorPresetCancel">취소</button>
@@ -1284,7 +1317,7 @@
             <p id="saveNameNote" hidden>검증한 ROM에서 이름을 찾지 못한 데이터는 ID로 표시합니다.</p>
             <div id="saveRecordLayout" class="save-record-layout" data-mobile-view="list">
               <aside class="save-record-sidebar"><div class="save-list-heading"><strong id="saveListHeading">파일럿 목록</strong><span id="saveListCount"></span></div><label for="saveSearch" class="sr-only">이름·ID·저장 칸 검색</label><input id="saveSearch" class="editor-search" type="search" placeholder="이름으로 찾기" autocomplete="off"><div id="saveRecordList" class="record-list" aria-label="저장된 파일럿 또는 기체"></div><nav id="saveListPager" class="save-pager" aria-label="파일럿·기체 목록"><button id="saveListPrev" type="button" aria-label="파일럿·기체 목록 이전 페이지">◀ 이전</button><span id="saveListPageLabel" aria-live="polite">1 / 1</span><button id="saveListNext" type="button" aria-label="파일럿·기체 목록 다음 페이지">다음 ▶</button></nav></aside>
-              <div class="save-detail"><button type="button" id="saveBackToList" class="record-tool save-back-list">← 목록으로</button><section class="game-panel save-selected-panel"><div class="save-record-art"><figure class="save-unit-art"><canvas id="saveUnitImage" hidden></canvas><figcaption id="saveUnitImageNote"></figcaption></figure><figure class="save-pilot-art"><canvas id="savePilotImage" hidden></canvas><figcaption id="savePilotImageNote"></figcaption></figure></div><div class="save-selected-heading"><h3 id="saveRecordTitle">파일럿</h3><p id="saveSelectedSlot"></p></div><div id="savePilotFields" class="save-number-grid"><label>레벨<input id="saveLevel" type="number" min="1" max="99" step="1" inputmode="numeric"></label><label>다음 레벨까지 EXP<input id="saveExperience" type="number" min="0" max="65535" step="1" inputmode="numeric"></label><p class="save-help">레벨과 EXP는 개별 값입니다. 입력한 항목만 바뀝니다.</p></div><div id="saveUnitTabs" class="save-detail-tabs" role="group" aria-label="기체 상세 종류" hidden><button id="saveUnitStatsTab" type="button" aria-pressed="true">기체 개조</button><button id="saveUnitWeaponsTab" type="button" aria-pressed="false">무기 개조</button><button id="saveUnitPartsTab" type="button" aria-pressed="false">강화 파츠</button></div><div id="saveUnitFields" class="save-number-grid" hidden></div><nav id="saveUnitPager" class="save-pager" aria-label="개조·파츠 항목"><button id="saveUnitPrev" type="button" aria-label="개조·파츠 항목 이전 페이지">◀ 이전</button><span id="saveUnitPageLabel" aria-live="polite">1 / 1</span><button id="saveUnitNext" type="button" aria-label="개조·파츠 항목 다음 페이지">다음 ▶</button></nav><p id="saveUnitNote" class="save-help" hidden>장착 파츠를 바꿔도 미장착 재고는 유지됩니다. 추가 기체의 파일럿은 게임에서 탑승시키세요.</p></section></div>
+              <div class="save-detail"><button type="button" id="saveBackToList" class="record-tool save-back-list">← 목록으로</button><section class="game-panel save-selected-panel"><div class="save-record-art"><figure class="save-unit-art"><canvas id="saveUnitImage" hidden></canvas><figcaption id="saveUnitImageNote"></figcaption></figure><figure class="save-pilot-art"><canvas id="savePilotImage" hidden></canvas><figcaption id="savePilotImageNote"></figcaption></figure></div><div class="save-selected-heading"><h3 id="saveRecordTitle">파일럿</h3><p id="saveSelectedSlot"></p></div><div id="savePilotFields" class="save-number-grid"><label>레벨<input id="saveLevel" type="number" min="1" max="99" step="1" inputmode="numeric"></label><label>다음 레벨까지 EXP<input id="saveExperience" type="number" min="0" max="9999" step="1" inputmode="numeric"></label><p class="save-help">레벨과 EXP는 개별 값입니다. 입력한 항목만 바뀝니다.</p></div><div id="saveUnitTabs" class="save-detail-tabs" role="group" aria-label="기체 상세 종류" hidden><button id="saveUnitStatsTab" type="button" aria-pressed="true">기체 개조</button><button id="saveUnitWeaponsTab" type="button" aria-pressed="false">무기 개조</button><button id="saveUnitPartsTab" type="button" aria-pressed="false">강화 파츠</button></div><div id="saveUnitFields" class="save-number-grid" hidden></div><nav id="saveUnitPager" class="save-pager" aria-label="개조·파츠 항목"><button id="saveUnitPrev" type="button" aria-label="개조·파츠 항목 이전 페이지">◀ 이전</button><span id="saveUnitPageLabel" aria-live="polite">1 / 1</span><button id="saveUnitNext" type="button" aria-label="개조·파츠 항목 다음 페이지">다음 ▶</button></nav><p id="saveUnitNote" class="save-help" hidden>장착 파츠를 바꿔도 미장착 재고는 유지됩니다. 추가 기체의 파일럿은 게임에서 탑승시키세요.</p></section></div>
             </div>
             <section id="saveCommonFields" class="save-common-fields" hidden>
               <div class="save-detail-tabs save-common-tabs" role="group" aria-label="이름·자금·개조 종류">
@@ -1336,13 +1369,13 @@
             <div class="carryover-fields">
               <label class="carryover-file-field"><span>플레이에 쓴 F 제4차 연동 BIN</span><input id="srw4CarryoverF" type="file" accept=".bin"></label>
               <label class="carryover-file-field"><span>이어할 완결편 제4차 연동 BIN</span><input id="srw4CarryoverFinal" type="file" accept=".bin"></label>
-              <label class="carryover-file-field"><span>편집한 F 연동 Nightly일 때만: 같은 차수의 미편집 BIN</span><input id="srw4CarryoverFinalBase" type="file" accept=".bin"></label>
               <label class="carryover-file-field"><span>F 클리어 일반 저장 (백업 RAM 사본)</span><input id="srw4CarryoverSave" type="file" accept=".bkr,.bcr,.sav,.srm,.ram,.bin,.gz"></label>
             </div>
             <label class="carryover-attest"><input id="srw4CarryoverAttest" type="checkbox"><span>이 F 저장을 만들 때 실제로 사용한 F BIN을 선택했습니다.</span></label>
             <details class="carryover-help">
               <summary>주의 및 지원 범위</summary>
               <p>기존 F 저장에는 사용한 BIN을 식별하는 정보가 없습니다. 같은 버전이라도 기체 배치가 다를 수 있으니 같은 플레이에 사용한 BIN을 고르세요.</p>
+              <p>완결편은 제4차 기체가 있는 v0.3과 v0.4(단독판·F 연동판)를 지원합니다. ALICE가 기록된 저장은 ALICE 동승이 켜진 완결편 BIN으로만 옮길 수 있습니다.</p>
               <small>이미 잘못 승계된 완결편 저장과 SSF 개별 저장은 이 도구로 직접 복구하지 않습니다.</small>
             </details>
             <div class="carryover-actions">

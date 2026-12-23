@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {packFinalInlineAuxiliary,expandFinalInlineAuxiliary,finalInlineAuxiliaryUsage} from '../assets/editor-final-inline-aux.mjs';
+import {packFinalInlineAuxiliary,expandFinalInlineAuxiliary,finalInlineAuxiliaryUsage,RECORD_RUN} from '../assets/editor-final-inline-aux.mjs';
 import {compactUnitStorage,expandCompactUnitStorage} from '../assets/editor-unit-compact.mjs';
 import {unitFiller as unusedUnitPreimage} from './helpers/synthetic-fillers.mjs';
 import {writeWeaponCloneManifest,readWeaponCloneManifest} from '../assets/editor-weapon-clone.mjs';
@@ -53,4 +53,21 @@ test('Final shared-gap capacity reports auxiliary bytes instead of treating them
  const report=editorStorageBudget({session:{descriptor:{gameId:game},root},logical:f.logical,stored,root,unitStorage:f.storage,pilots:[],sourcePilots:[]});
  const row=report.rows.find(r=>r.id==='unit'),physical=unitStorageUsage(f.logical,f.storage,game).usedBytes+finalInlineLedgerBytes(stored)+finalInlineAuxiliaryUsage(stored,game);
  assert.equal(row.usedBytes,physical);assert.equal(row.remainingBytes,row.limitBytes-physical);assert.ok(row.remainingBytes>=0);
+});
+
+test('records without room in the unit table go as a whole into the filler run, and only on request',()=>{
+ const f=fixture(),[start,length]=RECORD_RUN;f.packed.fill(255,start,start+length);
+ const tail=count=>{const out=new Uint8Array(f.base+count);out.set(f.packed);out.fill(42,f.base);return out;},run={recordRun:true};
+ const foot=f.storage.start+f.storage.length-32,inline=foot-32-(f.storage.start+v(f.packed).getUint32(foot+28)+2)-16;assert.ok(inline>0&&inline<length-16);
+ assert.deepEqual(packFinalInlineAuxiliary(tail(inline),game,f.base,run),packFinalInlineAuxiliary(tail(inline),game,f.base));
+ for(const count of [inline+1,length-16]){
+  const staged=tail(count);assert.throws(()=>packFinalInlineAuxiliary(staged,game,f.base),{code:'EDITOR_STORAGE_INVALID'});
+  const packed=packFinalInlineAuxiliary(staged,game,f.base,run);
+  assert.equal(packed.length,f.base);assert.deepEqual(expandFinalInlineAuxiliary(packed,game),staged);assert.equal(finalInlineAuxiliaryUsage(packed,game),0);
+ }
+ assert.throws(()=>packFinalInlineAuxiliary(tail(length-15),game,f.base,run),e=>e.details.reason==='final-inline-aux-capacity'&&e.details.limitBytes===length);
+ const packed=packFinalInlineAuxiliary(tail(inline+1),game,f.base,run);
+ // A foreign byte behind the records, and records that belong in the unit table.
+ for(const change of [b=>{b[start+length-1]=0;},b=>{v(b).setUint32(start+8,inline);b[start+16+inline]=255;}]){const bad=packed.slice();change(bad);assert.throws(()=>expandFinalInlineAuxiliary(bad,game),{code:'EDITOR_STORAGE_INVALID'});}
+ const used=tail(inline+1);used[start]=0;assert.throws(()=>packFinalInlineAuxiliary(used,game,f.base,run),{code:'EDITOR_STORAGE_INVALID'});
 });

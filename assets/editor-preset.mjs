@@ -1,7 +1,7 @@
 import { prepareFinalBalanceTransfer } from './editor-f-final-transfer.mjs?v=20261113-alicecopies1&h=6b0ff95d';
 import {exSBeamCloneIds} from './editor-exs-beam-ui.mjs?v=20261113-alicecopies1&h=bf899f39';
-import {encodeEditorText,editorTextMetrics} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
-import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=369f529a';
+import {encodeEditorText,editorTextMetrics} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
+import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=2265e461';
 import {canonicalAfterDialogueJson,readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {ALLY_REINFORCEMENT_FIELDS,validateAllyReinforcement} from './editor-scenario-reinforcement-data.mjs?v=20261113-alicecopies1&h=a81e39dd';
 // Editor presets: the changes of one editor session as a small JSON file that can be saved and loaded into another session
@@ -26,11 +26,11 @@ import {ALLY_REINFORCEMENT_FIELDS,validateAllyReinforcement} from './editor-scen
 // still has the `from` value, is a conflict when it has another value, is already done when it has the `to` value, and is
 // skipped (with a reason) when the session could not take it: a record that does not exist or is read-only, a structural
 // unit ability (editor-locks.mjs), a terrain grade the writer refuses, a skill list the record cannot hold.
-import { objectiveContextFor, REGION_RULE_TAG } from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=41c3f3bb';
-import { EVENT_CRITERIA_FIELDS, snapshotEventCriteria } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=0766e4ff';
-import { EVENT_PHASE_FIELDS, snapshotPhaseEvent } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=992b7429';
-import { CRITERIA_FIELDS, snapshotScenarioCriteria, criteriaPurpose, encodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=dccec82a';
-import { EDITOR_FIELD_BOUNDS, isFieldValueInBounds, isStoredFieldValueInBounds, isObjectiveRuleValueInBounds, isScreenFieldEditAllowed } from "./editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472";
+import { objectiveContextFor, REGION_RULE_TAG } from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=4f95a73c';
+import { EVENT_CRITERIA_FIELDS, snapshotEventCriteria } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=70d7d888';
+import { EVENT_PHASE_FIELDS, snapshotPhaseEvent } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=e015f4e0';
+import { CRITERIA_FIELDS, snapshotScenarioCriteria, criteriaPurpose, encodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=55e20106';
+import { EDITOR_FIELD_BOUNDS, isFieldValueInBounds, isStoredFieldValueInBounds, isObjectiveRuleValueInBounds, isScreenFieldEditAllowed } from "./editor-fields.mjs?v=20261113-alicecopies1&h=c0d1514e";
 import { TERRAIN_DATA_ORDER, isGradeEditAllowed } from "./editor-grades.mjs?v=20261113-alicecopies1&h=25031ff9";
 import { UNIT_ABILITY_SLOT_COUNT, findUnitAbilityLockViolation, isLockedUnitAbility } from "./editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88";
 import { ownData, readDenseList } from "./editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d";
@@ -48,15 +48,18 @@ import {
 } from "./editor-skill-list.mjs?v=20261113-alicecopies1&h=30e83c63";
 
 import { isWeaponRequiredSkillEditable } from "./editor-facts.mjs?v=20261113-alicecopies1&h=a3a1ef0c";
-import { costValueAllowed } from "./editor-costs.mjs?v=20261113-alicecopies1&h=eca5deba";
+import { costValueAllowed } from "./editor-costs.mjs?v=20261113-alicecopies1&h=77dd3ab4";
 import { isUnitWeaponField, pendingUnitWeapons,unitWeaponFamily } from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
-import { rewardValueAllowed } from "./editor-rewards.mjs?v=20261113-alicecopies1&h=9545a862";
+import { rewardValueAllowed } from "./editor-rewards.mjs?v=20261113-alicecopies1&h=2d9efdf8";
 
-import {constructUnitRow,constructUnitUpgradeRow,replaceUnitRow,unitConstructionPreset,unitConstructionLoadout,unitConstructionRewards,linkExSCruiserRows,tagConstructionWeaponClones,requireAircraftGraphicCompatibility,UNIT_CONCEPTS} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=029f71d8';
-import {createWeaponCloneRow,weaponCloneIds} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=fd8807a3';
-import {previousUnitConcept} from './editor-unit-upgrade.mjs?v=20261113-alicecopies1&h=71db60c8';
-import {srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1&h=61534dd1';
-import {bytesEqual as sameWeaponIds} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {constructUnitRow,constructUnitUpgradeRow,replaceUnitRow,unitConstructionPreset,unitConstructionLoadout,unitConstructionRewards,linkExSCruiserRows,tagConstructionWeaponClones,requireAircraftGraphicCompatibility,UNIT_CONCEPTS} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=6e372c99';
+import {createWeaponCloneRow,weaponCloneIds} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=e088667b';
+import {renumberPreset,ruleUnits,sessionAdditions,shippedCopies,unitGroups} from './editor-renumber.mjs?v=20261113-alicecopies1&h=0d405aa9';
+import {isAliceUnit} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
+import {NIGHTLY_TERRAIN_ROWS} from './nightly-terrain-rows.mjs?v=20261113-alicecopies1&h=f330cecb';
+import {previousUnitConcept} from './editor-unit-upgrade.mjs?v=20261113-alicecopies1&h=771a3e2c';
+import {srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1&h=9a65de42';
+import {bytesEqual as sameWeaponIds} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 
 export const PRESET_FORMAT = "srwf.editor-preset";
 export const PRESET_VERSION = 1;
@@ -72,8 +75,9 @@ export const PRESET_FIELDS = Object.freeze(Object.fromEntries(
 // Every way a loaded change can be judged against the open session.
 export const PRESET_STATUSES = Object.freeze(["apply", "conflict", "same", "skip"]);
 export const PRESET_SKIP_REASONS = Object.freeze([
-  "transfer-unverified", "transfer-unsupported", "cost-domain", "identity-missing", "identity-ambiguous", "missing", "alias", "read-only", "locked", "grade", "reward-total",
+  "transfer-unverified", "transfer-unsupported", "cost-domain", "identity-absent", "identity-missing", "identity-ambiguous", "missing", "alias", "read-only", "locked", "grade", "reward-total",
   "scenario-domain", "reinforcement-domain", "text-domain", "speaker-domain", "dialogue-sequence-domain", "map-capacity",
+  "no-unit-place", "no-weapon-place", "weapon-lost", "unit-lost", "cartridge", "alice-alone", "terrain-use",
   "construction-domain", "weapon-domain", "screen-width", "spirits-locked", "spirit-value", "spirit-capacity", "spirit-flag", "skills-locked", "skill-unknown", "skill-level", "skill-capacity", "skill-consumers", "skill-flag",
 ]);
 export const PRESET_ERROR_CODES = Object.freeze([
@@ -151,7 +155,7 @@ const defaultName = (row) => (typeof row?.name === "string" ? row.name : "");
 // The changes of one table, in record order: every row whose current values differ from the values it was opened with
 // (row.original), and for a pilot the skill list (row.specialAbilities against row.originalSkillEntries, ids and levels
 // in order, as the writer receives them). The change list on screen and the preset file are both made from this.
-export function diffEditorRows(kind, rows, { fields = PRESET_FIELDS[kind], nameOf = defaultName,gameId=null,includeNativeConstruction=false } = {}) {
+export function diffEditorRows(kind, rows, { fields = PRESET_FIELDS[kind], nameOf = defaultName,gameId=null,includeNativeConstruction=false,includeConstructions=false,shippedUnits=null } = {}) {
   const changes = [];
   for (const row of rows ?? []) {
     // Scenario display rows describe inspected positions, not pending edits.
@@ -166,6 +170,9 @@ export function diffEditorRows(kind, rows, { fields = PRESET_FIELDS[kind], nameO
       .filter((field) => isStoredFieldValueInBounds(kind, field, original[field]) && isFieldValueInBounds(kind, field, row[field]) && row[field] !== original[field])
       .map((field) => Object.freeze({ field, from: original[field], to: row[field] }));
     if(kind==='beam'&&row.forcePreset===true&&changed.length===0)changed=[Object.freeze({field:'enabled',from:1-row.enabled,to:row.enabled})];
+    // Left out here on purpose. Another disc comes with her on, or puts her on
+    // with her units, so the file says it even where nothing changed.
+    if(kind==='alice'&&row.declined===true&&row.enabled===0)for(const field of ['enabled','crewEnabled'])if(!changed.some(item=>item.field===field))changed.push(Object.freeze({field,from:1,to:0}));
     let skills = null;
     if (kind === "pilot") {
       const before = skillRequest(row.originalSkillEntries ?? []);
@@ -180,7 +187,7 @@ export function diffEditorRows(kind, rows, { fields = PRESET_FIELDS[kind], nameO
     let weaponAdditions=kind==='unit'&&!sameWeaponIds(beforeWeapons,afterWeapons)?Object.freeze({from:Object.freeze([...beforeWeapons]),to:Object.freeze([...afterWeapons]),baseCount:row.weaponList?.entries.length??0}):null;
     // A later edit of an already constructed unit also carries the prerequisite,
     // so importing into a fresh accepted image cannot silently lose its unit.
-    const constructionId=row.pendingConstruction??(row.construction&&(changed.length||weaponAdditions||row.srw4Native===true&&(includeNativeConstruction||original.srw4Native!==true))?row.construction.preset:null);
+    const constructionId=row.pendingConstruction??(row.construction&&(changed.length||weaponAdditions||includeConstructions&&row.carryConstruction===true||row.srw4Native===true&&(includeNativeConstruction&&!(shippedUnits&&Object.hasOwn(shippedUnits,row.recordIndex))||original.srw4Native!==true))?row.construction.preset:null);
     // A later edit of a reopened concept unit must also carry its independent
     // weapon links. Its on-disc baseline already contains the clone ids, while
     // a fresh construction starts from the source weapons before applying JSON.
@@ -199,7 +206,8 @@ export function diffEditorRows(kind, rows, { fields = PRESET_FIELDS[kind], nameO
         changed=changed.filter(e=>!isUnitWeaponField(e.field)||Number(e.field.slice(6))<=defaults.length);
       }
     }
-    const cloning=kind==='weapon'&&row.weaponClone&&(row.pendingWeaponClone||changed.length);
+    // Carried to another disc, a copy that no unit uses is still new there.
+    const cloning=kind==='weapon'&&row.weaponClone&&(row.pendingWeaponClone||changed.length||includeConstructions&&row.carryConstruction===true);
     if(cloning&&row.clonedSourceBaseline){
       const pending=new Set(changed.map(e=>e.field)),base=row.clonedSourceBaseline;
       changed=fields.filter(k=>isStoredFieldValueInBounds(kind,k,base[k])&&isFieldValueInBounds(kind,k,row[k])&&(row[k]!==base[k]||pending.has(k)))
@@ -213,7 +221,36 @@ export function diffEditorRows(kind, rows, { fields = PRESET_FIELDS[kind], nameO
   return Object.freeze(changes);
 }
 
+// An added unit or weapon has no counterpart on another disc. The ones that a change needs go along: the copies on a unit,
+// the unit that a copy belongs to, the other form of a Gundam and the units a win or loss condition asks for.
+function withNeededAdditions(tables, options) {
+  const units = [...tables?.unit ?? []], weapons = [...tables?.weapon ?? []];
+  const held = (row) => [...Object.keys(row).filter(isUnitWeaponField).map((field) => row[field]), ...row.weaponAdditions ?? []];
+  const pairs = unitGroups(units.filter((row) => row.construction).map((row) => ({ id: row.recordIndex, preset: row.construction.preset })));
+  const inRules = new Set(diffEditorRows("objective", tables?.objective ?? [], options).flatMap((change) => ruleUnits(Object.fromEntries(change.fields.map((item) => [item.field, item.to])))));
+  for (const change of diffEditorRows("reinforcement", tables?.reinforcement ?? [], options)) for (const item of change.fields) if (item.field === "unitId") inRules.add(item.to);
+  for (let grown = true; grown;) {
+    grown = false;
+    const unitChanges = diffEditorRows("unit", units, options), sent = new Set(unitChanges.filter((change) => change.construction).map((change) => change.recordIndex));
+    const used = new Set(unitChanges.flatMap((change) => [...change.fields.filter((item) => isUnitWeaponField(item.field)).map((item) => item.to), ...(change.weaponAdditions?.to ?? [])]));
+    for (const [i, row] of weapons.entries()) if (row.weaponClone && used.has(row.recordIndex) && !row.pendingWeaponClone) {
+      weapons[i] = { ...row, pendingWeaponClone: row.weaponClone.sourceRecordIndex }; grown = true;
+    }
+    const copies = new Set(diffEditorRows("weapon", weapons, options).filter((change) => change.construction).map((change) => change.recordIndex));
+    // A copy is known as the one of a Fourth unit by a unit that holds it.
+    const known = shippedCopies(sessionAdditions({ units: units.filter((row) => sent.has(row.recordIndex)), weapons }));
+    // A second unit of a kind is known as one by the first, which is what another disc may hold already.
+    const kinds = new Set(units.filter((row) => sent.has(row.recordIndex)).map((row) => row.construction.preset));
+    const wanted = new Set([...inRules, ...pairs.filter((pair) => pair.some((unit) => sent.has(unit.id))).flat().map((unit) => unit.id)]);
+    for (const [i, row] of units.entries()) if (row.construction && !sent.has(row.recordIndex) && row.carryConstruction !== true
+      && (wanted.has(row.recordIndex) || kinds.has(row.construction.preset) || held(row).some((id) => copies.has(id) && !known.has(id)))) { units[i] = { ...row, carryConstruction: true }; grown = true; }
+  }
+  return { ...tables, unit: units, weapon: weapons };
+}
+
 // `tables` is { unit: rows, pilot: rows, weapon: rows }. The result is the plain object that is written to the file.
+// options.shippedUnits: the numbers of the units that every disc of this kind holds; unchanged they are no edits.
+// options.aliceDeclined: the player left ALICE out although one of her units is here.
 export function buildPreset({ gameId, releaseId = null, createdAt = new Date() }, tables, options = {}) {
   if (!PRESET_GAME_IDS.includes(gameId)) fail("PRESET_UNKNOWN_GAME");
   const preset = {
@@ -223,12 +260,11 @@ export function buildPreset({ gameId, releaseId = null, createdAt = new Date() }
     base: { releaseId: typeof releaseId === "string" && RELEASE_ID.test(releaseId) ? releaseId : null },
     createdAt: createdAt instanceof Date && Number.isFinite(createdAt.getTime()) ? createdAt.toISOString() : null,
   };
-  const referencedClones=new Set(diffEditorRows('unit',tables?.unit??[],{...options,gameId,includeNativeConstruction:true}).flatMap(change=>[
-    ...change.fields.filter(e=>isUnitWeaponField(e.field)).map(e=>e.to),...(change.weaponAdditions?.to??[]),
-  ]));
+  options = { ...options, gameId, includeNativeConstruction: true, includeConstructions: true };
+  tables = withNeededAdditions(tables, options);
+  if (options.aliceDeclined === true) tables.alice = (tables.alice ?? []).map((row) => ({ ...row, declined: true }));
   for (const kind of PRESET_KINDS) {
-    const sourceRows=tables?.[kind]??[],rows=kind==='weapon'?sourceRows.map(row=>row.weaponClone&&referencedClones.has(row.recordIndex)?{...row,pendingWeaponClone:row.weaponClone.sourceRecordIndex}:row):sourceRows;
-    const changes = diffEditorRows(kind, rows, {...options,gameId,includeNativeConstruction:true});
+    const changes = diffEditorRows(kind, tables?.[kind] ?? [], options);
     if (["upgrade", "reward", "terrain", "deployment", "event", "objective", "reinforcement", "roster", "dialogue", "glyph", "map", "collection", "alice", "debug", "critical", "beam"].includes(kind) && changes.length === 0) continue;
     preset[PRESET_TABLE_KEYS[kind]] = changes.map((change) => {
       const entry = {
@@ -362,7 +398,7 @@ function parseEntry(kind, value, index, gameId) {
   const recordIndex = ownData(value, "recordIndex");
   const scenarioKind = ["deployment", "event", "objective", "reinforcement", "roster", "dialogue", "map"].includes(kind);
   if (scenarioKind ? !scenarioRecordIndexAllowed(kind, recordIndex)
-    : !Number.isSafeInteger(recordIndex) || recordIndex < (kind === "terrain" ? 0 : 1) || recordIndex > RECORD_INDEX_MAX) fail("PRESET_BAD_RECORD", details);
+    : !Number.isSafeInteger(recordIndex) || recordIndex < (["terrain", "upgrade", "reward"].includes(kind) ? 0 : 1) || recordIndex > RECORD_INDEX_MAX) fail("PRESET_BAD_RECORD", details);
   if(['glyph','debug','critical','beam'].includes(kind)&&recordIndex!==1)fail("PRESET_BAD_RECORD",details);
   if(kind==='debug'&&gameId!=='srwf-final')fail("PRESET_BAD_RECORD",details);
   const recordDetails = { kind, recordIndex };
@@ -519,7 +555,8 @@ function abilityPairs(values, overrides = new Map()) {
 // preset may name a locked id at all. Both apply modes are checked, since applying only some of the changes of one unit can
 // leave another slot empty than applying all of them. One refused change of the four slots refuses all of them.
 function guardUnitAbilities(items, row) {
-  const group = items.filter((item) => ABILITY_FIELD.test(item.field) && item.status !== "skip");
+  // A value the row already has is no change: a preset that brings the Fourth pair names the form change of both.
+  const group = items.filter((item) => ABILITY_FIELD.test(item.field) && !["skip", "same"].includes(item.status));
   if (group.length === 0) return;
   const namesLockedId = group.some((item) => ABILITY_ID_FIELD.test(item.field)
     && (isLockedUnitAbility(item.from) || isLockedUnitAbility(item.to)));
@@ -542,8 +579,10 @@ function judge(current, from, to, same = (left, right) => left === right) {
 
 function planField(kind, item, row, gameId, unitCount, objectiveContext,validateText,speakerOptions) {
   const textField=kind==='glyph'&&item.field==='characters'||kind==='dialogue'&&['text','pagesJson','afterDialogueJson'].includes(item.field)||kind==='weapon'&&item.field==='name';
+  // Every preset with a weapon copy carries its name; repeating it is no edit, even where names are read-only.
+  if(kind==='weapon'&&item.field==='name'&&item.to===row.name){item.current=row.name;item.status='same';return item;}
   if(kind==='dialogue'&&item.field==='speakerId'){if(validateScenarioDialogueSpeaker(row,item.to,{speakerOptions}).valid!==true)return skipItem(item,'speaker-domain');}
-  else if(textField&&typeof validateText==='function'){try{if(validateText(kind,row,item.to,item.field)?.valid!==true)return skipItem(item,'text-domain');}catch{return skipItem(item,'text-domain');}}
+  else if(textField&&typeof validateText==='function'){let result=null;try{result=validateText(kind,row,item.to,item.field);}catch{}if(result?.valid!==true)return skipItem(item,'text-domain',result?.message);}
   else if(['dialogue','glyph'].includes(kind))return skipItem(item,'text-domain');
   if(kind==='weapon'&&item.field==='name'&&typeof validateText!=='function'){try{if(row.nameEditable!==true)throw Error();encodeEditorText(item.to,{gameId,maxBytes:32});}catch{return skipItem(item,'read-only');}}
   if(kind==='beam'&&item.to===1&&row.canEnable===false)return skipItem(item,'weapon-domain');
@@ -668,9 +707,11 @@ function guardSharedPilotBudgets(items, rows, modes = [["apply"], ["apply", "con
   }
 }
 
-function skipItem(item, reason) {
+// `detail` is the editor's own sentence about this value, where it has one.
+function skipItem(item, reason, detail = null) {
   item.status = "skip";
   item.reason = reason;
+  if (detail) item.detail = detail; else delete item.detail;
   return item;
 }
 
@@ -684,8 +725,9 @@ function guardTextBudget(items,session){
    if(kind==='dialogue'){const pagesJson=edits.find(item=>item.field==='pagesJson')?.to??row.pagesJson??'',text=edits.find(item=>item.field==='text')?.to??row.text,after=edits.find(item=>item.field==='afterDialogueJson')?.to??row.afterDialogueJson??'',result=[];if(pagesJson!==(row.original?.pagesJson??'')||text!==row.original?.text||(row.pagesJson??'')!==(row.original?.pagesJson??'')||row.text!==row.original?.text)result.push({kind,row,field:pagesJson?'pagesJson':'text',text:pagesJson||text});if(after!==(row.original?.afterDialogueJson??'')||(row.afterDialogueJson??'')!==(row.original?.afterDialogueJson??''))result.push({kind,row,field:'afterDialogueJson',text:after});return result;}
    const field=kind==='weapon'?'name':'characters',text=edits[0]?.to??row[field];return kind==='glyph'||text!==row.original?.[field]||row[field]!==row.original?.[field]?[{kind,row,text}]:[];
   }));
-  try{if(session.validateTextBatch(texts)?.valid===true)continue;}catch{}
-  for(const item of textItems)skipItem(item,'text-domain');return;
+  let result=null;try{result=session.validateTextBatch(texts);}catch{}
+  if(result?.valid===true)continue;
+  for(const item of textItems)skipItem(item,'text-domain',result?.message);return;
  }
 }
 function guardAllyReinforcements(items,session){
@@ -800,7 +842,9 @@ function planEntry(kind, entry, row, isAlias, gameId, unitCount, globalObjective
   const listOnlyPilot = kind === "pilot" && row?.recordKind === "hero-list-template" && row.statsValid === false;
   const recordReason = !row ? (isAlias ? "alias" : "missing")
     : row.editable === false || row.statsValid === false && !listOnlyPilot ? "read-only" : null;
-  if (recordReason) return items.map((item) => skipItem(item, recordReason));
+  // A switch that cannot be moved here but already stands as the file wants it leaves nothing out.
+  if (recordReason) return items.map((item) => recordReason === "read-only" && item.field === "enabled" && row.enabled === item.to
+    ? Object.assign(item, { current: item.to, status: "same" }) : skipItem(item, recordReason));
   for (const item of items) {
     if (item.field === "skills") planSkills(item, row, gameId);
     else if (item.field === "spirits") planSpirits(item, row);
@@ -907,6 +951,12 @@ function planEntry(kind, entry, row, isAlias, gameId, unitCount, globalObjective
   return items;
 }
 
+// Whether these changes put ALICE on board, in one of the two apply modes.
+function crewsAlice(items, row) {
+  const rides = (statuses) => { const wanted = { ...row, ...Object.fromEntries(items.filter((item) => statuses.includes(item.status)).map((item) => [item.field, item.to])) }; return wanted.enabled === 1 && wanted.crewEnabled === 1; };
+  return !rides([]) && [["apply"], ["apply", "conflict"]].some(rides);
+}
+
 // `session` is { gameId, units, pilots, weapons, pilotAliases } with the rows the screen edits (each with `original`, and
 // pilots with `originalSkillEntries`). Returns { gameId, releaseId, items, counts, skipReasons }; every item is
 // { kind, recordIndex, name, field ("skills" for a skill list), from, to, current, status, reason }.
@@ -931,9 +981,21 @@ function linkCruiserConstructions(virtualUnits,constructionItems,originalUnits,c
  linked.forEach((row,i)=>{if(row!==virtualUnits[i]){virtualUnits[i]=row;if(candidates?.has(row.recordIndex))candidates.set(row.recordIndex,row);}});
 }
 
-export function planPresetApplication(preset, session, { finalTransferMap = null } = {}) {
+// Added units and weapon copies get numbers that are free in the session (editor-renumber.mjs), unless `renumber` is off:
+// then the caller has aligned the numbers itself. `only` names the records of the file to take, as plan.waiting of an
+// earlier plan does: those that wait for the Fourth cartridge.
+export function planPresetApplication(preset, session, options = {}) {
+  const plan = planOnce(preset, session, options);
+  // A copy stays when only its name cannot be written here: it keeps the name of the weapon it was made from.
+  const unnamed = new Map(plan.items.filter((item) => item.kind === "weapon" && item.field === "name" && item.reason === "text-domain").map((item) => [item.recordIndex, item]));
+  const copies = plan.items.filter((item) => item.kind === "weapon" && item.field === "construction" && unnamed.has(item.recordIndex));
+  if (!copies.length) return plan;
+  return planOnce(preset, session, options, copies.map((item) => unnamed.get(item.recordIndex)));
+}
+
+function planOnce(preset, session, { finalTransferMap = null, renumber = true, only = null } = {}, unnamed = []) {
   if (!preset || !PRESET_GAME_IDS.includes(preset.gameId) || !preset.entries) fail("PRESET_WRONG_FORMAT");
-  let transfer = null;
+  let transfer = null, waiting = [];
   if (preset.gameId !== session?.gameId) {
     if (finalTransferMap && preset.gameId === 'srwf-f' && session?.gameId === 'srwf-final') {
       transfer = prepareFinalBalanceTransfer(preset, session, finalTransferMap);
@@ -941,6 +1003,19 @@ export function planPresetApplication(preset, session, { finalTransferMap = null
     } else fail("PRESET_OTHER_GAME", { presetGame: preset.gameId, sessionGame: session?.gameId ?? null });
   }
   const items = transfer ? [...transfer.skipped] : [];
+  if (renumber) {
+    const moved = renumberPreset(preset, session);
+    preset = moved.preset;
+    waiting = moved.waiting;
+    items.push(...moved.lost);
+  }
+  if (unnamed.length) {
+    const names = new Map(sessionRows(session, "weapon").map((row) => [row.recordIndex, row.name]));
+    const plain = (entry) => Object.freeze({ ...entry, fields: entry.fields.filter((item) => item.field !== "name"),
+      construction: Object.freeze({ ...entry.construction, seed: Object.freeze({ ...entry.construction.seed, name: names.get(entry.construction.to) }) }) });
+    preset = { ...preset, entries: { ...preset.entries, weapon: preset.entries.weapon.map((entry) => entry.construction && unnamed.some((item) => item.recordIndex === entry.recordIndex) ? plain(entry) : entry) } };
+    items.push(...unnamed.map((item) => ({ ...item })));
+  }
   const weaponCloneItems=new Map(),virtualWeapons=[...sessionRows(session,'weapon')];
   for(const entry of preset.entries.weapon??[]){
     if(!entry.construction)continue;
@@ -956,7 +1031,7 @@ export function planPresetApplication(preset, session, { finalTransferMap = null
     const item={kind:'unit',recordIndex:entry.recordIndex,name:entry.name,field:'construction',from:null,to:entry.construction.to,loadoutVersion:entry.construction.loadoutVersion??0,previousVersion:entry.construction.previousVersion,source:entry.construction.source,
       current:row?.construction?.preset??null,currentLoadoutVersion:row?.construction?row.construction.loadoutVersion??0:null,status:null,reason:null};
     if(item.current===item.to){
-      if(item.currentLoadoutVersion===item.loadoutVersion){item.status=item.source==='srw4-rev1'&&row.srw4Native!==true?'apply':'same';if(item.status==='apply')virtualUnits[at]=withNativeConstruction({...row},item,session.gameId);}
+      if(item.currentLoadoutVersion===item.loadoutVersion){item.status=item.source==='srw4-rev1'&&row.srw4Native!==true?'apply':'same';if(item.status==='apply')virtualUnits[at]=withNativeConstruction({...row},item,session);}
       else if(item.loadoutVersion===2&&item.previousVersion===item.currentLoadoutVersion)try{
         const p=unitConstructionPreset(item.to),donor=virtualUnits.find(r=>r.recordIndex===p.donor);
         virtualUnits[at]=constructUnitUpgradeRow(row,donor,session.gameId,virtualWeapons);item.status='apply';
@@ -965,18 +1040,19 @@ export function planPresetApplication(preset, session, { finalTransferMap = null
     }
     else try{
       const p=unitConstructionPreset(item.to),donor=virtualUnits.find(row=>row.recordIndex===p?.donor);
-      virtualUnits[at]=withNativeConstruction(constructUnitRow(row,donor,item.to,session.gameId,virtualWeapons,item.loadoutVersion),item,session.gameId);item.status='apply';
+      virtualUnits[at]=withNativeConstruction(constructUnitRow(row,donor,item.to,session.gameId,virtualWeapons,item.loadoutVersion),item,session);item.status='apply';
     }catch{skipItem(item,'construction-domain');}
     constructionItems.set(entry.recordIndex,item);
   }
   linkCruiserConstructions(virtualUnits,constructionItems,sessionRows(session,'unit'));
-  const planningSession={...session,units:virtualUnits,weapons:virtualWeapons};
+  const planningSession={...session,units:virtualUnits,weapons:virtualWeapons},ridden=virtualUnits.some(isAliceUnit);
   const unitCount=sessionRows(session,'unit').reduce((maximum,row)=>Number.isInteger(row.recordIndex)?Math.max(maximum,row.recordIndex+1):maximum,0);
   const objectiveContext=Object.freeze({gameId:session.gameId,unitCount,pilotContext:ownData(ownData(session,'scenarioObjectiveContext'),'pilotContext')??null,regionContexts:ownData(ownData(session,'scenarioObjectiveContext'),'regionContexts')});
+  let beamReady=false;
   for (const kind of PRESET_KINDS) {
     if(kind==='beam'){
       const pending=virtualUnits.map(row=>({...row,...Object.fromEntries(items.filter(item=>item.kind==='unit'&&item.recordIndex===row.recordIndex&&['apply','conflict','same'].includes(item.status)&&(isUnitWeaponField(item.field)||item.field==='weaponAdditions')).map(item=>[item.field,item.to]))}));
-      const beamReady=exSBeamCloneIds(pending,virtualWeapons).length>0;
+      beamReady=exSBeamCloneIds(pending,virtualWeapons).length>0;
       planningSession.exsBeamPoses=sessionRows(session,'beam').map(row=>beamReady&&row.sourceAvailable===true?{...row,editable:true,canEnable:true,pendingPrerequisite:row.editable!==true}:row);
     }
     const rows = new Map(sessionRows(planningSession, kind).map((row) => [row.recordIndex, row]));
@@ -989,24 +1065,33 @@ export function planPresetApplication(preset, session, { finalTransferMap = null
         ||CRITERIA_FIELDS.some(key=>Number.isInteger(rows.get(index)?.[key])&&(rows.get(index)[key]>=REGION_RULE_TAG||rows.get(index)[key]<=0xffff&&(rows.get(index)[key]&0xfc00)===0x4000)))
         &&(!entry.identity||!/^objective:1:[a-f0-9]{64}$/.test(entry.identity)))identityReason='identity-missing';
       if (!entry.construction && entry.identity && rows.get(index)?.identity !== entry.identity
-        && !(["deployment", "event", "objective", "unit", "weapon"].includes(kind) && rows.get(index)?.identityAliases?.includes(entry.identity))) {
+        && !(["deployment", "event", "objective", "unit", "weapon", "glyph"].includes(kind) && rows.get(index)?.identityAliases?.includes(entry.identity))) {
         // Scenario locations are part of their identity. Never remap them by a
         // repeated body/plane hash or by a display name across another layout.
         const matches = ["deployment", "event", "objective", "reinforcement", "roster", "dialogue", "map"].includes(kind) ? [] : [...rows.values()].filter((row) => row.identity === entry.identity || ["unit", "weapon"].includes(kind) && row.identityAliases?.includes(entry.identity));
         if (matches.length === 1) index = matches[0].recordIndex;
         else identityReason = matches.length === 0 ? "identity-missing" : "identity-ambiguous";
       }
+      if(kind==='terrain'&&session.gameId==='srwf-final'&&NIGHTLY_TERRAIN_ROWS.includes(index)&&entry.name&&rows.get(index)&&rows.get(index).name!==entry.name)identityReason='terrain-use';
       const seedFields=kind==='weapon'&&entry.construction?.seed?Object.entries(entry.construction.seed).filter(([key])=>!entry.fields.some(e=>e.field===key)).map(([field,value])=>({field,from:value,to:value})):[];
       const planned = planEntry(kind, { ...entry, fields:[...entry.fields,...seedFields],recordIndex: index }, rows.get(index) ?? null, aliases.has(index), session.gameId,unitCount,objectiveContext,session.validateText,session.dialogueSpeakerOptions);
+      // Without a unit to ride ALICE has to wait for one: the writer refuses a crew of nobody.
+      const riderless=kind==='alice'&&!ridden&&(waiting.some(isAliceUnit)?'cartridge':crewsAlice(planned,rows.get(index))?session.nativeReady===false?'cartridge':'alice-alone':null);
+      // The cannon it corrects comes with the cartridge.
+      const poseless=kind==='beam'&&!beamReady&&session.nativeReady===false&&rows.get(index)?.sourceAvailable===true&&planned.some(item=>item.status==='skip')?'cartridge':null;
       const constructionItem=kind==='unit'?constructionItems.get(entry.recordIndex):kind==='weapon'?weaponCloneItems.get(entry.recordIndex):null;
+      const inFile=entry.fileIndex??entry.recordIndex;
+      for(const item of constructionItem?[constructionItem,...planned]:planned)if(item.recordIndex!==inFile)item.movedFrom=inFile;
       if(constructionItem)items.push(constructionItem);
       if(kind==='weapon'&&constructionItem&&planned.some(e=>e.status==='skip'))skipItem(constructionItem,'construction-domain');
       for (const item of planned) {
         if(constructionItem?.status==='skip')skipItem(item,'construction-domain');
         if (identityReason) skipItem(item, identityReason);
-        if (index !== entry.recordIndex) item.movedFrom = entry.recordIndex;
+        if (riderless || poseless) skipItem(item, riderless || poseless);
+        if (entry.blocked) skipItem(item, entry.blocked);
       }
-      items.push(...planned);
+      // A stored value of a copy that is here already is nobody's change.
+      items.push(...planned.filter(item=>item.status!=='same'||!seedFields.some(seed=>seed.field===item.field)));
     }
   }
   guardDialogueSpeakers(items,session);
@@ -1029,6 +1114,12 @@ export function planPresetApplication(preset, session, { finalTransferMap = null
   }
   const counts = { apply: 0, conflict: 0, same: 0, skip: 0 };
   const skipReasons = {};
+  const fileKey = (item) => `${item.kind}:${item.movedFrom ?? item.recordIndex}`;
+  if (only) items.splice(0, items.length, ...items.filter((item) => only.has(fileKey(item))));
+  const later = new Set(items.filter((item) => item.reason === "cartridge").map(fileKey));
+  // A record that is only made by this plan holds nothing yet: what its file says about it is applied, not found here.
+  const made = new Set(items.filter((item) => item.field === "construction" && item.status === "apply").map((item) => `${item.kind}:${item.recordIndex}`));
+  for (const item of items) if (item.status === "same" && made.has(`${item.kind}:${item.recordIndex}`)) item.status = "apply";
   for (const item of items) {
     counts[item.status] += 1;
     if (item.status === "skip") skipReasons[item.reason] = (skipReasons[item.reason] ?? 0) + 1;
@@ -1041,6 +1132,7 @@ export function planPresetApplication(preset, session, { finalTransferMap = null
     items: Object.freeze(items),
     counts: Object.freeze(counts),
     skipReasons: Object.freeze(skipReasons),
+    ...(later.size ? { waiting: later } : {}),
   });
 }
 
@@ -1067,8 +1159,9 @@ export const PRESET_APPLY_MODES = Object.freeze(["all", "matching"]);
 // Applies a plan to the rows of the session it was made for: "matching" takes the changes whose `from` is the session's
 // value, "all" also the conflicts. Only the rows' pending values change, exactly as edits on the screen would; nothing is
 // written to an image. Returns { applied, records: [{ kind, recordIndex }] }.
-function withNativeConstruction(row,item,gameId){
- if(item.source==='srw4-rev1'){const icon=srw4NativeIconId(item.to,gameId);if(icon===null)throw Error('unsupported native unit');row.srw4Native=true;row.mapIcon=icon;}return row;
+// The v0.4 discs keep the imported map icons at their own cells, so the session may name another resolver.
+function withNativeConstruction(row,item,session){
+ if(item.source==='srw4-rev1'){const icon=(session.nativeIconId??srw4NativeIconId)(item.to,session.gameId);if(icon===null)throw Error('unsupported native unit');row.srw4Native=true;row.mapIcon=icon;}return row;
 }
 
 export function applyPresetPlan(plan, session, mode) {
@@ -1095,7 +1188,7 @@ export function applyPresetPlan(plan, session, mode) {
       const p=unitConstructionPreset(item.to),donor=virtualUnits.find(row=>row.recordIndex===p?.donor);
       const sameNative=item.source==='srw4-rev1'&&row?.construction?.preset===item.to&&(row.construction.loadoutVersion??0)===item.loadoutVersion;
       if(row?.construction&&!sameNative&&(row.construction.preset!==item.to||(row.construction.loadoutVersion??0)!==item.previousVersion))throw Error();
-      const candidate=withNativeConstruction(sameNative?{...row}:row?.construction?constructUnitUpgradeRow(row,donor,session.gameId,virtualWeapons):constructUnitRow(row,donor,item.to,session.gameId,virtualWeapons,item.loadoutVersion),item,session.gameId);virtualUnits[at]=candidate;candidates.set(item.recordIndex,candidate);
+      const candidate=withNativeConstruction(sameNative?{...row}:row?.construction?constructUnitUpgradeRow(row,donor,session.gameId,virtualWeapons):constructUnitRow(row,donor,item.to,session.gameId,virtualWeapons,item.loadoutVersion),item,session);virtualUnits[at]=candidate;candidates.set(item.recordIndex,candidate);
     }catch{for(const dependent of items.filter(entry=>entry.kind==='unit'&&entry.recordIndex===item.recordIndex))skipItem(dependent,'construction-domain');}
   }
   guardCloneDependencies(items);

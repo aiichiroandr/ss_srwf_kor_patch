@@ -1,56 +1,82 @@
-import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=49eff9f8';
-import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=0e83054c';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dc9f91e';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=88384e51';
-import {SHARED_NIGHTLY_REOPEN_HASHES} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=7c580c48';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=63cac998';
-import {fieldSpecs,hashNightlyBlob,isReadFailure,recoverNightlyBaseCandidate,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=dc1867ec';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=a7ab9463';
+import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=5ff937bc';
+import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=2933e0ab';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=f2dab4e0';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=a34b6179';
+import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=7402f979';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
+import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=120b4429';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=5c92fbb0';
+import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
+import {isShippedUnit} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=853d4a49';
+import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=8df9bfb9';
+import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
+import {NIGHTLY_EDITOR_TARGETS,inspectNightlyEditorImage,nightlyEditorTargetFor} from './nightly-editor-trust.mjs?v=20261113-alicecopies1&h=2f0d0025';
 
 const sha=NIGHTLY.target.sha256;
+// Older builds and images the current build cannot vouch for: numbers only.
 const owners=new WeakMap();
+// The current builds: the stable editor core, with this module only adding
+// what a v0.4 disc needs around it (CUE layout, F-linked base, receipt).
+const fullOwners=new WeakMap();
 const hashedBases=new WeakMap();
+// What this module has just written and hashed, by the exact Blob it returned.
+const writtenHashes=new WeakMap();
 const isHashedBase=(blob,sha256)=>typeof sha256==='string'&&hashedBases.get(blob)===sha256;
-const kinds=['unit','pilot','weapon'];
-function fail(message){throw Object.assign(Error(message),{code:'EDITOR_REQUEST_INVALID'});}
-export function acceptsNightlyMainEditor(blob,descriptor,base){
- return descriptor?.gameId==='srwf-final'&&blob instanceof Blob&&
- (blob.size===NIGHTLY.target.size&&(descriptor.targetSha256===sha||base instanceof Blob)||blob.size===SOLO.target.size&&(Boolean(soloTargetStem(descriptor.targetSha256))||base?.size===SOLO.target.size));
+const LINKED_CUE_LINES=Object.freeze(['  TRACK 01 MODE1/2352','    INDEX 01 00:00:00','  TRACK 02 MODE2/2352','    INDEX 00 17:03:64','    INDEX 01 17:06:64','  TRACK 03 AUDIO','    INDEX 00 56:59:20','    INDEX 01 57:01:20','  TRACK 04 MODE1/2352','    INDEX 01 57:21:20']);
+function fail(message,code='NIGHTLY_EDITOR_FAILED',cause){throw Object.assign(Error(message,cause?{cause}:{}),{code});}
+export function acceptsNightlyMainEditor(blob,descriptor){
+ return descriptor?.gameId==='srwf-final'&&blob instanceof Blob&&nightlyEditorTargetFor(blob)!==null;
 }
-export function isNightlyMainSession(session){return owners.has(session);}
-export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBaseBlob,nightlyAlternateBaseBlob}={}){
- let base=nightlyBaseBlob??src;
- let bounded;
- // Same trusted local patch-worker handoff as the stable editor; selected
- // files and custom images still get full identity verification.
- const verifiedBuiltSolo=nightlyBaseBlob==null&&descriptor.imageKind==null
-   &&descriptor.verifiedPatchTargetSha256===SOLO.target.sha256&&descriptor.targetSha256===SOLO.target.sha256
-   &&descriptor.targetSize===SOLO.target.size&&src.size===SOLO.target.size;
- try{bounded=await openNightlyEditor(base,base===src?null:src,{signal,verifiedBuiltSolo});}
+export function isNightlyMainSession(session){return owners.has(session)||fullOwners.has(session);}
+export function isFullNightlySession(session){return fullOwners.has(session);}
+// A personal image proves its own base through the generated profile, so it
+// needs neither its unedited twin nor a receipt from this browser.
+async function inspectFullNightly(src,sha256,options){
+ const opened=await inspectNightlyEditorImage(src,{sha256,...options});
+ const baseSha=opened.view.baseTargetSha256;
+ const view={...opened.view,provenanceMode:'nightly-linked',nightlyFull:true,baseReleaseId:NIGHTLY.id,
+  acceptedReleaseMatch:sha256===baseSha,targetHash:sha256};
+ fullOwners.set(opened.session,{view});
+ if(sha256===baseSha&&src.size===NIGHTLY.target.size)hashedBases.set(src,sha256);
+ return {session:opened.session,view};
+}
+// The unedited image of an earlier build only has the numbers view.
+const CURRENT=new Set([...Object.keys(NIGHTLY_EDITOR_TARGETS),SOLO_SRW4_HASH]);
+const BROKEN_DISC=/^EDITOR_(?:GAME_MISMATCH|IMAGE_|ISO_|SECTOR_)/;
+const isEarlierBuild=sha256=>!CURRENT.has(sha256)&&nightlyBuildStem(sha256)!==null;
+export async function inspectNightlyMainEditor(src,descriptor,{signal,onProgress,readInSlices}={}){
+ // The local patch worker has just verified this exact output against its
+ // manifest; every file the person picked is hashed in full here.
+ const sourceSha=writtenHashes.get(src)??(descriptor.imageKind==null&&descriptor.verifiedPatchTargetSha256===descriptor.targetSha256
+  &&descriptor.targetSha256===nightlyEditorTargetFor(src,descriptor.targetSha256)&&descriptor.targetSize===src.size
+  ?descriptor.targetSha256:await hashNightlyBlob(src,signal,{onProgress,readInSlices}));
+ let refusal=null;
+ if(!isEarlierBuild(sourceSha))try{return await inspectFullNightly(src,sourceSha,{signal,onProgress});}
  catch(error){
   signal?.throwIfAborted();
-  if(error?.code==='NIGHTLY_BASE_UNKNOWN'&&descriptor.imageKind==='local'&&nightlyBaseBlob==null){
-   try{
-    const receipts=descriptor.customOutputReceipts;
-    const receipt=Array.isArray(receipts)&&receipts.slice(0,128).find(r=>r?.schema==='srwf.editor-output-receipt.v1'
-     &&r.gameId===descriptor.gameId&&r.size===src.size&&r.sha256===error.sha256);
-    base=await recoverNightlyBaseCandidate(src,{signal,references:receipt?.nightlyReferences});
-    // This hash came from the failed full scan of this exact local Blob.
-    bounded=await openNightlyEditor(base,src,{signal,customSha256:error.sha256});
-   }catch(reason){
-    signal?.throwIfAborted();
-    if(isReadFailure(reason)||reason?.name==='AbortError')throw reason;
-    throw Object.assign(Error('같은 버전과 연동 구성의 미편집 BIN을 편집본과 함께 선택해 주세요.',{cause:reason}),
-     {code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
-   }
-  }else{
-   if(error?.code!=='NIGHTLY_RECONSTRUCTION_MISMATCH'||!(nightlyAlternateBaseBlob instanceof Blob)||base===src)throw error;
-   base=nightlyAlternateBaseBlob;
-   bounded=await openNightlyEditor(base,src,{signal});
-  }
+  if(isReadFailure(error)||!String(error?.code).startsWith('EDITOR_'))throw error;
+  refusal=error;
+ }
+ try{return await inspectScalarNightly(src,descriptor,sourceSha,{signal,onProgress});}
+ catch(error){
+  signal?.throwIfAborted();
+  // No build claims the image. What the first check stumbled over says more
+  // only where it is the disc itself; the rest would read like a failed save.
+  throw error?.code==='NIGHTLY_RECONSTRUCTION_MISMATCH'&&BROKEN_DISC.test(refusal?.code)?refusal:error;
+ }
+}
+async function inspectScalarNightly(src,descriptor,actual,{signal,onProgress}){
+ let base,bounded;
+ try{
+  // The shipped data in the image and every byte outside it name its build.
+  ({base}=await proveNightlyBase(src,{signal,onProgress}));
+  bounded=await openNightlyEditor(base,src,{signal,customSha256:actual});
+ }catch(reason){
+  signal?.throwIfAborted();
+  if(isReadFailure(reason)||reason?.name==='AbortError')throw reason;
+  fail('공개된 v0.4 빌드에서 수치만 바꾼 BIN으로 확인되지 않습니다. 다른 도구로 고쳤거나 파일이 손상됐을 수 있습니다.','NIGHTLY_RECONSTRUCTION_MISMATCH',reason);
  }
  const baseSha=bounded.baseSha256;
- if(!soloTargetStem(baseSha)&&!SHARED_NIGHTLY_REOPEN_HASHES.includes(baseSha))fail('이전 Nightly 빌드입니다. 같은 버전에서 내보낸 편집값이나 지원되는 Nightly BIN을 선택해 주세요.');
  const rows={units:[],pilots:[],weapons:[]};
  const names={unit:'units',pilot:'pilots',weapon:'weapons'};
  for(const {kind,id,name,identity,stock,values} of bounded.rows){
@@ -58,8 +84,6 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBas
   if(!names[kind]||fields.some(field=>!Object.hasOwn(fieldSpecs[kind],field)))fail('Nightly 대응표를 읽지 못했습니다.');
   rows[names[kind]].push({recordIndex:id,name,identity,editable:true,...values,nightlyEditableFields:fields,nightlyStock:stock});
  }
- // openNightlyEditor already hashed a custom image in full; do not read it twice.
- const actual=base===src?baseSha:bounded.customSha256??await hashNightlyBlob(src,signal);
  const sessionToken='nightly-linked:'+actual+':'+globalThis.crypto.randomUUID();
  const session={sessionToken,sourceBlob:src,descriptor:{...descriptor,targetSha256:actual,targetSize:src.size,baseTargetSha256:baseSha}};
  const view={
@@ -69,17 +93,76 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,nightlyBas
   pilotAliases:[],unitAbilityNames:[],pilotAbilityNames:[],partNames:[],
  };
  owners.set(session,{bounded,base,view});
- // Same-worker proof that this exact linked base Blob hashed to baseSha here.
- if(base.size===NIGHTLY.target.size&&!verifiedBuiltSolo)hashedBases.set(base,baseSha);
+ // Same-worker proof that this exact linked Blob hashed to baseSha here.
+ if(src.size===NIGHTLY.target.size&&actual===baseSha)hashedBases.set(base,baseSha);
  return {session,view};
+}
+// Neither file is loaded before a move is asked for, so without a connection it
+// ends here already, for the same reason as at the patch itself.
+export async function loadNightlyUpdate(signal){
+ try{
+  const [code,index]=await Promise.all([import('./nightly-old-upgrade.mjs?v=20261113-alicecopies1&h=c3bdf874'),import('./nightly-upgrades.mjs?v=20261113-alicecopies1&h=3e398df1')]);
+  return {...code,...index};
+ }catch(cause){
+  signal?.throwIfAborted();
+  fail('v0.4 업데이트 파일을 내려받지 못했습니다.','NIGHTLY_UPDATE_UNAVAILABLE',cause);
+ }
+}
+// The newest build of the same kind, made from an image that opened for its
+// numbers only. It needs that image and a small patch from this site, and holds
+// the shipped numbers: the page puts the edits on it.
+export async function upgradeNightlyMainEditor(session,{signal,onProgress}={}){
+ const data=owners.get(session);
+ if(!data)fail('검증된 이전 v0.4 BIN을 먼저 열어 주세요.','EDITOR_SESSION_MISSING');
+ const {NIGHTLY_UPGRADES,fetchUpgradePatch,nightlyKind,upgradeEntry,upgradeNightlyDisc}=await loadNightlyUpdate(signal);
+ const baseSha=data.view.baseTargetSha256;
+ const entry=upgradeEntry(NIGHTLY_UPGRADES,nightlyKind(Boolean(soloTargetStem(baseSha)),Boolean(nightlySrw4Installed(baseSha))));
+ onProgress?.({phase:'upgrade-download',indeterminate:true});
+ const patch=await fetchUpgradePatch(entry.patch,{signal});
+ onProgress?.({phase:'upgrade-apply',indeterminate:true});
+ const outputBlob=await upgradeNightlyDisc(data.base,patch,entry,{signal,onProgress:({processed,total})=>onProgress?.({phase:'upgrade-apply',processed,total})});
+ return {outputBlob};
 }
 function requireRequest(session,request){
  const data=owners.get(session),keys=Object.keys(request??{});
  if(!data||request?.sessionToken!==session.sessionToken||keys.length!==2||!keys.includes('nightlyEdits')||
-  !Array.isArray(request.nightlyEdits))fail('Nightly에서 검증된 수치 및 이동 후 공격(P) 변경만 저장할 수 있습니다.');
+  !Array.isArray(request.nightlyEdits))fail('이전 v0.4 빌드에서는 수치 및 이동 후 공격(P) 변경만 저장할 수 있습니다.','EDITOR_REQUEST_INVALID');
  return data;
 }
-export async function exportNightlyMainEditor(session,request,{signal,onProgress}={}){
+function nightlyCueText(name,baseSha){
+ return ['FILE "'+name+'.bin" BINARY',...(soloTargetStem(baseSha)?[...SOLO_CUE_TRACKS]:LINKED_CUE_LINES),''].join('\r\n');
+}
+// The edits and the stages of the connected cartridge, not hashed yet. The map's
+// writer pins the shipped boot page, and the roster comes with ALICE; what this
+// disc has set differently is put back behind both. The routine that hands out
+// the units is packed into the same file as the edits, so the budget is measured
+// again behind it.
+async function composeLinkedRoster(session,srw4,request,options){
+ const {signal,onProgress,onBudget}=options,unhashed=outputBlob=>({outputBlob,targetSha256:null});let budget=null;
+ const draft=await exportLinkedDraft(session,request,{...options,onBudget:value=>{budget=value;onBudget?.(value);}});
+ const written=await aroundShippedBoot(draft.outputBlob,outputBlob=>writeNightlySrw4Image({outputBlob},srw4,{signal,onProgress,verifyOutput:unhashed}),{signal});
+ const {outputBlob,changedSectors}=await matchRosterGrant(written.outputBlob,{signal});
+ // An untouched disc has not measured anything yet.
+ budget??=await preflightEditedImage(session,request,options);
+ const {tsr}=await locateIsoFiles(outputBlob,signal,['TSR.BIN']),usedBytes=tsrStreamEnd(await readCdUserExtent(outputBlob,tsr.extentLba,tsr.byteLength,{signal}));
+ budget={...budget,rows:budget.rows.map(row=>row.id==='tsr-disk'?{...row,usedBytes,remainingBytes:row.limitBytes-usedBytes}:row)};
+ onBudget?.(budget);
+ return {result:{...draft,outputBlob,srw4Installed:true,bytesChanged:draft.bytesChanged+written.bytesChanged+(written.changedSectors.length+changedSectors.length)*2352},budget};
+}
+async function exportLinkedRoster(session,{view,srw4},request,options){
+ const {signal,onProgress}=options,{result}=await composeLinkedRoster(session,srw4,request,options),{outputBlob}=result,{size}=outputBlob;
+ onProgress?.({phase:'output-hash',indeterminate:true});
+ const sha256=await hashNightlyBlob(outputBlob,signal,{onProgress});
+ return {...result,size,sha256,receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:view.baseTargetSha256,sha256,size}};
+}
+async function exportFullNightly(session,full,request,options){
+ const result=await (full.srw4?exportLinkedRoster(session,full,request,options):exportEditedImage(session,request,options)),baseSha=full.view.baseTargetSha256;
+ if(result.outputBlob!==session.sourceBlob)writtenHashes.set(result.outputBlob,result.sha256);
+ return {...result,cueText:nightlyCueText((soloTargetStem(baseSha)??NIGHTLY.target.filename.replace(/\.bin$/i,''))+'-custom-'+result.sha256.slice(0,8),baseSha)};
+}
+export async function exportNightlyMainEditor(session,request,options={}){
+ const {signal,onProgress}=options,full=fullOwners.get(session);
+ if(full)return exportFullNightly(session,full,request,options);
  const data=requireRequest(session,request);
  const {bounded,view,base}=data;
  let {srw4}=data;
@@ -88,9 +171,6 @@ export async function exportNightlyMainEditor(session,request,{signal,onProgress
   signal?.throwIfAborted();
   data.srw4=srw4=prepared;
  }
- // The carryover worker authenticates a personal BIN against the unedited
- // linked image. Adding Fourth changes that base before applying edits.
- let linkedBaseBlob=SHARED_NIGHTLY_REOPEN_HASHES.includes(view.baseTargetSha256)?base:null;
  let written;
  if(srw4?.roster){
   const clean=srw4.output??await writeNightlySrw4Image({outputBlob:base,targetSha256:view.baseTargetSha256},srw4,{signal,onProgress});
@@ -98,7 +178,6 @@ export async function exportNightlyMainEditor(session,request,{signal,onProgress
   if(clean.targetSha256!==expected)fail('제4차 연결을 저장한 BIN이 검증본과 일치하지 않습니다.');
   signal?.throwIfAborted();
   srw4.output=clean;
-  if(linkedBaseBlob)linkedBaseBlob=clean.outputBlob;
   const preset=bounded.preset(request.nightlyEdits);
   const edited=Object.values(preset.entries).some(rows=>rows.length)
    ?await writeNightlyPreset(clean.outputBlob,preset,{signal}):null;
@@ -108,26 +187,34 @@ export async function exportNightlyMainEditor(session,request,{signal,onProgress
  }
  const size=written.outputBlob.size,sha256=written.targetSha256;
  const name=bounded.stem+'-custom-'+sha256.slice(0,8);
- const cueText=soloTargetStem(view.baseTargetSha256)?['FILE "'+name+'.bin" BINARY',...SOLO_CUE_TRACKS,''].join('\r\n'):['FILE "'+name+'.bin" BINARY','  TRACK 01 MODE1/2352','    INDEX 01 00:00:00','  TRACK 02 MODE2/2352','    INDEX 00 17:03:64','    INDEX 01 17:06:64','  TRACK 03 AUDIO','    INDEX 00 56:59:20','    INDEX 01 57:01:20','  TRACK 04 MODE1/2352','    INDEX 01 57:21:20',''].join('\r\n');
+ const cueText=nightlyCueText(name,view.baseTargetSha256);
  return {outputBlob:written.outputBlob,size,sha256,bytesChanged:written.bytesChanged??0,cueText,
-  ...(linkedBaseBlob?{linkedBaseBlob}:{}),
-  receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:view.baseTargetSha256,sha256,size,
-   ...(written.nightlyReferences?{nightlyReferences:written.nightlyReferences}:{})},safetyWarnings:[]};
+  receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:view.baseTargetSha256,sha256,size},safetyWarnings:[]};
 }
 export async function preflightNightlyMainEditor(session,request,options={}){
+ const full=fullOwners.get(session);
+ if(full&&!full.srw4)return preflightEditedImage(session,request,options);
+ if(full){const {result,budget}=await composeLinkedRoster(session,full.srw4,request,options);return {...budget,safetyWarnings:result.safetyWarnings};}
  await exportNightlyMainEditor(session,request,options);
  return {schema:'srwf.editor-storage-budget.v1',canExport:true,rows:[],safetyWarnings:[]};
 }
 export function previewNightlyMainRecord(session,kind,id,options){
+ if(fullOwners.has(session))return previewEditorRecord(session,kind,id,options);
  const data=owners.get(session);
- if(!data)fail('검증된 Nightly 편집 세션을 찾을 수 없습니다.');
+ if(!data)fail('검증된 Nightly 편집 세션을 찾을 수 없습니다.','EDITOR_SESSION_MISSING');
  return data.bounded.preview(kind,id,options);
 }
-export function nightlyMainBase(session){return owners.get(session)?.base;}
+
+export function prepareNightlyMainSrw4(blob,options={}){
+ return fullOwners.has(options.session)?prepareSrw4EditorSource(blob,options):blob;
+}
 
 export async function attachNightlyMainSrw4(session,prepared,{signal,onProgress,linkedPreviewBlob}={}){
+ const full=fullOwners.get(session);
+ if(full?.view.linkedDisc)return attachLinkedSrw4(session,full,prepared,signal);
+ if(full)return attachSrw4EditorSource(session,prepared,{signal,onProgress});
  const data=owners.get(session);
- if(!data)fail('검증된 나이틀리 세션을 먼저 열어 주세요.');
+ if(!data)fail('검증된 나이틀리 세션을 먼저 열어 주세요.','EDITOR_SESSION_MISSING');
  const baseHash=data.view.baseTargetSha256;
  if(baseHash!==SOLO.target.sha256&&baseHash!==NIGHTLY.target.sha256&&!nightlySrw4Installed(baseHash))
   fail('제4차 ROM을 연결하려면 최신 v0.4 나이틀리 BIN을 열어 주세요.');
@@ -141,7 +228,20 @@ export async function attachNightlyMainSrw4(session,prepared,{signal,onProgress,
  data.srw4=connection;
  return connection.catalog;
 }
+// The linked disc already holds the units. Connecting the cartridge adds the
+// stages that hand them out, on top of whatever else the disc has edited.
+async function attachLinkedSrw4(session,full,handle,signal){
+ const catalog=await verifyNightlySrw4EditorSource(session.sourceBlob,handle,{signal});
+ signal?.throwIfAborted();
+ if(full.view.srw4Installed)return {...catalog,installed:true};
+ // The units it ships with, whatever was added.
+ full.srw4={roster:makeSrw4StartRosterConfig(full.view.units.filter(row=>!row.construction||isShippedUnit(row)),{gameId:'srwf-final',aliceEnabled:true})};
+ return catalog;
+}
 export function clearNightlyMainSrw4(session){
+ const full=fullOwners.get(session);
+ if(full?.view.linkedDisc){full.srw4=null;return;}
+ if(full){clearSrw4EditorSource(session);return;}
  const data=owners.get(session);
  if(data){clearNightlySrw4Source(data.srw4);data.srw4=null;}
 }

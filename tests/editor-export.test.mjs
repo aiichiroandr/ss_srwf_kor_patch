@@ -11,7 +11,6 @@ import {
   exportEditedImage,
   locateIsoFiles,
   repackTsr,
-  restoreTsrReferences,
   splitRootSegments,
   updatePilotRecords,
   updateUnitRecords,
@@ -94,24 +93,6 @@ test('a literal edit costs nothing and an edit under a reference re-encodes just
   assert.ok(result.bytes.length >= stream.length && result.bytes.length <= stream.length + 8, `grew by ${result.bytes.length - stream.length}`);
 });
 
-test('sparse reference hints undo adjacent compressed edits without storing a single literal', async () => {
-  const original = tsrStream([{literal:65},{literal:66},{near:[2,4]},{word:[4,7]},{ext:[2,8]},{end:true,endWord:0x1238}]);
-  const raw = decompressTsr(original), edited = raw.slice();
-  edited[3] ^= 8;
-  edited[9] ^= 16;
-  edited[14] ^= 64;
-  const saved = await repackTsr(original, edited, { recordReferences: true });
-  assert.deepEqual(saved.references, [[2,1,2,4],[6,2,4,7],[13,3,2,8]]);
-  assert.deepEqual(decompressTsr(saved.bytes), edited);
-  assert.deepEqual(restoreTsrReferences(saved.bytes, raw, JSON.parse(JSON.stringify(saved.references))), original);
-  assert.equal((await repackTsr(original, edited)).references, undefined);
-  const many = Array.from({length:513},()=>saved.references[0]);
-  for (const hints of [many,[],null,[{}],[[2,0,2,4]],[[2,1,0,4]],[[2,1,1,4]],[[2,2,2,256]],
-    [[2,3,2,257]],[[2,1,2,4],[4,1,2,4]],[[2,1,2,4],[2,1,2,4]],[[9999,1,2,4]]]) {
-    assert.equal(restoreTsrReferences(saved.bytes, raw, hints), null);
-  }
-});
-
 test('random edits of structured data always decode to the edited bytes and unedited data is a no-op', async () => {
   const next = mulberry32(2026);
   for (let round = 0; round < 40; round += 1) {
@@ -139,9 +120,8 @@ test('random edits of structured data always decode to the edited bytes and uned
     for (let edit = 0; edit < changes; edit += 1) edited[Math.floor(next() * length)] = Math.floor(next() * 256);
     const first = await repackTsr(stream, edited);
     assert.ok(sameBytes(decompressTsr(first.bytes), edited), `round ${round}: edited data must survive the round trip`);
-    const second = await repackTsr(stream, edited, { recordReferences: true });
+    const second = await repackTsr(stream, edited);
     assert.ok(sameBytes(first.bytes, second.bytes), 'the result is deterministic');
-    if (second.references) assert.deepEqual(restoreTsrReferences(second.bytes, base, second.references), stream);
   }
 });
 
@@ -403,8 +383,9 @@ test('an edit that cannot fit is refused with the growth error and numbers, and 
   const { session, rows, slotLength } = await fixture();
   const next = mulberry32(8);
   const high = (kind, field) => {
-    if (kind === 'weapon') return { attack: 9999, energy: 999, critical: 15 }[field] ?? 255;
+    if (kind === 'weapon') return { attack: 9999, energy: 999, critical: 15, minRange: 99, maxRange: 99 }[field] ?? 255;
     if (kind === 'unit' && /^(en|speed|limit)$/.test(field)) return 999; // a changed number fits its screen field
+    if (kind === 'unit' && field === 'move') return 99;
     if (/^(ground|sea|air|space)$/.test(field)) return 4; // a changed grade stays in the A..E domain
     if (/Growth$/.test(field)) return 15;
     if (/^(move|exp|atk|shot)$|^ability/.test(field)) return 255;

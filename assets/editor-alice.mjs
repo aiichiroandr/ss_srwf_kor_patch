@@ -1,12 +1,13 @@
-import {fixAliceFaceCopies,normalizeAliceFaceCopies,aliceFaceCopiesNeedFix} from './editor-alice-face-copies.mjs?v=20261113-alicecopies1&h=b6898e80';
+import {fixAliceFaceCopies,normalizeAliceFaceCopies,aliceFaceCopiesNeedFix} from './editor-alice-face-copies.mjs?v=20261113-alicecopies1&h=c0e23222';
 // ALICE identity/portrait registration only. Crew assignment and SP behavior
 // are intentionally separate from this bounded, opt-in graphic/name change.
-import {readAliceCrewV4,writeAliceCrewV4} from './editor-alice-crew-v4.mjs?v=20261113-alicecopies1&h=731b3f53';
+import {NIGHTLY_ALICE_FACE,buildNightlyAliceFace,isNightlyAliceFace} from './nightly-alice-face.mjs?v=20261113-alicecopies1&h=7420e1b7';
+import {readAliceCrewV4,writeAliceCrewV4} from './editor-alice-crew-v4.mjs?v=20261113-alicecopies1&h=184064fb';
 import {ALICE_ART,ALICE_V03_DISC_MASKS,ALICE_BASE_SHA256} from './editor-alice-art.mjs?v=20261113-alicecopies1&h=f90e44da';
-import {sha256Hex as hash} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
-import {base64ToBytes as unbase64,bytesEqual as same,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
-import {readPackedGraphicRecord} from './editor-face-record.mjs?v=20261113-alicecopies1&h=3b4741a9';
-import {readAliceCrewData,writeAliceCrewData,isAliceReservedPilot,ALICE_CREW_DEFAULTS} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=7be135ff';
+import {sha256Hex as hash} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import {base64ToBytes as unbase64,bytesEqual as same,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
+import {readPackedGraphicRecord} from './editor-face-record.mjs?v=20261113-alicecopies1&h=259e07bc';
+import {readAliceCrewData,writeAliceCrewData,isAliceReservedPilot,ALICE_CREW_DEFAULTS} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 const MAGIC=new TextEncoder().encode('SRWALC01'),FOOTER=16,FACE_HEADER_BYTES=2744;
 const headerOffset=length=>Math.ceil((length+20)/4)*4;
 const payloadBytes=length=>headerOffset(length)-length+FACE_HEADER_BYTES;
@@ -30,8 +31,8 @@ function positions(b){
  if(record+27>b.length||donor+27>b.length||full+4>b.length||short+4>b.length)invalid();
  return {record,donor,full,short};
 }
-export function aliceAvailable(decoded,gameId,baseSha256){
- if(gameId!=='srwf-final'||!ALICE_BASE_SHA256.includes(baseSha256))return false;
+export function aliceAvailable(decoded,gameId,baseSha256,{nightly=null}={}){
+ if(gameId!=='srwf-final'||nightly!=='solo'&&!ALICE_BASE_SHA256.includes(baseSha256))return false;
  try{const p=positions(decoded),face=cellTarget(decoded,8);return face+2736<=decoded.length&&view(decoded).getUint32(face)===2736&&(isAliceReservedPilot(decoded.subarray(p.record,p.record+27))||legacyRecordForm(decoded,gameId)!==null)
    &&decoded[cellTarget(decoded,p.full)]===255&&decoded[cellTarget(decoded,p.short)]===255;}catch{return false;}
 }
@@ -104,18 +105,27 @@ export function inspectAliceFace(bytes){
  if(bytes.length!==ALICE_ART.faceBytes)invalid();
  if(sha===ALICE_ART.sourceFaceSha256)return {enabled:false,current:bytes};
  if(sha===ALICE_ART.faceSha256)return {enabled:true,current:bytes};
+ if(sha===NIGHTLY_ALICE_FACE.sha256)return {enabled:true,current:bytes,faceId:NIGHTLY_ALICE_FACE.faceId};
  invalid('승인된 원본 또는 검증된 ALICE 초상 파일이 아닙니다.');
 }
-export function aliceFaceMasks(profile,file){
+// `faceId` is the portrait the disc's archive holds: v0.3's 342 or v0.4's 343.
+export function aliceFaceMasks(profile,file,faceId=ALICE_ART.faceId){
+ if(faceId===NIGHTLY_ALICE_FACE.faceId)return profile.aliceDiscSha256?{expected:profile.aliceDiscSha256,masks:aliceFaceRanges(profile.rawMasks,file)}:null;
  const key=hash(new TextEncoder().encode(JSON.stringify(profile.rawMasks))),table=Object.hasOwn(ALICE_V03_DISC_MASKS,profile.baseTargetSha256)?ALICE_V03_DISC_MASKS[profile.baseTargetSha256]:null,expected=table&&Object.hasOwn(table,key)?table[key]:undefined;
- if(!ALICE_BASE_SHA256.includes(profile.baseTargetSha256)||!expected||file?.extentLba!==714||file.byteLength!==ALICE_ART.faceBytes)return null;
+ if(!ALICE_BASE_SHA256.includes(profile.baseTargetSha256)||!expected||!isFaceFile(file))return null;
+ return {expected,masks:aliceFaceRanges(profile.rawMasks,file)};
+}
+const isFaceFile=file=>file?.extentLba===714&&file.byteLength===ALICE_ART.faceBytes;
+// The editable ranges of a disc with the sectors of FACE.BIN added to them.
+export function aliceFaceRanges(rawMasks,file){
+ if(!isFaceFile(file))invalid();
  const extra=Array.from({length:Math.ceil(file.byteLength/2048)},(_,i)=>[(file.extentLba+i)*2352+16,2336,255]);
  const masks=[];
- for(const range of [...profile.rawMasks,...extra].sort((a,b)=>a[0]-b[0])){
+ for(const range of [...rawMasks,...extra].sort((a,b)=>a[0]-b[0])){
   if(range[2]!==255)invalid();const last=masks.at(-1);
   if(last&&range[0]<=last[0]+last[1])last[1]=Math.max(last[0]+last[1],range[0]+range[1])-last[0];else masks.push([...range]);
  }
- return {expected,masks};
+ return masks;
 }
 export function createAliceFaceBuilder({decode,encode}){
  const codec={read:(archive,id)=>readPackedGraphicRecord(archive,id,decode)},cache=new WeakMap();
@@ -142,7 +152,10 @@ export function createAliceFaceBuilder({decode,encode}){
    return out;
   })();cache.set(source,promise);return promise;
  }
- return {async build(source){return buildLegacy(source);}};
+ return {async build(source,{nightly=null}={}){
+  if(nightly!=='solo')return buildLegacy(source);
+  return isNightlyAliceFace(source)?source:buildNightlyAliceFace(source,await buildLegacy(source));
+ }};
 }
 export {ALICE_ART};
 

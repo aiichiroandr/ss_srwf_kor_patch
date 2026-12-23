@@ -1,4 +1,4 @@
-import {encodeEditorText} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
+import {encodeEditorText} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
 export function createWeaponNameControl({container,row,gameId,canEdit,onChange,onInvalid=()=>{},encodeText,textOptions=()=>({})}){
  const label=document.createElement('label');label.className='weapon-name-field';
  const caption=document.createElement('span');caption.textContent='무기명';

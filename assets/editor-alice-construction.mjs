@@ -1,4 +1,4 @@
-import {ALICE_EDITOR_FIELDS} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=7be135ff';
+import {ALICE_EDITOR_FIELDS} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 const snapshot=row=>Object.fromEntries(ALICE_EDITOR_FIELDS.map(key=>[key,row[key]]));
 
 // A newly chosen Ex-S pair opts into its proposed support crew. A previously

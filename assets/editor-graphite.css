@@ -162,7 +162,7 @@ body[data-view="editor"] .editor-data-panel,
 dialog.save-editor-dialog .save-editor-shell {
   --frame: url("./editor-graphite-frame.svg?v=20261113-alicecopies1&graphite=20261125-1");
 }
-body[data-view="editor"] .editor-game-screen :is(input[data-editor-field], select):not(.is-modified) {
+body[data-view="editor"] .editor-game-screen :is(input[data-editor-field], input[data-alice-field], select):not(.is-modified) {
   border-color: #657487;
   background-color: #26303c;
 }

@@ -1,13 +1,13 @@
-import {createWeaponNameControl} from './editor-name-control.mjs?v=20261113-alicecopies1&h=51961cc8';
+import {createWeaponNameControl} from './editor-name-control.mjs?v=20261113-alicecopies1&h=4530daef';
 import {createWeaponDialogueSource} from './editor-weapon-dialogue-ui.mjs?v=20261113-alicecopies1&h=fe543c71';
-import {EDITOR_FIELD_BOUNDS,isFieldValueInBounds} from './editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472';
+import {EDITOR_FIELD_BOUNDS,EDITOR_SCREEN_FIELD_LIMITS,isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=c0d1514e';
 import {criticalChoices,criticalValues,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4';
 import {WEAPON_GRADE_CHOICES,TERRAIN_SCREEN_ORDER,TERRAIN_LABELS,splitWeaponTerrain,joinWeaponTerrain} from './editor-grades.mjs?v=20261113-alicecopies1&h=25031ff9';
 
 const fields=Object.freeze([
- ['attack','공격력',0,65535],['hit','명중',...EDITOR_FIELD_BOUNDS.weapon.hit],
- ['minRange','최소 사정',0,255],['maxRange','최대 사정',0,255],
- ['energy','소비 EN',0,65535],['ammo','탄수',1,255],
+ ...[['attack','공격력'],['hit','명중'],['minRange','최소 사정'],['maxRange','최대 사정'],['energy','소비 EN']]
+  .map(([field,caption])=>[field,caption,...EDITOR_SCREEN_FIELD_LIMITS.weapon[field]]),
+ ['ammo','탄수',1,255],
  ['requiredMorale','필요 기력',0,150],['critical','크리티컬 보정',0,15],
 ]);
 const choiceFields=Object.freeze([['requiredSkill','필요 기능'],['postMove','이동 후 사용 (P)'],['voiceType','공격 대사 유형']]);
@@ -65,7 +65,7 @@ export function createUnitWeaponEditor(host) {
   const value=field==='postMove'
    ? (input.value==='1' ? true : input.value==='0' ? false : null)
    : input.value.trim()===''?NaN:Number(input.value);
-  const allowed=isFieldValueInBounds('weapon',field,value)&&input.validity.valid
+  const allowed=isFieldValueInBounds('weapon',field,value)&&(input.validity.valid||value===current.original?.[field])&&isScreenFieldEditAllowed('weapon',field,value,current.original?.[field])
    &&(field!=='critical'||criticalOptions(current).some(option=>option.value===value))
    &&(field!=='requiredSkill'||host.choices(field,current).some(option=>option.value===value))
    &&(field!=='ammo'||current.ammo>0&&current.ammoEditable!==false)

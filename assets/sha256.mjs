@@ -208,3 +208,18 @@ export class Sha256 {
 export function sha256Hex(value) {
   return new Sha256().update(value).hex();
 }
+
+let lastPause = 0;
+// For loops that hash a whole disc. As long as the next chunk is already there,
+// awaiting it lets a worker read no message, so a request to stop would wait
+// until the end. This lets one in, about ten times a second. It is no timer:
+// those are held back in a page that is not in front.
+export async function pauseForMessages() {
+  if (performance.now() - lastPause < 100) return;
+  await new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => { port1.close(); resolve(); };
+    port2.postMessage(null);
+  });
+  lastPause = performance.now();
+}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
+import { NIGHTLY_SRW4_ROWS } from "../assets/nightly-srw4-profile.mjs";
 
 class FakeClassList {
   #values = new Set();
@@ -1804,15 +1805,19 @@ test("Nightly notes lead with standalone editing and explain optional F, carryov
   assert.match(summary(), /F부터 하기.+F완부터 하기/);
   assert.match(summary(), /완결편 원본만으로 롬·세이브 에디터/);
   assert.match(summary(), /기타 → F 연동/);
-  assert.match(summary(), /기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다/);
+  assert.match(summary(), /기존 F 연동 BIN은 F 본편 원본 대신 쓸 수 없습니다/);
   assert.match(summary(), /Y\+L로 맵 HP\/EN 설정, Y\+R로 기체색 설정/);
   assert.match(summary(), /「표시방법」 창.*방향키로 2×2.*3×3.*외곽선 1px.*OFF.*바로 적용됩니다.*B로 닫아도 선택이 유지됩니다/);
   assert.match(summary(), /전투 예고에서 R을 길게.*전투 배속.*1~4배.*음성 ON.*1배속.*OFF는 음성 재생과 대기 없이 대사와 연출/);
   assert.doesNotMatch(summary(), /A를 누를 때마다 2×2|음성 유지를 끄면|4배속·연속/);
   assert.match(summary(), /알려진 점: 맵 시작 이벤트 중에는 원래 기체색/);
   assert.doesNotMatch(summary(), /F ROM 연동|R로 개선 2쪽을 열고, 방향키로 기체색/);
-  assert.match(summary(), /이동 후 사용\(P\).*이관/);
-  assert.match(summary(), /폰트나 모든 커스텀 기능을 옮기는 것은 아닙니다/);
+  assert.match(summary(), /v0\.3 편집본.*옮기/);
+  assert.match(summary(), /폰트는 Mona12\(c\) 고정/);
+  // Nothing of v0.3 is missing any more, and an edited BIN of any build opens alone.
+  assert.match(summary(), /단독판과 F 연동판 모두.*기체 추가.*ALICE/);
+  assert.doesNotMatch(summary(), /v0\.4에서는.*넣을 수 없습니다|같은 빌드의 미편집 BIN/);
+  assert.doesNotMatch(summary(), /기체·파일럿·무기 수치만/);
   assert.doesNotMatch(summary(), /이전 버전 커스텀 이관은 별도 검수 중/);
   assert.ok(summary().indexOf("F부터 또는 완결편부터 시작") < summary().indexOf("마징가"));
   const expected = summary();
@@ -4238,25 +4243,49 @@ test("the notice and the spirit panel show the facts of a record and claim nothi
 
 test('Final combined storage refusal reports the measured bytes without inventing relocation damage',()=>{
   const copy=__testHooks.friendlyEditorError('EDITOR_STORAGE_INVALID','English detail',{reason:'final-inline-aux-capacity',usedBytes:490,limitBytes:486,excessBytes:999});
-  assert.match(copy.message,/완결편/);assert.match(copy.message,/490 B/);assert.match(copy.message,/486 B/);assert.match(copy.message,/4 B 큽니다/);
+  for(const bytes of ['490바이트','486바이트','4바이트'])assert.ok(copy.message.includes(bytes),bytes);
   assert.doesNotMatch(copy.message,/999|이설 참조|English/);
   const invalid=__testHooks.friendlyEditorError('EDITOR_STORAGE_INVALID','',{reason:'final-inline-aux-capacity',usedBytes:10,limitBytes:-1});
   assert.doesNotMatch(invalid.message,/-1/);
 });
 
+test("a refusal for lack of room names what the player added and how many of it", () => {
+  const { state, friendlyEditorError, editorErrorCopy } = __testHooks, held = [state.editorUnits, state.editorWeapons, state.editorLinkedDisc];
+  const unit = (recordIndex, more = {}) => ({ recordIndex, construction: { preset: "sirbine" }, ...more });
+  const refusals = [["EDITOR_STORAGE_INVALID", { reason: "final-unit-inline-capacity", usedBytes: 30992, limitBytes: 30976 }], ["EDITOR_STORAGE_INVALID", { reason: "stat-window-capacity" }],
+    ["EDITOR_STORAGE_INVALID", { decodedBytes: 1010, maximumBytes: 1000 }], ["EDITOR_TSR_GROWTH_UNSUPPORTED", { packedBytes: 216000, writableBytes: 215040 }],
+    ["EDITOR_BATTLE_COMPONENT_INVALID", { component: "hand-points", reason: "capacity", usedBytes: 2968, limitBytes: 2963 }]];
+  try {
+    state.editorUnits = [...Array.from({ length: 15 }, (_, i) => unit(500 + i)), unit(430, { construction: null, weaponAdditions: [1, 2, 3] })];
+    state.editorWeapons = [{ recordIndex: 1331, weaponClone: { sourceRecordIndex: 1 } }, { recordIndex: 7, name: "새 이름", original: { name: "이름" } }];
+    for (const [code, details] of refusals) assert.match(friendlyEditorError(code, "", details).message, /기체 15대/, code);
+    const all = friendlyEditorError(...refusals[0].toSpliced(1, 0, "")).message;
+    for (const amount of ["무장 3개", "독립 무기 1개", "이름 1개", "16바이트"]) assert.ok(all.includes(amount), amount);
+    // The F-linked disc ships the Fourth's own seven units and three copies: they are not the player's.
+    state.editorLinkedDisc = true;
+    state.editorUnits = [...Object.entries(NIGHTLY_SRW4_ROWS.unit).map(([id, preset]) => unit(Number(id), { construction: { preset }, srw4Native: true })), ...Array.from({ length: 8 }, (_, i) => unit(500 + i))];
+    state.editorWeapons = Object.entries(NIGHTLY_SRW4_ROWS.weapon).map(([id, sourceRecordIndex]) => ({ recordIndex: Number(id), weaponClone: { sourceRecordIndex } }));
+    const linked = friendlyEditorError("EDITOR_STORAGE_INVALID", "", { reason: "stat-window-capacity" }).message;
+    assert.ok(linked.includes("기체 8대") && !linked.includes("독립 무기"));
+  } finally { [state.editorUnits, state.editorWeapons, state.editorLinkedDisc] = held; }
+  // An error that carries no code says that nothing was saved.
+  assert.match(editorErrorCopy({ type: "ERROR", error: { message: "Cannot read properties of undefined" } }).message, /저장된 파일은 없/);
+});
+
 test("every editor error code the core and the worker can raise has natural Korean copy", async () => {
   const names = (await readdir(new URL("../assets/", import.meta.url)))
-    .filter(name => /^editor-.*\.mjs$/.test(name)).map(name => name.slice(0, -4));
+    .filter(name => /^(?:editor|nightly)-.*\.mjs$/.test(name)).map(name => name.slice(0, -4));
   const codes = new Set();
   for (const name of names) {
     const source = await readFile(new URL(`../assets/${name}.mjs`, import.meta.url), "utf8");
-    for (const match of source.matchAll(/["'`](EDITOR_[A-Z0-9_]+)["'`]/g)) codes.add(match[1]);
+    for (const match of source.matchAll(/["'`](EDITOR_[A-Z0-9_]+|SRW4_SOURCE_INVALID)["'`]/g)) codes.add(match[1]);
   }
   assert.ok(codes.size >= 30, `the scan must find the codes (found ${codes.size})`);
   const english = "The raw English sentence of the worker.";
-  const allowed = /MODE1\/2352|SHA-256|BIN|CUE/g;
+  const allowed = /MODE1\/2352|SHA-256|BIN|CUE|ALICE/g;
+  const unknown = __testHooks.friendlyEditorError("NO_SUCH_CODE").title;
   for (const code of codes) {
-    assert.ok(Object.hasOwn(__testHooks.EDITOR_ERROR_COPY, code), `${code} has no Korean copy`);
+    assert.ok(Object.hasOwn(__testHooks.EDITOR_ERROR_COPY, code) || __testHooks.friendlyEditorError(code).title !== unknown, `${code} has no Korean copy`);
     const copy = __testHooks.friendlyEditorError(code, english, { packedBytes: 216000, writableBytes: 215040 });
     for (const part of [copy.title, copy.message]) {
       assert.match(part, /[가-힣]/, `${code} copy must be Korean: ${part}`);
@@ -4528,7 +4557,7 @@ test("Nightly F panel presents one connection action and keeps its file and fold
   assert.ok(panel);
   assert.equal((panel.match(/<button[^>]*id="nightlyFChoiceOpen"/g)??[]).length,1);
   assert.match(panel,/<button[^>]*id="nightlyFChoiceOpen"[^>]*>F 본편 고르기<\/button>/);
-  assert.match(panel,/<p id="nightlyFChoiceHelp">[^<]*Track 1[^<]*기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다/);
+  assert.match(panel,/<p id="nightlyFChoiceHelp">[^<]*Track 1[^<]*기존 F 연동 BIN은 F 본편 원본 대신 쓸 수 없습니다/);
   // Only the phase is announced; the percent is beside the live region.
   assert.match(panel,/<span id="nightlyFChoiceStatus" role="status">[^<]*<\/span><span id="nightlyFChoicePercent" aria-hidden="true"><\/span>/);
   assert.doesNotMatch(panel,/nightlyFChoiceClear/);
@@ -4556,7 +4585,7 @@ test("the Nightly notice states the F requirement up front and folds the in-game
   assert.ok(notice);
   const [visible, folded] = notice.split('<details class="nightly-controls">');
   assert.match(visible, /기본 결과는 완결편 단독입니다\. F 연동은 3단계 롬 에디터의 기타 탭에서 합니다\./);
-  assert.match(visible, /F 본편 정품\(Rev B 21M\) Track 1 또는 전체 트랙 합본 BIN이 필요합니다\. 기존 F 연동 BIN은 이번 Nightly부터 쓸 수 없습니다\./);
+  assert.match(visible, /F 본편 정품\(Rev B 21M\) Track 1 또는 전체 트랙 합본 BIN이 필요합니다\. 기존 F 연동 BIN은 F 본편 원본 대신 쓸 수 없습니다\./);
   assert.match(folded, /<summary>게임 안 조작·지급 안내<\/summary>/);
   assert.match(folded, /Y\+L로 맵 HP\/EN 설정/);
   assert.match(folded, /「표시방법」 창.*방향키로 2×2.*3×3.*외곽선 1px.*OFF.*바로 적용됩니다.*B로 닫아도 선택이 유지됩니다/);

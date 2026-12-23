@@ -1,7 +1,7 @@
 // The artwork remains on the user's disc. Specifications start from a known
 // unit in that same session; these are not recovered original unused specs.
 import {UNIT_WEAPON_FIELDS,unitWeaponFields,planUnitWeaponAdditions} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
-import {createWeaponCloneRow,cancelWeaponClone} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=fd8807a3';
+import {createWeaponCloneRow,cancelWeaponClone} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=e088667b';
 import {unitAbilityLocks} from './editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88';
 // Record ids were checked independently in accepted F v0.5 / Final v0.3.
 // These are configurations using existing shared weapons, not recovered F specs.
@@ -274,10 +274,11 @@ export function replaceUnitRow(target,replacement) {
   Object.assign(target,replacement);
   return target;
 }
-export function cancelUnitConstruction(row) {
+export function cancelUnitConstruction(row,{spare=false}={}) {
   // Native cartridge imports form one authenticated seven-form package. A
   // partial cancellation also invalidates its shared graphics and map icons.
-  if(row?.srw4Native===true||!row?.pendingConstruction||!row.constructionSource)return false;
+  // `spare`: the caller has checked that the package stays whole without it.
+  if(row?.srw4Native===true&&!spare||!row?.pendingConstruction||!row.constructionSource)return false;
   const source=row.constructionSource;replaceUnitRow(row,source);return true;
 }
 

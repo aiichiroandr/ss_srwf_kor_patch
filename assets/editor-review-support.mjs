@@ -1,6 +1,6 @@
 import {localEditorReview} from './editor-local-config.mjs?v=20261113-alicecopies1&h=f13e5b53';
-import * as publicGlyphs from './editor-glyphs.mjs?v=20261113-alicecopies1&h=81f3f8b5';
-import {createPreviewResources} from './editor-preview-resources.mjs?v=20261113-alicecopies1&h=e75077fe';
+import * as publicGlyphs from './editor-glyphs.mjs?v=20261113-alicecopies1&h=0f5dca53';
+import {createPreviewResources} from './editor-preview-resources.mjs?v=20261113-alicecopies1&h=1fd53a49';
 
 // Accepted releases remain usable when the optional local review workspace is
 // absent. Its path is fixed here, never supplied by a URL or user input.

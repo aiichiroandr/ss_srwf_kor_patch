@@ -1,8 +1,8 @@
 // MAP_MAP: two sc01 tile planes per member. MAP_BANK: bk00 graphics and the
 // tile -> terrain lookup consumed by the map constructor. No graphics are shipped.
-import { decompressTsr, decodeFramedLz, repackTsr, compressTsr } from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
+import { decompressTsr, decodeFramedLz, repackTsr, compressTsr } from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import { bytesEqual as same } from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import { bytesEqual as same } from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 const FORMATS = Object.freeze({
   'srwf-f': Object.freeze({ maps: 111, banks: 21, terrains: 120 }),
   'srwf-final': Object.freeze({ maps: 127, banks: 24, terrains: 144 }),
@@ -132,6 +132,9 @@ export async function repackMapTiles(sourceBytes, bankBytes, gameId, submitted, 
     const replay = await repackTsr(plane.compressed, decoded, { signal }); let packed = replay?.bytes;
     if (!packed || packed.length > plane.end - plane.start) {
       const scratch = await compressTsr(decoded, { signal }); if (!packed || scratch.length < packed.length) packed = scratch;
+    }
+    if (packed.length > plane.end - plane.start) {
+      const tight = await compressTsr(decoded, { signal, completeNearMatches: true, maxMatchCandidates: 8192 }); if (tight.length < packed.length) packed = tight;
     }
     if (packed.length > plane.end - plane.start) fail('The edited tile plane does not fit its original compressed span.',
       'EDITOR_MAP_GROWTH_UNSUPPORTED', { mapIndex: plan.member.mapIndex, plane: plane.plane, packedBytes: packed.length, slotBytes: plane.end - plane.start });

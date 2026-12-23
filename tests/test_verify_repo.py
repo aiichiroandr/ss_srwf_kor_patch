@@ -23,7 +23,7 @@ sys.dont_write_bytecode = True
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))
 
-from scripts import verify_repo as verifier  # noqa: E402
+from scripts import nightly_gate as gate, verify_repo as verifier  # noqa: E402
 
 
 @contextmanager
@@ -568,7 +568,7 @@ class RepositoryPolicyTests(unittest.TestCase):
                 files = [path for path in root.rglob("*") if path.is_file()]
                 verifier.validate_index(files)
                 joined = "\n".join(verifier.errors)
-                self.assertIn("unaccepted or unindexed .srwfp", joined)
+                self.assertIn("unaccepted or unindexed patch payload is forbidden: patches/unaccepted.SRWFP", joined)
                 self.assertIn("unindexed candidate release manifest", joined)
                 self.assertIn("unindexed acceptance receipt", joined)
 
@@ -1768,6 +1768,228 @@ class Srw4AuxiliarySourceTests(unittest.TestCase):
     def test_sfc_rom_files_are_forbidden_artifacts(self):
         self.assertIn(".sfc", verifier.FORBIDDEN_SUFFIXES)
         self.assertIn(".smc", verifier.FORBIDDEN_SUFFIXES)
+
+
+class NightlyUpdatePatchTests(unittest.TestCase):
+    """Exactly the four accepted update patches pass, each as recorded."""
+
+    def setUp(self) -> None:
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        for name in (gate.META, gate.SOLO_META, gate.SRW4_META, gate.UPGRADE_META, gate.UPGRADE_ACCEPTANCE,
+                     "manifest/releases.json", "schemas/releases.schema.json", *gate.UPGRADE_PATCHES.values()):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(PROJECT_ROOT / name, self.root / name)
+
+    def errors(self) -> list[str]:
+        with verifier_root(self.root):
+            verifier.validate_index([path for path in self.root.rglob("*") if path.is_file()])
+            return [error for error in verifier.errors if "nightly-up" in error or "update" in error]
+
+    def edit(self, name: str, old: str, new: str) -> None:
+        text = (self.root / name).read_text(encoding="utf-8")
+        self.assertIn(old, text)
+        (self.root / name).write_text(text.replace(old, new), encoding="utf-8")
+
+    def spec(self) -> dict[str, Any]:
+        text = (self.root / gate.UPGRADE_META).read_text(encoding="utf-8")
+        return json.loads(text[text.index("freeze(") + 7:text.rindex(");")])
+
+    def store(self, spec: dict[str, Any], *, accept: bool = True) -> None:
+        """A consistent set again: only the change under test may be refused."""
+        index = f"{gate.UPGRADE_HEAD}{json.dumps(spec)});\n".encode()
+        (self.root / gate.UPGRADE_META).write_bytes(index)
+        if accept:
+            record = json.loads((self.root / gate.UPGRADE_ACCEPTANCE).read_text(encoding="utf-8"))
+            record["index"].update(size=len(index), sha256=hashlib.sha256(index).hexdigest())
+            for row in record["patches"]:
+                d = spec["kinds"][row["kind"]]["descriptor"]
+                row.update(size=d["patchSize"], sha256=d["patchSha256"], sourceSha256=d["sourceSha256"],
+                           targetSha256=d["targetSha256"], newestBuildSha256=spec["kinds"][row["kind"]]["target"])
+            write_json(self.root / gate.UPGRADE_ACCEPTANCE, record)
+
+    def repack(self, kind: str, change) -> None:
+        """Rewrites one patch body and every hash that depends on it."""
+        spec, path = self.spec(), self.root / gate.UPGRADE_PATCHES[kind]
+        data = path.read_bytes()
+        body = change(bytearray(zlib.decompress(data[100:])))
+        patch = data[:28] + struct.pack(">Q", len(body)) + data[36:100] + zlib.compress(bytes(body), 9)
+        path.write_bytes(patch)
+        entry, digest = spec["kinds"][kind], hashlib.sha256(patch).hexdigest()
+        entry["descriptor"].update(patchSize=len(patch), patchSha256=digest, bodyUncompressedSize=len(body))
+        entry["patch"].update(size=len(patch), sha256=digest)
+        self.store(spec)
+
+    def refused(self, message: str) -> None:
+        with self.assertRaisesRegex(ValueError, message):
+            gate.nightly_upgrade_artifacts(self.root)
+        joined = "\n".join(self.errors())
+        self.assertIn("invalid Nightly update patches", joined)
+        # Nothing of a refused set counts as accepted.
+        for name in gate.UPGRADE_PATCHES.values():
+            if (self.root / name).is_file():
+                self.assertIn(f"unindexed patch payload is forbidden: {name}", joined)
+
+    def test_the_accepted_set_leads_to_the_newest_builds(self) -> None:
+        accepted = gate.nightly_upgrade_artifacts(self.root)
+        self.assertEqual(list(accepted), list(gate.UPGRADE_PATCHES.values()))
+        self.assertEqual(self.errors(), [])
+        newest = gate.newest_nightly_builds(self.root)
+        self.assertEqual({kind: entry["target"] for kind, entry in self.spec()["kinds"].items()},
+                         {kind: sha256 for kind, (_, sha256) in newest.items()})
+        # The same rewriting without a change passes, so refusals below are due to the change.
+        self.repack("solo4", lambda body: body)
+        self.assertEqual(self.errors(), [])
+
+    def test_any_other_payload_is_refused(self) -> None:
+        for name in ("patches/srwf-final-v0-4-nightly-up-solo5.srwfp", "patches/another.srwfp",
+                     "assets/srwf-final-v0-4-nightly-up-solo.srwfp", "patches/x.json", "patches/notes.txt",
+                     "patches/extra.srwfp.txt", "patches/sub/readme"):
+            with self.subTest(name=name):
+                (self.root / name).parent.mkdir(exist_ok=True)
+                shutil.copy2(self.root / gate.UPGRADE_PATCHES["solo"], self.root / name)
+                with verifier_root(self.root):
+                    verifier.validate_index([path for path in self.root.rglob("*") if path.is_file()])
+                    self.assertIn(f"unaccepted or unindexed patch payload is forbidden: {name}", verifier.errors)
+                (self.root / name).unlink()
+
+    def test_a_missing_or_altered_file_is_refused(self) -> None:
+        for kind, name in gate.UPGRADE_PATCHES.items():
+            path = self.root / name
+            data = path.read_bytes()
+            flipped = bytearray(data)
+            flipped[len(data) // 2] ^= 1
+            for changed in (bytes(flipped), data[:-1], data + b"\0", None):
+                with self.subTest(kind=kind, size=changed and len(changed)):
+                    path.unlink()
+                    if changed is not None:
+                        path.write_bytes(changed)
+                    self.refused("[Uu]pdate patch")
+                    path.write_bytes(data)
+        path.unlink()
+        path.symlink_to(PROJECT_ROOT / name)
+        with self.assertRaisesRegex(ValueError, "Missing exact update patch"):
+            gate.nightly_upgrade_artifacts(self.root)
+
+    def test_every_newest_build_needs_its_own_target(self) -> None:
+        pins = {"solo": gate.SOLO_META, "linked": gate.META, "solo4": gate.SRW4_META, "linked4": gate.SRW4_META}
+        for kind, (_, sha256) in gate.newest_nightly_builds(self.root).items():
+            with self.subTest(kind=kind):
+                # A new build in the pins, with the update left behind.
+                self.edit(pins[kind], sha256, "0" * 64)
+                self.refused(f"does not lead to the newest {kind} build")
+                self.edit(pins[kind], "0" * 64, sha256)
+        spec = self.spec()
+        spec["kinds"]["solo"]["target"] = spec["kinds"]["solo4"]["target"]
+        self.store(spec)
+        self.refused("does not lead to the newest solo build")
+
+    def test_the_acceptance_record_must_name_exactly_these_files(self) -> None:
+        path = self.root / gate.UPGRADE_ACCEPTANCE
+        text = path.read_text(encoding="utf-8")
+        path.unlink()
+        self.refused("no acceptance record")
+        def change(**values):
+            return lambda record: record.update(values)
+        cases = {
+            "state": change(state="ACCEPTED"), "stable": change(stableRelease=True), "extra": change(note="x"),
+            "hardware": lambda record: record["gates"].update(hardwareTest="PASS"),
+            "missing row": lambda record: record["patches"].pop(),
+            "extra row": lambda record: record["patches"].append(record["patches"][0]),
+            "other hash": lambda record: record["patches"][2].update(sha256="0" * 64),
+            "other target": lambda record: record["patches"][3].update(newestBuildSha256="0" * 64),
+            "no authority": change(decisionAuthority=" "),
+            "no index": lambda record: record.pop("index"),
+            "other index": lambda record: record["index"].update(sha256="0" * 64),
+        }
+        for name, apply in cases.items():
+            with self.subTest(name=name):
+                record = json.loads(text)
+                apply(record)
+                write_json(path, record)
+                self.refused("acceptance record")
+        path.write_text(text, encoding="utf-8")
+        self.assertEqual(self.errors(), [])
+        # The record alone accepts nothing.
+        (self.root / gate.UPGRADE_META).unlink()
+        joined = "\n".join(self.errors())
+        self.assertIn(f"unindexed acceptance receipt is forbidden: {gate.UPGRADE_ACCEPTANCE}", joined)
+        self.assertEqual(joined.count("unindexed patch payload is forbidden"), 4)
+
+    def test_a_regenerated_patch_waits_for_its_acceptance(self) -> None:
+        spec = self.spec()
+        self.repack("solo", lambda body: body[:44] + bytes(b ^ 1 for b in body[44:45]) + body[45:])
+        self.refused("Invalid update record")
+        self.setUp()
+        name = self.root / gate.UPGRADE_PATCHES["solo"]
+        data = name.read_bytes()
+        name.write_bytes(data[:100] + zlib.compress(zlib.decompress(data[100:]), 1))
+        entry, digest = spec["kinds"]["solo"], hashlib.sha256(name.read_bytes()).hexdigest()
+        entry["descriptor"].update(patchSize=name.stat().st_size, patchSha256=digest)
+        entry["patch"].update(size=name.stat().st_size, sha256=digest)
+        self.store(spec, accept=False)
+        self.refused("does not name exactly these update patches")
+
+    def test_metadata_is_data_only_and_bounded(self) -> None:
+        text = (self.root / gate.UPGRADE_META).read_text(encoding="utf-8")
+        for changed in (text + "fetch('/x');\n", text.replace("Object.freeze(", "Object.freeze(0||", 1),
+                        text.replace("Do not edit.", "Do not edit.\u2028fetch('/x');//", 1), "// more\n" + text):
+            (self.root / gate.UPGRADE_META).write_text(changed, encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "data-only"):
+                gate.nightly_upgrade_artifacts(self.root)
+        (self.root / gate.UPGRADE_META).write_text(text, encoding="utf-8")
+
+        def without(spec):
+            del spec["kinds"]["solo4"]
+        def second(spec):
+            spec["kinds"]["solo5"] = spec["kinds"]["solo4"]
+        def elsewhere(spec):
+            spec["kinds"]["solo"]["patch"]["url"] = "https://example.com/x.srwfp"
+        def shifted(spec):
+            spec["kinds"]["linked"]["files"][0]["at"] += 2048
+        def outside(spec):
+            spec["kinds"]["linked"]["copies"][-1][1] = 2 ** 40
+        def spare(spec):
+            spec["recipes"].append("AAAA")
+        def named(spec):
+            spec["kinds"]["linked"]["files"][1]["name"] = "any text"
+        def huge(spec):
+            entry = spec["kinds"]["linked"]
+            entry["patch"]["size"] = entry["descriptor"]["patchSize"] = gate.UPGRADE_CAP + 1
+        for change, message in ((without, "Exactly one"), (second, "Exactly one"), (elsewhere, "descriptor mismatch"),
+                                (shifted, "packed file list"), (named, "packed file list"), (outside, "Invalid copy"), (spare, "Unused"),
+                                (huge, "descriptor mismatch")):
+            with self.subTest(change=change.__name__):
+                spec = json.loads(text[text.index("freeze(") + 7:text.rindex(");")])
+                change(spec)
+                self.store(spec, accept=False)
+                self.refused(message)
+
+    def test_how_the_patches_are_applied_is_accepted_too(self) -> None:
+        # Each of these leaves every patch file and its descriptor as they are.
+        def copy(spec):
+            spec["kinds"]["solo"]["copies"][0][1] += 1
+        def recipe(spec):
+            spec["recipes"][-1] = "AAAA"
+        def packed(spec):
+            spec["kinds"]["linked"]["files"][1]["sha256"] = "0" * 64
+        text = (self.root / gate.UPGRADE_META).read_text(encoding="utf-8")
+        for change in (copy, recipe, packed):
+            with self.subTest(change=change.__name__):
+                (self.root / gate.UPGRADE_META).write_text(text, encoding="utf-8")
+                spec = self.spec()
+                change(spec)
+                self.store(spec, accept=False)
+                self.refused("does not name this update index")
+
+    def test_a_patch_cannot_describe_bytes_of_an_older_disc(self) -> None:
+        # A record whose source is a real older byte instead of the inverted one.
+        def preimage(body):
+            body[12:44] = hashlib.sha256(b"older").digest()
+            return body
+        self.repack("linked", preimage)
+        self.refused("Invalid update record")
 
 
 if __name__ == "__main__":

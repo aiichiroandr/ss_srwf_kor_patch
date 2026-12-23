@@ -1,9 +1,9 @@
 // Canonical append-only names. Original strings are retained, pointers restored
 // before the existing immutable TSR hash is checked. No editable hash mask grows.
-import {encodeEditorText,decodeEditorText} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
+import {encodeEditorText,decodeEditorText} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
 import {ownData,readDenseList} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {requireTsrRuntimeSize,requireTsrInspectionSize,tsrRuntimeLimit,tsrHistoricalStorageLimit,writeRelative32} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
-import {dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 const MAGIC=new TextEncoder().encode('SRWNAM01'),SHARED=new TextEncoder().encode('SRWNAM02'),FOOTER=16,MAX_COUNT=1408,MAX_BYTES=32;
 const fail=()=>{const e=Error('무기 이름 확장 데이터가 올바르지 않습니다.');e.code='EDITOR_WEAPON_NAME_INVALID';throw e;};
 function nameTable(b,gameId){
@@ -15,7 +15,8 @@ function nameTable(b,gameId){
  const count=weaponCount===expected?(gameId==='srwf-f'?1280:1344):d.getInt32(start)/4;
  if(!Number.isInteger(count)||count<1||count>MAX_COUNT||start+count*4>b.length)fail();return {start,count};
 }
-export function readWeaponNames(stored,gameId,{glyphMap=null}={}){
+// `staging`: the logical form of a disc that stores its names elsewhere.
+export function readWeaponNames(stored,gameId,{glyphMap=null,staging=false}={}){
  const tail=stored.length-FOOTER;
  const shared=tail>=0&&SHARED.every((v,i)=>stored[tail+i]===v);
  if(tail<0||!shared&&!MAGIC.every((v,i)=>stored[tail+i]===v))return {decoded:stored,entries:[]};
@@ -32,7 +33,7 @@ export function readWeaponNames(stored,gameId,{glyphMap=null}={}){
   view(decoded).setInt32(cell,delta);entries.push({recordIndex,text});if(!shared)p+=length;last=recordIndex;
  }
  if(shared){
-  const canonical=encodeWeaponNames(decoded,entries,gameId,{glyphMap},true);
+  const canonical=encodeWeaponNames(decoded,entries,gameId,{glyphMap,staging},true);
   if(canonical.length!==stored.length||canonical.some((b,i)=>b!==stored[i]))fail();
  }else if(p!==tail)fail();
  return {decoded,entries};
@@ -50,7 +51,9 @@ function encodeWeaponNames(decoded,submitted,gameId,{glyphMap=null,staging=false
   const bytes=encodeEditorText(text,{gameId,maxBytes:MAX_BYTES,glyphMap}),cell=table.start+4*id,delta=d.getInt32(cell),target=cell+delta;
   if(target<0||target>=decoded.length)fail();
   const old=decodeEditorText(decoded.subarray(target,Math.min(decoded.length,target+161)),{gameId,glyphMap});
-  if(old===null)fail();if(old!==text.normalize('NFC'))entries.push({id,bytes,cell,delta});
+  // Compared as the reader shows them: a shipped name typed again with another
+  // kind of space is no change.
+  if(old===null)fail();if(old!==decodeEditorText(bytes,{gameId,glyphMap}))entries.push({id,bytes,cell,delta});
  }
  if(!entries.length)return decoded;
  entries.sort((a,b)=>a.id-b.id);

@@ -1,15 +1,15 @@
-import {srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1&h=61534dd1';
+import {srw4NativeIconId} from './editor-srw4-native-map.mjs?v=20261113-alicecopies1&h=9a65de42';
 // Remaining artwork is real. Numeric headers are explicit clones; new weapon
 // configurations use reviewed existing records, never recovered original specs.
 import {F_NAME_MAP,FINAL_NAME_MAP} from './editor-name-map.mjs?v=20261113-alicecopies1&h=a28dce75';
 import {F_NAME_SUPPLEMENT} from './editor-pilot-name-map.mjs?v=20261113-alicecopies1&h=d4edfa29';
 import {weaponsOfUnit} from './editor-weapon-links.mjs?v=20261113-alicecopies1&h=561183bd';
 import {ownData,readDenseList} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
-import {bytesEqual as same,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import {bytesEqual as same,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {requireTsrInspectionSize,writeRelative32,tsrRuntimeLimit} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
 
-import {UNUSED_UNIT_PRESETS,unitConstructionWeapons,unitConstructionLoadout,writeUnitConcept,writeSSeparatedStructure,cruiserRole,requireAircraftGraphicCompatibility,writeExSCruiserStructure} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=029f71d8';
+import {UNUSED_UNIT_PRESETS,unitConstructionWeapons,unitConstructionLoadout,writeUnitConcept,writeSSeparatedStructure,cruiserRole,requireAircraftGraphicCompatibility,writeExSCruiserStructure} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=6e372c99';
 export {UNUSED_UNIT_PRESETS};
 const MAGIC=0x53525531,COMPACT_MAGIC=0x5332,align=n=>Math.ceil(n/4)*4;
 const r16=(b,o)=>view(b).getUint16(o),r32=(b,o)=>view(b).getUint32(o),i32=(b,o)=>view(b).getInt32(o);
@@ -211,7 +211,7 @@ const masked=(bytes,ranges)=>{const out=bytes.slice();for(const [at,n,mask] of r
 // construction path cannot quietly widen what a unit header may change.
 export const UNIT_CONSTRUCTION_NUMERIC_MASKS=Object.freeze([[9,1,48],[19,3,255],[24,1,255],[25,1,48],[26,20,255]].map(Object.freeze));
 
-export function normalizeUnitRestorations(decoded,root,table,weapons,profile,gameId,{nativeMap=false}={}) {
+export function normalizeUnitRestorations(decoded,root,table,weapons,profile,gameId,{nativeMap=false,iconId=srw4NativeIconId}={}) {
   const storage=profile.unitStorage;if(!storage)return {decoded,restorations:[]};
   try {
     const entries=readUnitRestorationPrefix(decoded,root,storage,profile.decodedLength,gameId);
@@ -234,7 +234,7 @@ export function normalizeUnitRestorations(decoded,root,table,weapons,profile,gam
         ||list.entries.length<count||list.entries.length>16||!researched&&donorList.entries.length<count
         ||list.declaredAmmoSlots!==new Set(list.entries.map(e=>e.ammoSlot).filter(Boolean)).size)return null;
       const expected=source.slice(donor,donor+46);w16(expected,2,p.graphic);
-      if(nativeMap){const icon=srw4NativeIconId(p.id,gameId);if(icon===null)return null;expected[0]=(expected[0]&254)|(icon>>>8);expected[1]=icon&255;}
+      if(nativeMap){const icon=iconId(p.id,gameId);if(icon===null)return null;expected[0]=(expected[0]&254)|(icon>>>8);expected[1]=icon&255;}
       if(entry.loadoutVersion===2)writeSSeparatedStructure(expected,p.id);
       const role=cruiserRole(entries,entry.recordIndex);
       if(['g-cruiser','s-g-cruiser'].includes(entry.preset)&&role!==1)return null;

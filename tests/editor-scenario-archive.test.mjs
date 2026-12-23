@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readScenarioArchive, repackScenarioBodies, SCENARIO_ARCHIVE_FORMATS } from '../assets/editor-scenario-archive.mjs';
+import { compressTsr } from '../assets/editor-core.mjs';
 import { packGreedy, randomBytes } from './helpers/synthetic-iso.mjs';
 
 function makeBody(seed = 1, size = 300) {
@@ -8,8 +9,8 @@ function makeBody(seed = 1, size = 300) {
   for (let i = 0; i < 14; i++) v.setUint32(i * 4, 56 - i * 4);
   b.set(randomBytes(size - 56, seed), 56); return b;
 }
-function fixture(gameId, bodies = [makeBody(), makeBody(2)]) {
-  const format = SCENARIO_ARCHIVE_FORMATS[gameId], packed = bodies.map(b => packGreedy(b));
+function fixture(gameId, bodies = [makeBody(), makeBody(2)], room = 0) {
+  const format = SCENARIO_ARCHIVE_FORMATS[gameId], packed = bodies.map(b => { const stream = packGreedy(b), span = new Uint8Array(Math.max(room, stream.length)); span.set(stream); return span; });
   let cursor = format.slots * 8;
   const spans = packed.map(b => { const start = cursor; const end = start + b.length; cursor = (end + 3) & ~3; return { start, end }; });
   const bytes = new Uint8Array(spans.at(-1).end), v = new DataView(bytes.buffer);
@@ -71,4 +72,16 @@ test('scenario body growth refuses output; smaller streams are zero-filled and i
   const model = readScenarioArchive(result.bytes, 'srwf-f');
   assert.deepEqual(model.bodies[0].decoded, captured);
   assert.ok(model.bodies[0].compressed.subarray(model.bodies[0].streamEnd).every(b => b === 0));
+});
+test('an edit that only the widest search packs small enough is stored', async () => {
+  // A phrase, more look-alikes behind it than the usual search tries, then the phrase again.
+  const wanted = makeBody(2, 1500), phrase = randomBytes(40, 3), search = { completeNearMatches: true };
+  wanted.set(phrase, 64); for (let at = 120; at < 1432; at += 8) wanted.set(phrase.subarray(0, 6), at);
+  for (const at of [1320, 1365, 1410]) wanted.set(phrase, at);
+  const source = wanted.slice(); source.fill(0, 200, 500); source.set(randomBytes(180, 99), 1320);
+  const room = (await compressTsr(wanted, { ...search, maxMatchCandidates: 8192 })).length;
+  assert.ok((await compressTsr(wanted, search)).length > room);
+  const f = fixture('srwf-final', [source], room), result = await repackScenarioBodies(f.bytes, 'srwf-final', [{ physicalIndex: 0, decoded: wanted }]);
+  assert.deepEqual(readScenarioArchive(result.bytes, 'srwf-final').bodies[0].decoded, wanted);
+  await assert.rejects(repackScenarioBodies(fixture('srwf-final', [source], room - 1).bytes, 'srwf-final', [{ physicalIndex: 0, decoded: wanted }]), { code: 'EDITOR_SCENARIO_GROWTH_UNSUPPORTED' });
 });

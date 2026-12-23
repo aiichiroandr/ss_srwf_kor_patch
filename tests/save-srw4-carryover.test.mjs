@@ -60,6 +60,14 @@ test('auth preset name and forms map independently allocated numbers; only selec
   assert.equal(reopened.list()[0].pilots[1].id,399);
   await assert.rejects(reopened.exportSrw4CarryoverCopy(key,...catalogs()),/이미 변환한 파일/);
 });
+test('further copies of the Fourth units take no part, whatever their number',async()=>{
+  const f=fixture(),save=await openSave(f.raw),parts=catalogs(),[source,receiving]=parts;
+  for(const view of parts)for(const recordIndex of [340,460])view.units.push({...view.units.find(row=>row.construction?.preset==='ex-s-gundam'),recordIndex,constructionGroup:undefined,constructionGroupRoot:undefined});
+  const result=await save.exportSrw4CarryoverCopy(save.list()[0].key,source,receiving);
+  assert.deepEqual(result.edits.map(({from,to})=>[from,to]),FO.map((from,i)=>[from,TO[i]]));
+  const other=fixture({roster:[...FO,340]}),held=await openSave(other.raw);
+  await assert.rejects(held.exportSrw4CarryoverCopy(held.list()[0].key,source,receiving),/연동 외의 추가/);
+});
 test('physical interleaved/gzip representation, untouched padding, unrelated record and checksums round-trip',async()=>{
   const f=fixture(),rawExpected=expected(f,TO);
   const interleave=src=>Uint8Array.from({length:src.length*2},(_,i)=>i%2?src[i>>1]:255);
@@ -78,7 +86,7 @@ test('wrong route/type/name, unchecked target, missing or duplicate preset, non-
   await verify(fixture({name:'SROBOTFC_01'}),/34화/);
   await verify(fixture(),/완결편의 제4차 연동/,([,b])=>{b.srw4Installed=null;});
   await verify(fixture(),/5대와 변형/,([,b])=>{b.units.pop();});
-  await verify(fixture(),/신원/,([,b])=>{b.units.at(-1).construction.preset='s-gundam';});
+  await verify(fixture(),/5대와 변형/,([,b])=>{b.units.at(-1).construction.preset='s-gundam';});
   await verify(fixture(),/ALICE/,([,b])=>{b.srw4Installed.aliceEnabled=false;});
   await verify(fixture(),/번호가 겹쳐/,([a])=>{a.units.push({recordIndex:TO[0],recordKind:'regular'});});
   await verify(fixture({roster:[...FO,357]}),/다른 BIN/,()=>{});

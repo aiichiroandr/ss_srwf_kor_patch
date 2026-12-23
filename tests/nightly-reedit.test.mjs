@@ -16,27 +16,29 @@ test('Nightly numeric edits respect both storage width and on-screen width',()=>
  assert.equal(allowed('unit','ability1',0,0),false);
 });
 
-import {chooseNightlyEditorFiles,SHARED_NIGHTLY_REOPEN_HASHES} from '../assets/nightly-linked-trust.mjs';
-test('Nightly opener pairs by full hash, retaining the previous authentic base',async()=>{
- const [oldSha,newSha]=SHARED_NIGHTLY_REOPEN_HASHES;
- const old={name:'renamed.bin',sha:oldSha},latest={name:'SRWFIN-KOR-v0.4-nightly-20261130.bin',sha:newSha};
- const oldEdit={name:'SRWFIN-KOR-v0.4-nightly-20261130-custom-00112233.bin'};
- const newEdit={name:'SRWFIN-KOR-v0.4-nightly-20261130-r2-custom-44556677.bin'};
- const hash=async f=>f.sha??'unknown';
- assert.equal((await chooseNightlyEditorFiles([oldEdit,old],{hash})).nightlyBaseBlob,old);
- assert.equal((await chooseNightlyEditorFiles([latest,oldEdit,old],{hash})).nightlyBaseBlob,old);
- assert.equal((await chooseNightlyEditorFiles([old,newEdit,latest],{hash})).nightlyBaseBlob,latest);
- assert.equal((await chooseNightlyEditorFiles([old,latest],{hash,currentSha:newSha})).file,latest);
- await assert.rejects(chooseNightlyEditorFiles([oldEdit,{name:latest.name}],{hash}),/미편집 BIN/);
- const generic=await chooseNightlyEditorFiles([old,latest,{name:'SRWFIN-KOR-CUSTOM-20261130-123456.bin'}],{hash,currentSha:newSha});
- assert.equal(generic.nightlyBaseBlob,latest);
- assert.equal(generic.nightlyAlternateBaseBlob,old);
+import {LINKED_NIGHTLY_TARGETS,chooseNightlyEditorFiles} from '../assets/nightly-linked-trust.mjs';
+import {LINKED_SRW4_HASH} from '../assets/nightly-srw4-profile.mjs';
+import {SOLO} from '../assets/nightly-solo-build.mjs';
+test('the edited BIN of a folder is opened, unedited copies are set aside',async()=>{
+ const [oldSha,newSha]=Object.keys(LINKED_NIGHTLY_TARGETS).filter(sha=>sha!==LINKED_SRW4_HASH).slice(-2);
+ const old={sha:oldSha},latest={sha:newSha},fourth={sha:LINKED_SRW4_HASH},edit={},other={};
+ const hash=async file=>file.sha??'unknown',open=async(...files)=>(await chooseNightlyEditorFiles(files,{hash,prefer:[newSha]})).file;
+ assert.equal(await open(edit),edit);
+ assert.equal(await open(old,edit),edit);
+ assert.equal(await open(latest,edit,old),edit);
+ assert.equal(await open({sha:SOLO.target.sha256},edit),edit);
+ // Without an edited one the newest is opened.
+ assert.equal(await open(old,latest),latest);
+ assert.equal(await open(latest,fourth),fourth);
+ assert.equal(await open({sha:oldSha},{sha:oldSha}).then(file=>file.sha),oldSha);
+ await assert.rejects(open(edit,old,other));
+ await assert.rejects(open(old,latest,fourth,edit));
 });
 
 test('Nightly image preview rejects a nonexistent or forged editor session',async()=>{
  const {previewNightlyMainRecord}=await import('../assets/nightly-main-editor.mjs');
- assert.throws(()=>previewNightlyMainRecord({},'unit',1),{code:'EDITOR_REQUEST_INVALID'});
- assert.throws(()=>previewNightlyMainRecord({sessionToken:'verified-nightly-preview'},'pilot',2),{code:'EDITOR_REQUEST_INVALID'});
+ assert.throws(()=>previewNightlyMainRecord({},'unit',1),{code:'EDITOR_SESSION_MISSING'});
+ assert.throws(()=>previewNightlyMainRecord({sessionToken:'verified-nightly-preview'},'pilot',2),{code:'EDITOR_SESSION_MISSING'});
 });
 
 test('unreadable media is not classified as an unrecognized Nightly base',async()=>{
@@ -49,7 +51,7 @@ test('unreadable media is not classified as an unrecognized Nightly base',async(
  await assert.rejects(writeNightlyPreset(new UnreadableDisc(),{}),{name:'NotReadableError'});
 });
 
-test('a single unrecognized local Nightly BIN requests a matching base without trusting receipts',async()=>{
+test('a file that is no Final disc is refused without trusting receipts',async()=>{
  const {inspectNightlyMainEditor}=await import('../assets/nightly-main-editor.mjs');
  const {NIGHTLY}=await import('../assets/nightly-build.mjs');
  const {SOLO}=await import('../assets/nightly-solo-build.mjs');
@@ -61,7 +63,7 @@ test('a single unrecognized local Nightly BIN requests a matching base without t
   const blob=new MalformedDisc();
   const descriptor={gameId:'srwf-final',imageKind:'local',targetSize:blob.size,targetSha256:target.sha256,
    verifiedPatchTargetSha256:target.sha256,customOutputReceipts:[{sha256:target.sha256,size:blob.size}]};
-  await assert.rejects(inspectNightlyMainEditor(blob,descriptor),{code:'NIGHTLY_RECONSTRUCTION_MISMATCH'});
+  await assert.rejects(inspectNightlyMainEditor(blob,descriptor),{code:'EDITOR_GAME_MISMATCH'});
   const controller=new AbortController();
   controller.abort();
   await assert.rejects(inspectNightlyMainEditor(blob,descriptor,{signal:controller.signal}),{name:'AbortError'});

@@ -1,11 +1,11 @@
-import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1&h=32853266';
-import {SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName} from './save-names.mjs?v=20261113-alicecopies1&h=6f1797af';
-import { requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&h=9013bb4c';
+import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1&h=c079b3de';
+import {SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName} from './save-names.mjs?v=20261113-alicecopies1&h=ac8cda21';
+import { requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&h=847af239';
 import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
-import {initializeSavePilotRow} from './editor-save-pilot-init.mjs?v=20261113-alicecopies1&h=4516e51a';
-import {getSavePilotDefinitions} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=ebdcd025';
-import {planSrw4Carryover} from './save-srw4-carryover.mjs?v=20261113-alicecopies1&h=6442d8a5';
-import { checkSaveBytes, repairSaveBytes } from './save-check.mjs?v=20261113-alicecopies1&h=4dac2016';
+import {initializeSavePilotRow} from './editor-save-pilot-init.mjs?v=20261113-alicecopies1&h=d2e9c294';
+import {getSavePilotDefinitions} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=e3951a5c';
+import {planSrw4Carryover} from './save-srw4-carryover.mjs?v=20261113-alicecopies1&h=cd960d02';
+import { checkSaveBytes, repairSaveBytes } from './save-check.mjs?v=20261113-alicecopies1&h=8513ae2e';
 // Saturn backup RAM containers; original bytes and unrelated saves stay private.
 // Contracts and source references: docs/SAVE_EDITOR.md.
 const MAGIC = new TextEncoder().encode('BackUpRam Format');
@@ -272,7 +272,9 @@ export async function openSave(input, catalog={}) {
     const empty=Array.from({length:128},(_,i)=>i).filter(i=>u16(b,0x100+i*30)===0);
     let alice=null,aliceRows=[],aliceDefs=null;
     const availableDefs=getSavePilotDefinitions(catalog.savePilotSupport,{gameId:catalog.gameId,sessionToken:catalog.sessionToken,catalog:catalog.savePilotCatalog});
-    if(group.familyMembers){
+    // The disc has no crew code, or its crew is known to leave this family alone.
+    const alone=!group.familyMembers?null:availableDefs?.aliceAbsent?{aliceAbsent:true}:availableDefs?.alicePlain?.includes(group.root)?{alicePlain:true}:null;
+    if(group.familyMembers&&!alone){
       // A known S/Ex-S family is never added as a misleading unit-only grant:
       // both transform coordinates and the inspected ALICE capability are needed.
       need(availableDefs,'이 S/Ex-S 기체는 ALICE 동승 패치를 확인하지 못해 추가할 수 없습니다.');
@@ -336,6 +338,7 @@ export async function openSave(input, catalog={}) {
       aliceTotal:alice?alice.totalBefore+alice.needed:null,
       aliceReusable:alice?.reusable??null,aliceReclaimable:alice?.reclaimable??null,
       freePilotSlots:alice?alice.empty.length-alice.needed:null,
+      ...alone,
       freeUnitSlots:empty.length};
   }
   function addPilot(key,id,level=31){

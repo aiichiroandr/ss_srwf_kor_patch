@@ -82,12 +82,10 @@ test('BFCache restore resets the carryover dialog instead of keeping a dead work
 });
 
 test('reopening a Nightly edit hashes each 644 MB image once',async()=>{
- const [reedit,main,catalog,srw4]=await Promise.all(['nightly-reedit.mjs','nightly-main-editor.mjs','nightly-carryover-catalog.mjs','nightly-srw4-editor.mjs'].map(source));
- // openNightlyEditor reports the custom image hash it already computed.
- assert.match(reedit,/customSha256:customHash/);
- assert.match(main,/bounded\.customSha256\?\?await hashNightlyBlob\(src,signal\)/);
- // The carryover catalog hands over its own full hash of the same Blob.
- assert.match(catalog,/openNightlyEditor\(baseBlob,blob,\{signal,customSha256:targetHash\}\)/);
+ const [main,srw4]=await Promise.all(['nightly-main-editor.mjs','nightly-srw4-editor.mjs'].map(source));
+ // The opener hashes the picked file once and hands that hash on.
+ assert.equal(main.match(/hashNightlyBlob\(src/g).length,1);
+ assert.match(main,/openNightlyEditor\(base,src,\{signal,customSha256:actual\}\)/);
  // Fourth SRW linking reuses the session's base proof and stops both reads on the first failure.
  assert.match(main,/connectNightlySrw4Source\([^)]*verifyBuiltBase:isHashedBase\}/);
  assert.match(srw4,/prepareLinkedSrw4Roster\(base\.outputBlob,\{signal:controller\.signal,expectSha256:base\.targetSha256,verifyBuiltBase\}\)/);

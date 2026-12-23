@@ -12,8 +12,9 @@ import {
   prepareFCampaignEditorSource,
   attachFCampaignEditorSource,
   clearFCampaignEditorSource,
-} from "./editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046";
-import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=9e7cc174';
+} from "./editor-core.mjs?v=20261113-alicecopies1&h=4302822f";
+import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=577288cd';
+import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=145a190b';
 
 // The worker body takes its scope and the three core operations so that a test can drive it with a fake scope and fake
 // operations. The page's worker starts it below with the real ones.
@@ -29,6 +30,7 @@ export function createEditorWorker(scope, api) {
   let editorSession = null;
   let spriteJob = null;
   let editorView = null;
+  let editorReference = null;
   // Retain only the latest completed export. Both consumers receive the same
   // immutable, fully validated Blob; in-flight work still owns the job slot.
   let completedExport = null, completedCapacity = null;
@@ -75,10 +77,11 @@ export function createEditorWorker(scope, api) {
       if (editorSession) api.clearFCampaignEditorSource?.(editorSession);
       editorSession = null;
       editorView = null;
+      editorReference = null;
       completedExport = null; completedCapacity=null;
       return;
     }
-    if (["INSPECT", "EXPORT", "PREFLIGHT", "SRW4_CONNECT", "SRW4_DISCONNECT", "F_CAMPAIGN_CONNECT", "F_CAMPAIGN_DISCONNECT"].includes(message.type)) {
+    if (["INSPECT", "EXPORT", "PREFLIGHT", "SRW4_CONNECT", "SRW4_DISCONNECT", "F_CAMPAIGN_CONNECT", "F_CAMPAIGN_DISCONNECT", "UPGRADE_DISC"].includes(message.type)) {
       void runJob(message);
       return;
     }
@@ -119,6 +122,40 @@ export function createEditorWorker(scope, api) {
     return { session, key, revision:job.revision, result, budget, hasBudget };
   }
 
+  // The last step before a file is offered: a later visit must be able to open it and find every edit in it, and
+  // nothing else changed. It is opened here with the same reader and compared with the request and the open image. The
+  // open session and its edits stay as they are, whatever comes of it.
+  async function requireReopens(prepared, request, job, onProgress) {
+    const { session, result } = prepared, { signal } = job.controller;
+    if (prepared.reopened || !api.findUnsavedEdit || api.isNumbersOnly?.(session)) return;
+    onProgress({ phase: "output-check", indeterminate: true });
+    let missing;
+    try {
+      let view = result.outputBlob === session.sourceBlob ? editorView : prepared.saveCatalog;
+      if (!view) {
+        const { gameId, targetSha256, baseTargetSha256 = targetSha256 } = session.descriptor;
+        const reopened = await api.inspectPatchedImage(result.outputBlob,
+          { gameId, targetSize: result.outputBlob.size, targetSha256: baseTargetSha256, imageKind: "local" },
+          { signal, tailReferenceBlob: editorReference ?? (editorView.targetHash === baseTargetSha256 ? session.sourceBlob : null) });
+        requireExportLive(job, session);
+        if (!api.isNumbersOnly?.(reopened.session)) view = prepared.saveCatalog = reopened.view;
+      }
+      missing = view?.targetHash !== result.sha256 ? { reason: "unreadable" }
+        : result.srw4Installed && !view.srw4Installed ? { reason: "missing", kind: "switch", field: "srw4Installed" }
+          : await api.findUnsavedEdit(request, view, editorView);
+    } catch (error) {
+      if (signal.aborted || error?.name === "AbortError" || isBrowserBlobReadError(error)) throw error;
+      // Such a file opens as well, once its unedited image is picked next to it.
+      if (error?.code !== "EDITOR_TSR_REFERENCE_REQUIRED") missing = { reason: "unreadable" };
+    }
+    requireExportLive(job, session);
+    if (missing) {
+      throw Object.assign(makeError("EDITOR_OUTPUT_CHECK_FAILED", "The written image does not open again with the requested edits."),
+        { details: { reason: "missing", ...missing } });
+    }
+    prepared.reopened = true;
+  }
+
   function rememberExport(prepared, job) {
     requireExportLive(job, prepared.session);
     if (prepared.key !== null) completedExport = prepared;
@@ -154,13 +191,15 @@ export function createEditorWorker(scope, api) {
       }
       requireExportLive(job,session);
       let saveCatalog;
+      // A game file handed out together with a save is a finished image as well.
+      if(prepared&&message.includeSaveCatalog===true)await requireReopens(prepared,message.request,job,()=>{});
       if(message.includeSaveCatalog===true){
-        if(api.nightlyMainBase?.(session))throw makeError('EDITOR_SAVE_CATALOG_INVALID','이 Nightly ROM의 전체 세이브 연결 카탈로그는 검증되지 않았습니다.');
+        if(api.isNumbersOnly?.(session))throw makeError('EDITOR_SAVE_CATALOG_INVALID','이 Nightly ROM의 전체 세이브 연결 카탈로그는 검증되지 않았습니다.');
         saveCatalog=prepared?.saveCatalog??(!message.request?editorView:null);
         if(!saveCatalog){
           const inspected=await api.inspectPatchedImage(blob,{gameId:descriptor.gameId,targetSize:blob.size,
             targetSha256:session.descriptor.baseTargetSha256??session.descriptor.targetSha256,imageKind:'local'},
-            {signal:job.controller.signal,nightlyBaseBlob:api.nightlyMainBase?.(session)});
+            {signal:job.controller.signal});
           requireExportLive(job,session);saveCatalog=inspected.view;
         }
         if(saveCatalog?.targetHash!==descriptor.targetSha256||saveCatalog?.gameId!==descriptor.gameId)
@@ -269,8 +308,6 @@ export function createEditorWorker(scope, api) {
           onProgress,
           readInSlices: message.readInSlices === true,
           tailReferenceBlob: message.tailReferenceBlob,
-          nightlyBaseBlob: message.nightlyBaseBlob,
-          nightlyAlternateBaseBlob: message.nightlyAlternateBaseBlob,
         });
         requireLive();
         scope.postMessage({
@@ -282,12 +319,22 @@ export function createEditorWorker(scope, api) {
         if (editorSession) api.clearFCampaignEditorSource?.(editorSession);
         editorSession = result.session;
         editorView = result.view;
+        editorReference = message.tailReferenceBlob ?? null;
         completedExport = null;
         return;
       }
 
       if (!editorSession) {
         throw makeError("EDITOR_SESSION_MISSING", "The authenticated editor session is no longer available.");
+      }
+      if(message.type==='UPGRADE_DISC'){
+        if(message.sessionToken!==editorSession.sessionToken)
+          throw makeError('EDITOR_SESSION_MISSING','현재 ROM 세션과 업데이트 요청이 일치하지 않습니다.');
+        // The older image stays open; the page opens the result as a new one.
+        const {outputBlob}=await api.upgradeNightlyDisc(editorSession,{signal:controller.signal,onProgress});
+        requireLive();
+        scope.postMessage({type:'UPGRADE_DISC_COMPLETE',jobId:message.jobId,outputBlob});
+        return;
       }
       if(message.type==='F_CAMPAIGN_CONNECT'||message.type==='F_CAMPAIGN_DISCONNECT'){
         if(message.sessionToken!==editorSession.sessionToken)
@@ -350,6 +397,7 @@ export function createEditorWorker(scope, api) {
         onProgress,
         onBudget:(budget)=>{if(live())scope.postMessage({type:'STORAGE_BUDGET',jobId:message.jobId,budget});},
       });
+      await requireReopens(prepared, message.request, job, onProgress);
       requireLive();
       scope.postMessage({
         type: "EXPORT_COMPLETE",
@@ -453,26 +501,30 @@ function makeError(code, message) {
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
   let nightly;
-  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=e05487b0').then(module=>nightly=module);
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=286c38be').then(module=>nightly=module);
   const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
-  const unsupportedNightly=()=>{throw makeError('EDITOR_REQUEST_INVALID','이 Nightly에서 검증되지 않은 기능은 사용할 수 없습니다.');};
+  // Numbers-only sessions of older builds stop here; the current v0.4 builds
+  // run through the stable core and share its preview and dialogue readers.
+  const isScalar=session=>isNightly(session)&&!nightly.isFullNightlySession(session);
+  const unsupportedNightly=()=>{throw makeError('EDITOR_REQUEST_INVALID','이전 v0.4 빌드에서는 이 기능을 사용할 수 없습니다.');};
   createEditorWorker(self, {
     inspectPatchedImage:async (blob,descriptor,options)=>{
       if(descriptor?.gameId==='srwf-final'&&(blob?.size===644650272||blob?.size===522435648)){
         const mod=await loadNightly();
-        if(mod.acceptsNightlyMainEditor(blob,descriptor,options.nightlyBaseBlob))return mod.inspectNightlyMainEditor(blob,descriptor,options);
+        if(mod.acceptsNightlyMainEditor(blob,descriptor))return mod.inspectNightlyMainEditor(blob,descriptor,options);
       }
       return inspectPatchedImage(blob,descriptor,options);
     },
-    nightlyMainBase:session=>nightly?.nightlyMainBase(session),
+    isNumbersOnly:isScalar,findUnsavedEdit,
+    upgradeNightlyDisc:async(session,options)=>(await loadNightly()).upgradeNightlyMainEditor(session,options),
     exportEditedImage:(session,...args)=>isNightly(session)?nightly.exportNightlyMainEditor(session,...args):exportEditedImage(session,...args),
     preflightEditedImage:(session,...args)=>isNightly(session)?nightly.preflightNightlyMainEditor(session,...args):preflightEditedImage(session,...args),
-    readEditorSourceImage:session=>isNightly(session)?null:readEditorSourceImage(session),
+    readEditorSourceImage:session=>isScalar(session)?null:readEditorSourceImage(session),
     previewEditorRecord:(session,...args)=>isNightly(session)?nightly.previewNightlyMainRecord(session,...args):previewEditorRecord(session,...args),
-    previewEditorBattle:(session,...args)=>isNightly(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=6c059905').then(m=>m.previewEditorBattle(session,...args)),
-    readBattleDialogue:(session,...args)=>isNightly(session)?unsupportedNightly():readBattleDialogue(session,...args),
-    prepareSrw4EditorSource:(blob,options)=>isNightly(options.session)?blob:prepareSrw4EditorSource(blob,options),
-    preflightSrw4HandPoints:(session,...args)=>isNightly(session)?unsupportedNightly():preflightSrw4HandPoints(session,...args),
+    previewEditorBattle:(session,...args)=>isScalar(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=e64905ab').then(m=>m.previewEditorBattle(session,...args)),
+    readBattleDialogue:(session,...args)=>isScalar(session)?unsupportedNightly():readBattleDialogue(session,...args),
+    prepareSrw4EditorSource:(blob,options)=>isNightly(options.session)?nightly.prepareNightlyMainSrw4(blob,options):prepareSrw4EditorSource(blob,options),
+    preflightSrw4HandPoints:(session,...args)=>isScalar(session)?unsupportedNightly():preflightSrw4HandPoints(session,...args),
     attachSrw4EditorSource:(session,...args)=>isNightly(session)?nightly.attachNightlyMainSrw4(session,...args):attachSrw4EditorSource(session,...args),
     clearSrw4EditorSource:session=>isNightly(session)?nightly.clearNightlyMainSrw4(session):clearSrw4EditorSource(session),
     prepareFCampaignEditorSource:(session,...args)=>isNightly(session)?unsupportedNightly():prepareFCampaignEditorSource(session,...args),

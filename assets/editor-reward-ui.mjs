@@ -1,5 +1,5 @@
 import { createEffectList, fitEffectPanel } from './editor-effect-list.mjs?v=20261113-alicecopies1&h=7e369612';
-import { REWARD_FIELDS, REWARD_PART_MAX, rewardTotal, rewardValueAllowed, rewardOutcomeLabel, rewardReferences } from "./editor-rewards.mjs?v=20261113-alicecopies1&h=9545a862";
+import { REWARD_FIELDS, REWARD_PART_MAX, rewardTotal, rewardValueAllowed, rewardOutcomeLabel, rewardReferences } from "./editor-rewards.mjs?v=20261113-alicecopies1&h=2d9efdf8";
 import { scenarioSelectionLabel } from "./editor-scenario-labels.mjs?v=20261113-alicecopies1&h=6eeb0978";
 
 const node = (tag, text, className = "") => {

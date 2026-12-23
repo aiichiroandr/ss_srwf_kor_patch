@@ -11,6 +11,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const BASE=0x2029f600,HEADER=0x2029f640,LIST=0x2029f800,BODY=0x2029f780,TEMP=0x2029fef0;
 const RECORD_CALLER=0x06086926,WORK_CALLER=0x0608698c,ORIGINAL_GET=0x06004cc8;
@@ -19,7 +20,7 @@ const CURSOR=0x060c63ea,COUNT=0x060c63ec,LIST_BUFFER=0x060c63f0,TABLE_CELL=0x202
 function buildCode(){
  const out=mkdtempSync(join(tmpdir(),'dic-helper-'));
  try{
-  execFileSync('python3',[new URL('../scripts/build_dictionary_additions.py',import.meta.url).pathname,'--out',out],{env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
+  execFileSync('python3',[fileURLToPath(new URL('../scripts/build_dictionary_additions.py',import.meta.url)),'--out',out],{env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
   return new Uint8Array(readFileSync(join(out,'common-code.bin')));
  }finally{rmSync(out,{recursive:true,force:true});}
 }

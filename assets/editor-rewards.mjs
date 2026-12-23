@@ -2,7 +2,7 @@
 // The executable chooses one outcome when the unit is created, with the remainder yielding no part.
 // Preserve selector aliases, pair count and terminators; this module never relocates a record.
 import { ownData, readDenseList } from "./editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d";
-import { Sha256 } from "./sha256.mjs?v=20261113-alicecopies1&h=6557974a";
+import { Sha256 } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
 
 export const REWARD_FIELDS = Object.freeze(["part1", "chance1", "part2", "chance2"]);
 export const REWARD_PART_MAX = 22;

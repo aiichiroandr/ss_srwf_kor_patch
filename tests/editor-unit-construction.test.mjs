@@ -147,7 +147,8 @@ test('unavailable targets, malformed names and stale plans never overwrite a rea
  const base=await baseFor('srwf-final');install(base);choose('s-gundam');const saved=buildPreset({gameId:base.gameId},{unit:h.state.editorUnits,pilot:[],weapon:[]});
  const checked=parsePreset(JSON.stringify(saved),base.gameId);install(base);const session=rowsSession(base.gameId),plan=planPresetApplication(checked,session);
  choose('zwauss');assert.equal(applyPresetPlan(plan,session,'all').applied,0);assert.equal(h.state.editorUnits.find(r=>r.recordIndex===50).pendingConstruction,'zwauss');
- for(const id of [1,55,999]){const bad=structuredClone(saved);bad.units[0].recordIndex=id;const parsed=parsePreset(JSON.stringify(bad),base.gameId);assert.ok(planPresetApplication(parsed,session).items.every(item=>item.status==='skip'));}
+ for(const id of [1,55,999]){const bad=structuredClone(saved);bad.units[0].recordIndex=id;const parsed=parsePreset(JSON.stringify(bad),base.gameId);
+  assert.ok(planPresetApplication(parsed,session).items.every(item=>item.status==='skip'||item.recordIndex!==id&&!base.opened.view.units.some(row=>row.recordIndex===item.recordIndex&&row.recordKind!=='unused-filler')),'a unit under a number that is not free here gets a free one or none');}
  const bad=structuredClone(saved);bad.units[0].construction.to='arbitrary-graphic-999';assert.throws(()=>parsePreset(JSON.stringify(bad),base.gameId));
 });
 
@@ -430,6 +431,24 @@ test('new pair never overwrites a loaded or explicit ALICE crew choice',async()=
  }
 });
 
+test('a disc that came with an S and without ALICE is not given her by a further unit',async()=>{
+ const base=await baseFor('srwf-final'),view=structuredClone(base.opened.view),held=view.units.find(u=>u.recordIndex===56);
+ view.alice={...view.alice,available:true,enabled:false};held.construction={preset:'s-gundam',loadoutVersion:2};
+ install({...base,opened:{...base.opened,view}});h.state.editorBattleComponentsAvailable=true;h.state.editorSrw4Connected=true;
+ const alice=()=>[h.state.editorAliceRows[0].enabled,h.state.editorAliceRows[0].crewEnabled];
+ choose('g-cruiser');assert.deepEqual(alice(),[0,0]);
+ // Registered with one click she stays when the added pair goes: the S can carry her.
+ document.getElementById('aliceOfferButton').click();assert.deepEqual(alice(),[1,1]);
+ h.state.editorSelected.unit=h.state.editorUnits.find(u=>u.pendingConstruction).recordIndex;h.renderUnitConstructionChoice();choose('cancel');
+ assert.equal(h.state.editorUnits.filter(u=>u.pendingConstruction).length,0);assert.deepEqual(alice(),[1,1]);
+});
+test('the unit screen says which S or Ex-S goes without ALICE',async()=>{
+ const base=await baseFor('srwf-final');install(base);h.state.editorBattleComponentsAvailable=true;h.state.editorSrw4Connected=true;h.state.editorAliceRows=[aliceEditorRow({enabled:false})];
+ choose('g-cruiser');choose('s-g-cruiser');choose('s-gundam');
+ const last=h.state.editorUnits.filter(u=>u.pendingConstruction).at(-1).recordIndex,notices=index=>{h.selectEditorRecord('unit',index);return document.getElementById('editorRecordNotice').children.length;};
+ assert.deepEqual([notices(last),notices(50),notices(53)],[notices(51)+1,notices(51),notices(51)]);
+});
+
 test('fourth-game import connects ALICE for a new Ex-S pair and respects an explicit choice',async()=>{
  const base=await baseFor('srwf-final');
  for(const explicit of [false,true]){
@@ -438,9 +457,27 @@ test('fourth-game import connects ALICE for a new Ex-S pair and respects an expl
   const plan=planSrw4UnusedImport(h.state.editorUnits,h.state.editorWeapons,'srwf-final'),catalog={targetMapIcons:null};
   h.commitSrw4UnusedImport(plan,catalog);
   assert.deepEqual([h.state.editorAliceRows[0].enabled,h.state.editorAliceRows[0].crewEnabled],explicit?[0,0]:[1,1]);
-  assert.match(catalog.aliceHint,explicit?/ALICE 동승/:/ALICE 연결됨/);
+  assert.equal(catalog.aliceRegistered,!explicit);
   assert.equal(h.validateEditorForms(),true,'a completed import must not invalidate unrelated editor fields');
  }
+});
+
+test('beside the cartridge units an own unit can be taken back, the imported set only as a whole',async()=>{
+ const base=await baseFor('srwf-final'),live=document.getElementById('liveRegion'),units=()=>h.state.editorUnits,places=()=>{for(const row of units())if(row.recordIndex>=50&&row.recordIndex<=60){row.restorationEligible=true;row.recordKind='unused-filler';row.construction=null;}};
+ const bring=()=>h.commitSrw4UnusedImport(planSrw4UnusedImport(units(),h.state.editorWeapons,'srwf-final'),{targetMapIcons:null}),take=id=>{h.selectEditorRecord('unit',id);h.renderUnitConstructionChoice();choose('cancel');return Boolean(units().find(row=>row.recordIndex===id).pendingConstruction);};
+ const added=()=>units().filter(row=>row.pendingConstruction).map(row=>row.pendingConstruction).sort();
+ h.state.editorBattleComponentsAvailable=true;h.state.editorBusy=false;
+ // Added after the import, of a kind the import has as well.
+ install(base);places();bring();h.state.editorSrw4Connected=true;
+ for(const preset of ['sirbine','ex-s-gundam'])if(units().filter(row=>row.recordKind==='unused-filler'&&!row.construction&&row.restorationEligible).length>1){
+  const before=added();choose(preset);const id=h.state.editorSelected.unit;assert.equal(added().length,before.length+1);assert.equal(take(id),false,preset);assert.deepEqual(added(),before);
+ }
+ for(const row of units().filter(row=>row.srw4Native))assert.equal(take(row.recordIndex),true,row.pendingConstruction);
+ assert.deepEqual(added(),[...SRW4_UNUSED_PRESETS].sort());
+ // Two of a kind before the import: either one can go, the last one belongs to the set.
+ install(base);places();h.state.editorSrw4Connected=false;choose('sirbine');const first=h.state.editorSelected.unit;choose('sirbine');const second=h.state.editorSelected.unit;bring();
+ assert.equal(take(first),false);assert.equal(take(second),true);assert.deepEqual(added(),[...SRW4_UNUSED_PRESETS].sort());
+ h.state.editorSrw4Connected=true;
 });
 
 test('fourth-game import makes the newly connected ALICE visible in the pilot editor',async()=>{

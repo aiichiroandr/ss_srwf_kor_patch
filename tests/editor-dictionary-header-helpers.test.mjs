@@ -14,6 +14,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdtempSync,readFileSync,rmSync,existsSync,openAsBlob} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 const NAME=0x2029f240,FACE=0x2029f500,ENQUEUE=0x06015ff4,DRAW=0x06014860;
 const ROOT12_CELL=0x2021d030,ROOT13_CELL=0x2021d034,ROOT12=0x202460e2,ROOT13=0x20247402;
@@ -23,7 +24,7 @@ const CURSOR=0x060c63ea,LIST=0x060c63f0;
 function build(legacy){
  const out=mkdtempSync(join(tmpdir(),'dic-header-'));
  try{
-  execFileSync('python3',[new URL('../scripts/build_dictionary_header_helpers.py',import.meta.url).pathname,'--out',out,...(legacy?['--legacy']:[])],{env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
+  execFileSync('python3',[fileURLToPath(new URL('../scripts/build_dictionary_header_helpers.py',import.meta.url)),'--out',out,...(legacy?['--legacy']:[])],{env:{...process.env,PYTHONDONTWRITEBYTECODE:'1'}});
   return {name:new Uint8Array(readFileSync(join(out,'name-helper.bin'))),face:new Uint8Array(readFileSync(join(out,'face-helper.bin')))};
  }finally{rmSync(out,{recursive:true,force:true});}
 }

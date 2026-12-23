@@ -86,6 +86,51 @@ Nightly는 ‘수시 갱신 · 안정판 아님’으로 표시한다. 전체 �
 원본 F 저장과 양쪽 연동 BIN을 검증한 경우에만 새 파일로 생성한다.
 기존 원본·세이브나 일반 승계 경로는 변경하지 않는다.
 
+새 빌드의 해시를 `nightly-build.mjs`·`nightly-solo-cue.mjs`·`nightly-linked-trust.mjs`·
+`nightly-srw4-profile.mjs`에 넣은 뒤에는 에디터용 생성 파일도 그 디스크로 다시 만든다.
+빠뜨리면 새 빌드의 편집본이 다시 열리지 않는다.
+
+1. `node --no-maglev scripts/build-nightly-build-digests.cjs <미편집 BIN 폴더>`
+2. `node --no-maglev scripts/build-nightly-name-pins.cjs <solo.bin>`
+3. `node --no-maglev scripts/build-nightly-editor-profiles.cjs <solo·linked·linked4.bin 폴더>`
+   (`nightly-editor-profiles.mjs`, F 장에서 다른 수치를 담은 `nightly-stat-base.mjs`, 두 판에서 쓰임이 다른 지형 번호 `nightly-terrain-rows.mjs`를 함께 만든다)
+4. `node --no-maglev scripts/build-nightly-upgrades.cjs --new <새 BIN 네 개> --old <직전 BIN 네 개>`
+   (아래 업데이트 패치 항목)
+5. `node scripts/module-revisions.cjs --write`를 stale 0이 될 때까지 실행한다.
+   `assets/nightly-upgrades.mjs`는 이 단계에서 바뀌지 않는다.
+6. 네 생성기를 `--check`로 다시 실행하고, 디스크 시험은
+   `SRWF_GOLDEN_NIGHTLY_DIR`를 지정해 돌린다.
+   `tests/nightly-room.test.mjs`가 실패하면 새 디스크에 들어가는 양이 달라진 것이다.
+   `assets/nightly-limits.mjs`의 `NIGHTLY_ROOM`과 README의 표를 잰 값으로 함께 고친다.
+
+### Nightly 업데이트 패치
+
+이전 v0.4 BIN 하나만으로 같은 종류의 최신 빌드를 만드는 작은 v1 패치다. 종류마다
+하나씩, 정확히 네 개만 둔다. 편집기가 나오기 전의 첫 F 연동 빌드 세 개(SHA-256이
+`d410df9b`, `4df9ab12`, `77b1ca26`으로 시작)는 대상이 아니다. 이 세 빌드는 정품
+원본으로 새 빌드를 만들어 옮긴다.
+
+- `patches/srwf-final-v0-4-nightly-up-solo.srwfp` — 완결편 단독
+- `patches/srwf-final-v0-4-nightly-up-solo4.srwfp` — 단독 + 제4차 기체
+- `patches/srwf-final-v0-4-nightly-up-linked.srwfp` — F 연동
+- `patches/srwf-final-v0-4-nightly-up-linked4.srwfp` — F 연동 + 제4차 기체
+
+저장소 소유자가 2026-12-23에 이 네 파일의 공개를 승인하고 r7용 재생성을 위임했다.
+다시 만든 파일의 해시는 그 뒤에 기록했다. 안정판 승인이 아니며
+실기 검증과 장시간 진행 검증은 주장하지 않는다. 승인 기록은
+`receipts/srwf-final-v0-4-nightly-up.acceptance.json`이며 상태는
+`ACCEPTED_NIGHTLY_UPDATE`다. 승인판 인덱스에는 넣지 않는다.
+
+`scripts/nightly_gate.py`는 파일마다 크기, SHA-256, 형식, 원본·결과 해시를
+`assets/nightly-upgrades.mjs`와 승인 기록에 대조하고, 결과 빌드가 다른 곳에 고정된
+종류별 최신 빌드와 같은지 확인한다. 승인 기록에는 적용 방법을 담은
+`assets/nightly-upgrades.mjs`의 크기와 SHA-256도 있으며 함께 대조한다. 하나라도
+다르거나 `patches/`에 다른 파일이 있으면 종류와 관계없이 거부한다. 사이트를 묶을 때는
+패치 네 개, 승인 기록, `assets/nightly-upgrades.mjs`를 모두 목록에 넣고 고정해야 한다.
+새 빌드를 낼 때는 직전 빌드와 새 빌드의 BIN으로 `scripts/build-nightly-upgrades.cjs`를
+다시 실행한다. 직전 빌드의 BIN이 빠지면 아무 파일도 쓰지 않는다. 새 파일을 승인받은
+뒤에 승인 기록을 고친다. 형식은 [PATCH_FORMAT.md](PATCH_FORMAT.md)에 있다.
+
 ## source authority
 
 공개 patch는 게임별로 아래 stock profile 하나에만 적용됩니다.

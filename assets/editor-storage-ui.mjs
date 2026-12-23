@@ -1,6 +1,6 @@
 // Small, on-demand report on the existing save screen. No per-keystroke
 // compression and no new dialog interrupting the editor or preview player.
-export function createEditorStorageUI({root,status,list,note}){
+export function createEditorStorageUI({root,status,list,note,added=()=>'추가한 항목'}){
  let checkedRevision=-1;
  const document=root.ownerDocument;
  function clear(message){checkedRevision=-1;list.replaceChildren();note.textContent='';status.textContent=message;root.dataset.state='pending';}
@@ -15,7 +15,7 @@ export function createEditorStorageUI({root,status,list,note}){
    item.dataset.state=row.remainingBytes<0?'error':'ok';return item;
   });
   list.replaceChildren(...rows);checkedRevision=revision;root.dataset.state=report.canExport?'ok':'error';
-  status.textContent=report.canExport?'롬 내부 용량 확인 완료 · 편집값이 한도 안에 있습니다.':'롬 내부 용량 초과 · 편집량을 줄여 주세요';
+  status.textContent=report.canExport?'롬 내부 용량 확인 완료 · 편집값이 한도 안에 있습니다.':`넣을 자리가 모자랍니다 · 지금 이 BIN에 넣은 것: ${added()}. 이 가운데 일부를 줄이거나 바꾼 수치를 되돌려 주세요.`;
   const m=report.metadata;note.textContent=m?`무기명 기록 ${m.nameBytes.toLocaleString()} B · 추가 글자 ${m.glyphCount}개 / 기록 ${m.glyphBytes.toLocaleString()} B${m.cloneCount?` · 독립 무기 ${m.cloneCount}개 / 기록 ${m.cloneBytes.toLocaleString()} B`:''}. 공유 풀은 표시된 그룹 안에서만 사용할 수 있습니다.`:'';
  }
  return Object.freeze({show,reset:warning=>{clear('편집한 데이터가 롬의 용량 한도에 맞는지 확인합니다.');if(warning){root.dataset.state='warning';note.textContent=warning;}},cancelled:()=>clear('공간 확인을 중단했습니다. 다시 계산할 수 있습니다.'),pending:()=>{checkedRevision=-1;root.dataset.state='pending';status.textContent='현재 편집값의 압축·공간 계산 중…';},

@@ -14,7 +14,7 @@ import stat
 import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
-def verify_nightly_asset(root, *, standalone=False):
+def nightly_gate():
     # The test harness imports this script by filesystem path rather than
     # through a package. Anchor the helper to this file, not cwd/sys.path.
     spec = importlib.util.spec_from_file_location("srwf_nightly_gate", Path(__file__).with_name("nightly_gate.py"))
@@ -22,6 +22,10 @@ def verify_nightly_asset(root, *, standalone=False):
         raise ValueError("Missing Nightly asset verifier")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+def verify_nightly_asset(root, *, standalone=False):
+    module = nightly_gate()
     return module.standalone_nightly_artifact(root) if standalone else module.nightly_artifact(root)
 
 
@@ -167,12 +171,14 @@ def check_dynamic(root, policy):
         provenance = target.get('provenance', {})
         require(file_hash(safe_file(root, receipt_name)) == provenance.get('acceptanceReceiptSha256'), f'Acceptance receipt hash mismatch: {receipt_name}')
         require(receipt.get('releaseId', receipt.get('id')) == row['id'], f'Acceptance identity mismatch: {receipt_name}')
+    patches = {f"patches/{r['id']}.srwfp" for r in releases}
     if 'assets/nightly-build.mjs' in names:
         try:
             nightly = verify_nightly_asset(root)
             require(nightly in names and nightly in policy['pins'] and
                     nightly not in {f"patches/{r['id']}.srwfp" for r in releases},
                     'Nightly requires its own pinned static asset outside accepted releases')
+            patches.add(nightly)
         except (ValueError, KeyError, OSError, TypeError) as exc:
             raise PackageError(f'Invalid Nightly bundle: {exc}') from exc
     if 'assets/nightly-solo-build.mjs' in names:
@@ -181,8 +187,20 @@ def check_dynamic(root, policy):
             require(solo in names and solo in policy['pins'] and
                     solo not in {f"patches/{r['id']}.srwfp" for r in releases},
                     'Standalone Nightly requires its own pinned static asset')
+            patches.add(solo)
         except (ValueError, KeyError, OSError, TypeError) as exc:
             raise PackageError(f'Invalid standalone Nightly bundle: {exc}') from exc
+    if 'assets/nightly-upgrades.mjs' in names:
+        try:
+            gate = nightly_gate()
+            updates = set(gate.nightly_upgrade_artifacts(root))
+            require(all(x in names and x in policy['pins'] for x in {*updates, gate.UPGRADE_META, gate.UPGRADE_ACCEPTANCE}),
+                    'Nightly update patches, their index and their acceptance record must be listed and pinned')
+            patches |= updates
+        except (ValueError, KeyError, OSError, TypeError, IndexError) as exc:
+            raise PackageError(f'Invalid Nightly update patches: {exc}') from exc
+    extra = {x for x in names if x.lower().endswith('.srwfp') or x.lower().startswith('patches/')} - patches
+    require(not extra, f'Unaccepted patch payload: {sorted(extra)}')
     retained = {(x['surface'], x['version']) for x in policy['runtimeSets']}
     for name, version in policy['runtimeManifests'].items():
         manifest = read_json(root, name, names)

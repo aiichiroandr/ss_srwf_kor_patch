@@ -6,11 +6,11 @@
 import {ownData,readDenseList} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {isWeaponRequiredSkillEditable} from './editor-facts.mjs?v=20261113-alicecopies1&h=a3a1ef0c';
 import {requireTsrInspectionSize,requireTsrRuntimeSize} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
-import {editorTextMetrics} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
-import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
-import {bytesEqual as equal,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
+import {editorTextMetrics} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import {bytesEqual as equal,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&h=e54f966a';
-import {screenFieldLimit} from './editor-fields.mjs?v=20261113-alicecopies1&h=b87ae472';
+import {screenFieldLimit} from './editor-fields.mjs?v=20261113-alicecopies1&h=c0d1514e';
 const MAGIC='SRWCPY01',FOOTER=16;
 const PROFILES=Object.freeze({
  'srwf-f':Object.freeze({count:1280,first:1248,last:1278,preimageSha256:'2d9a86b0e10e3fef37668ed02a62145a65b4769af32d8d6f7e961c23141ec85e'}),
@@ -103,7 +103,7 @@ export function requireWeaponCloneScreenFields(data,table,entries){
  const d=view(data);
  for(const e of entries){
   const at=table.offsets[e.recordIndex];if(!Number.isInteger(at)||at+17>data.length)fail('record-layout');
-  const values={attack:d.getUint16(at+5),hit:data[at+7]<<24>>24,energy:d.getUint16(at+13)};
+  const values={attack:d.getUint16(at+5),hit:data[at+7]<<24>>24,energy:d.getUint16(at+13),minRange:data[at+9],maxRange:data[at+10]};
   for(const [field,value] of Object.entries(values)){
    const [minimum,maximum]=screenFieldLimit('weapon',field);if(value>=minimum&&value<=maximum)continue;
    const error=Error(`Weapon #${e.recordIndex} ${field} must be an integer from ${minimum} to ${maximum} (the width of its field on the game screen).`);

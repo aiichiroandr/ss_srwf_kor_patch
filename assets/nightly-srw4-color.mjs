@@ -1,10 +1,10 @@
 // The linked image already contains the native map icons and battle poses.
 // The caller validates them against the user's Rev 1 cartridge before export.
 // Derive the extra color slots locally, leaving all native icons untouched.
-import {bytesEqual, dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=b3940704';
-import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=6557974a';
+import {bytesEqual, dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {compressTsr, decodeFramedLz, decompressTsr, locateIsoFiles, readCdUserExtent, rewriteCdUserExtent}
-  from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
+  from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
 
 const sourceMapHash = '239ebfd7a1dcd7a908d03f5f03e782b294b33a170c88d152a735df130c9e6469';
 const battleHash = '8de79a177d8d8cfc484ab73c6847a7463f40e51c25e1f015fefd8de45de2c7ef';

@@ -1,6 +1,6 @@
 // The IDs on the two discs are independent allocations. Never recover
 // identity from a receiving ROM or from a name or guessed numeric range.
-import {SRW4_START_PRESETS} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=c543d14c';
+import {SRW4_START_PRESETS} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
 import {saveUnitGroup} from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
 
 const PRESETS=new Set(SRW4_START_PRESETS);
@@ -19,10 +19,12 @@ function verifiedRoster(view,gameId){
     &&typeof view.srw4Installed?.aliceEnabled==='boolean',
     `${gameId==='srwf-f'?'F':'완결편'}의 제4차 연동 BIN을 확인하지 못했습니다.`);
   const units=uniqueRows(view.units,'기체'),byPreset=new Map();
-  for(const row of units.values()){
-    if(row.srw4Native!==true)continue;
+  // The first unit of a kind, in a family if it has one, is the Fourth's own. A
+  // further copy was added by hand and takes no part in the transfer.
+  for(const row of [...units.values()].sort((a,b)=>Number(Boolean(b.constructionGroup))-Number(Boolean(a.constructionGroup))||a.recordIndex-b.recordIndex)){
     const preset=row.construction?.preset;
-    need(PRESETS.has(preset)&&!byPreset.has(preset)&&row.recordIndex>0&&row.recordIndex<=511
+    if(row.srw4Native!==true||byPreset.has(preset))continue;
+    need(PRESETS.has(preset)&&row.recordIndex>0&&row.recordIndex<=511
       &&Number.isInteger(row.saveUnitKind)&&Number.isInteger(row.saveUnitForm),'제4차 기체 신원 또는 변형 정보가 올바르지 않습니다.');
     byPreset.set(preset,row);
   }
@@ -95,7 +97,7 @@ export function planSrw4Carryover(record,sourceView,destinationView){
   source.parts=identifiedParts(sourceView);
   receiving.parts=identifiedParts(destinationView);
   const hasAlice=record.pilots.some(p=>p.id===399);
-  need(!hasAlice||source.alice&&receiving.alice,'ALICE가 기록된 저장은 두 BIN 모두 인증된 ALICE 동승 설정이 필요합니다.');
+  need(!hasAlice||source.alice&&receiving.alice,'ALICE가 기록된 저장은 두 BIN 모두 ALICE 동승이 켜져 있어야 합니다. 롬 에디터에서 ALICE를 켜고 저장한 BIN을 사용하세요.');
   const mappings=new Map();
   for(const preset of PRESETS){
     const a=source.byPreset.get(preset),b=receiving.byPreset.get(preset);

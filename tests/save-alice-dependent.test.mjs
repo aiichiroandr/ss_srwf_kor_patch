@@ -7,7 +7,7 @@ import {assetUrl} from './helpers/asset-url.mjs';
 const hash='d'.repeat(64),growth={supported:true,experience:Array.from({length:100},(_,i)=>700+i),spCurves:Array.from({length:16},()=>Array(99).fill(2))};
 const units=[{recordIndex:23,name:'ordinary',hp:2000,en:80},{recordIndex:300,name:'S',srw4Native:true,construction:{preset:'s-gundam'},constructionGroup:'s-cruiser',constructionGroupRoot:300,saveUnitKind:1,saveUnitForm:0,hp:4000,en:180},{recordIndex:301,name:'S cruiser',srw4Native:true,construction:{preset:'s-g-cruiser'},constructionGroup:'s-cruiser',constructionGroupRoot:300,saveUnitKind:1,saveUnitForm:1,hp:4000,en:180},{recordIndex:310,name:'Ex-S',srw4Native:true,construction:{preset:'ex-s-gundam'},constructionGroup:'ex-s-cruiser',constructionGroupRoot:310,saveUnitKind:1,saveUnitForm:0,hp:4300,en:220},{recordIndex:311,name:'G cruiser',srw4Native:true,construction:{preset:'g-cruiser'},constructionGroup:'ex-s-cruiser',constructionGroupRoot:310,saveUnitKind:1,saveUnitForm:1,hp:4300,en:220}];
 function catalog(gameId='srwf-final'){return Object.freeze({version:1,gameId,growth,pilots:[{id:399,name:'ALICE',identity:`alice:${gameId}`,mp:300,mindGrowth:0,subpilot:true}],aliceDependent:{pilotId:399,targetIds:[300,301,310,311],roots:[300,310],families:[{root:300,members:[300,301]},{root:310,members:[310,311]}]}});}
-async function authenticated(t,gameId='srwf-final'){const {port1,port2}=new MessageChannel(),saveCatalog=catalog(gameId);port1.addEventListener('message',event=>Object.defineProperties(event,{isTrusted:{value:true},currentTarget:{value:port1}}));const authority=createSavePilotAuthority(port1);t.after(()=>{authority.dispose();port1.close();port2.close();});const source=`${hash}:${gameId}:source`,token=`${hash}:${gameId}:save`,proof=await new Promise(resolve=>{port1.addEventListener('message',event=>resolve(authority.accept(event,{gameId,sessionToken:token,sourceSessionToken:source,targetHash:hash,baseTargetSha256:hash})),{once:true});port2.postMessage({type:'INSPECT_COMPLETE',view:{gameId,sessionToken:source,targetHash:hash,baseTargetSha256:hash,baseImageKind:'korean',provenanceMode:'accepted',savePilotCatalog:saveCatalog}});});return {proof,token,saveCatalog};}
+async function authenticated(t,gameId='srwf-final',saveCatalog=catalog(gameId)){const {port1,port2}=new MessageChannel();port1.addEventListener('message',event=>Object.defineProperties(event,{isTrusted:{value:true},currentTarget:{value:port1}}));const authority=createSavePilotAuthority(port1);t.after(()=>{authority.dispose();port1.close();port2.close();});const source=`${hash}:${gameId}:source`,token=`${hash}:${gameId}:save`,proof=await new Promise(resolve=>{port1.addEventListener('message',event=>resolve(authority.accept(event,{gameId,sessionToken:token,sourceSessionToken:source,targetHash:hash,baseTargetSha256:hash})),{once:true});port2.postMessage({type:'INSPECT_COMPLETE',view:{gameId,sessionToken:source,targetHash:hash,baseTargetSha256:hash,baseImageKind:'korean',provenanceMode:'accepted',savePilotCatalog:saveCatalog}});});return {proof,token,saveCatalog};}
 const context=(auth,gameId='srwf-final')=>({gameId,sessionToken:auth.token,savePilotSupport:auth.proof,savePilotCatalog:auth.saveCatalog,units,pilots:[{recordIndex:74,name:'human'}]});
 const put16=(b,p,v)=>{b[p]=v>>>8;b[p+1]=v&255;};const commit=file=>{new DataView(file.payload.buffer).setUint32(0,saveChecksum(file.payload));file.payloadPositions.forEach((at,i)=>file.raw[at]=file.payload[i]);};
 function unit(file,slot,id,pilot=255){const at=0x100+slot*30;file.payload.fill(0,at,at+30);put16(file.payload,at,id);file.payload[at+2]=64;file.payload[at+15]=pilot;file.payload[at+16]=255;}
@@ -38,4 +38,32 @@ test('pairing requires only grants missing from the exact input ROM bindings',as
  save.addPilot(2,399);
  assert.equal(save.requiresGameBundle(missing),true);
  assert.equal(save.requiresGameBundle(target),false);
+});
+test('a disc proven to have no ALICE adds the S/Ex-S hull alone; the claim cannot stand next to ALICE data',async t=>{
+ const {createSavePilotAuthority:make}=await import(assetUrl('save-pilot-support.mjs'));
+ const prove=async saveCatalog=>{const {port1,port2}=new MessageChannel();t.after(()=>{port1.close();port2.close();});
+  port1.addEventListener('message',event=>Object.defineProperties(event,{isTrusted:{value:true},currentTarget:{value:port1}}));const authority=make(port1);
+  const event=new Promise(resolve=>port1.addEventListener('message',resolve,{once:true}));port1.start();
+  const view={gameId:'srwf-final',sessionToken:hash+':solo',targetHash:hash,baseTargetSha256:hash,baseImageKind:'korean',provenanceMode:'nightly-linked',nightlyFull:true,savePilotCatalog:saveCatalog};
+  port2.postMessage({type:'INSPECT_COMPLETE',view});
+  return authority.accept(await event,{gameId:'srwf-final',sessionToken:view.sessionToken,sourceSessionToken:view.sessionToken,targetHash:hash,baseTargetSha256:hash});};
+ const plain={version:1,gameId:'srwf-final',growth,pilots:[{id:74,name:'human',identity:'pilot:74',mp:50,mindGrowth:0,subpilot:false}],aliceAbsent:true};
+ const proof=await prove(plain);assert.ok(proof);
+ const fixture=syntheticSave(),save=await openSave(fixture.raw,{gameId:'srwf-final',sessionToken:hash+':solo',savePilotSupport:proof,savePilotCatalog:plain,units,pilots:[{recordIndex:74,name:'human'}]});
+ const before=save.list()[0].pilots.length,added=save.addUnit(2,300);
+ assert.equal(added.aliceAbsent,true);assert.equal(added.alicePrepared,null);
+ const record=(await openSave(await save.exportFile(),{gameId:'srwf-final',units})).list()[0];
+ assert.equal(record.pilots.length,before);assert.ok(record.units.some(row=>row.id===300));
+ assert.equal(await prove({...catalog(),aliceAbsent:true}),null);
+ assert.equal(await prove({...plain,aliceAbsent:'yes'}),null);
+});
+test('a further pair that her crew leaves alone is added as a plain unit',async t=>{
+ const pair=units.filter(row=>row.constructionGroupRoot===310).map(row=>({...row,recordIndex:row.recordIndex+10,constructionGroupRoot:320})),all=[...units,...pair];
+ const auth=await authenticated(t,'srwf-final',{...catalog(),alicePlain:[320]});assert.ok(auth.proof);
+ const fixture=syntheticSave(),save=await openSave(fixture.raw,{...context(auth),units:all}),before=save.list()[0].pilots.length,added=save.addUnit(2,320);
+ assert.equal(added.alicePlain,true);assert.equal(added.alicePrepared,null);assert.equal(save.list()[0].pilots.length,before);
+ assert.equal(save.addUnit(2,310).alicePrepared,1);
+ // Without that knowledge it is refused, and the shipped pairs can never be named plain.
+ const unknown=await authenticated(t),refused=await openSave(fixture.raw,{...context(unknown),units:all});assert.throws(()=>refused.addUnit(2,320),/동승 설정/);
+ for(const alicePlain of [[310],[],[320,320],'all'])assert.equal((await authenticated(t,'srwf-final',{...catalog(),alicePlain})).proof,null);
 });

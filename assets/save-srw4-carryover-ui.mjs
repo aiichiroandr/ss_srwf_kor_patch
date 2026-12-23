@@ -4,7 +4,7 @@ const root=byId('srw4CarryoverDialog');
 if(root){
   const openBtn=byId('srw4CarryoverOpen'),closeBtn=byId('srw4CarryoverClose'),
     openers=[...new Set([openBtn,...(document.querySelectorAll?.('[data-carryover-open]')??[])].filter(Boolean))],
-    f=byId('srw4CarryoverF'),final=byId('srw4CarryoverFinal'),finalBase=byId('srw4CarryoverFinalBase'),save=byId('srw4CarryoverSave'),
+    f=byId('srw4CarryoverF'),final=byId('srw4CarryoverFinal'),save=byId('srw4CarryoverSave'),
     attest=byId('srw4CarryoverAttest'),verify=byId('srw4CarryoverVerify'),status=byId('srw4CarryoverStatus'),
     slots=byId('srw4CarryoverSlots'),select=byId('srw4CarryoverSlot'),create=byId('srw4CarryoverCreate'),
     cancel=byId('srw4CarryoverCancel'),result=byId('srw4CarryoverResult'),download=byId('srw4CarryoverDownload'),
@@ -22,12 +22,12 @@ if(root){
     create.disabled=busy||!validated||select.value==='';
     slots.hidden=!validated;
     cancel.hidden=!worker;
-    for(const element of [f,final,finalBase,save,attest,select].filter(Boolean))element.disabled=busy;
+    for(const element of [f,final,save,attest,select])element.disabled=busy;
   }
   function reset(message='두 게임의 맞는 BIN과 F의 클리어 일반 저장 사본을 선택하세요.'){
     worker?.terminate();worker=null;busy=false;validated=false;select.replaceChildren();clearResult();note(message);sync();
   }
-  for(const element of [f,final,finalBase,save,attest].filter(Boolean))element.addEventListener('change',()=>reset());
+  for(const element of [f,final,save,attest])element.addEventListener('change',()=>reset());
   select.addEventListener('change',()=>{clearResult();sync();});
   cancel.addEventListener('click',()=>reset('작업을 취소했습니다. 원본 파일은 바뀌지 않았습니다.'));
   for(const button of openers)button.addEventListener('click',()=>{if(!root.open){lastOpener=button;root.showModal();}});
@@ -40,7 +40,7 @@ if(root){
     if(busy||!canVerify())return;
     reset();busy=true;
     try{
-      const current=new Worker(new URL('./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=eb4855b4',import.meta.url),{type:'module',name:'srwf-clear-save-carryover'});
+      const current=new Worker(new URL('./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=a3598c62',import.meta.url),{type:'module',name:'srwf-clear-save-carryover'});
       worker=current;
       current.addEventListener('error',()=>{
         if(worker!==current)return;
@@ -71,8 +71,8 @@ if(root){
         sync();
       });
       note('F 클리어 일반 저장 확인 중…');sync();
-      current.postMessage({type:'PREPARE',fDisc:f.files?.[0],finalDisc:final.files?.[0],finalBaseDisc:finalBase?.files?.[0],save:save.files?.[0]});
-    }catch(error){reset();note(error.message,true);}
+      current.postMessage({type:'PREPARE',fDisc:f.files?.[0],finalDisc:final.files?.[0],save:save.files?.[0]});
+    }catch{reset();note('검증을 시작하지 못했습니다. 원본 파일은 바뀌지 않았습니다. 페이지를 새로 고친 뒤 다시 시도해 주세요.',true);}
   });
   create.addEventListener('click',()=>{
     if(!worker||!validated||busy||select.value==='')return;

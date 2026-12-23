@@ -1,5 +1,5 @@
 import { SCENARIO_CHAPTER_BINDINGS } from './editor-scenario-chapter-data.mjs?v=20261113-alicecopies1&h=d9ace5d9';
-import { decodeEditorText } from './editor-text-codec.mjs?v=20261113-alicecopies1&h=599ae80b';
+import { decodeEditorText } from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
 export function saveHeroName(row,field='heroName',{glyphMap=row.glyphMap}={}){
   const bytes=row[field+'Bytes']??[];
   if(!bytes.length)return '이름 미기록';

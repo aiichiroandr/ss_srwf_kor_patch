@@ -1,5 +1,5 @@
-import test from'node:test';import assert from'node:assert/strict';import{createHash}from'node:crypto';import{mkdtemp,readFile,readdir,rm}from'node:fs/promises';import{tmpdir}from'node:os';import{join}from'node:path';import{execFileSync,spawnSync}from'node:child_process';
-const script=new URL('../scripts/build_alice_crew_multi_code.py',import.meta.url).pathname;
+import test from'node:test';import assert from'node:assert/strict';import{createHash}from'node:crypto';import{mkdtemp,readFile,readdir,rm}from'node:fs/promises';import{tmpdir}from'node:os';import{fileURLToPath}from'node:url';import{join}from'node:path';import{execFileSync,spawnSync}from'node:child_process';
+const script=fileURLToPath(new URL('../scripts/build_alice_crew_multi_code.py',import.meta.url));
 const sha=value=>createHash('sha256').update(value).digest('hex');
 async function dir(){return mkdtemp(join(tmpdir(),'alice-f-assembler-'));}
 function run(out,...args){return execFileSync('python3',[script,'--out',out,...args],{encoding:'utf8'});}

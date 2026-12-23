@@ -111,6 +111,26 @@ patch 예시가 아닙니다. 호출자가 기대값을 전달하면 parser는 �
 [`schemas/patch-descriptor.schema.json`](../schemas/patch-descriptor.schema.json)에
 고정되어 있습니다.
 
+## Nightly 업데이트 패치
+
+이전 v0.4 BIN을 같은 종류의 최신 빌드로 옮기는 파일 네 개도 v1 형식입니다. 원본은
+디스크 이미지 자체가 아니라 `assets/nightly-old-upgrade.mjs`가 만드는 보기입니다.
+
+1. 이전 BIN의 전체 섹터 뒤에, 바뀐 압축 파일(TSR.BIN, KOM.PAC, SCEDATA.BIN의
+   블록)을 푼 데이터를 이어 붙입니다. 압축 파일은 값 하나만 달라도 뒤가 모두
+   밀리므로 푼 상태로 비교합니다.
+2. 이전 BIN의 다른 자리에 그대로 있는 바이트는 `assets/nightly-upgrades.mjs`의
+   `copies` 목록대로 그 BIN에서 복사합니다. 패치에는 싣지 않습니다.
+3. 압축은 이전 압축 구조와 길이·거리 목록(`recipes`)으로 다시 만듭니다. 목록에는
+   데이터 바이트가 없습니다. 섹터의 EDC/ECC는 계산하며 싣지 않습니다.
+4. record가 덮을 자리는 새 값을 뒤집은 바이트(`새 값 XOR 255`)로 채웁니다. 그래서
+   어느 이전 빌드에서 시작해도 원본 해시가 하나로 같고, preimage 해시는 이전
+   디스크의 내용을 담지 않습니다.
+
+record에는 이전 빌드 중 하나라도 최신과 다른 자리의 최신 바이트만 있습니다. 원본과
+결과의 전체 SHA-256이 모두 맞을 때만 결과를 씁니다. 공개 조건은
+[RELEASE_POLICY.md](RELEASE_POLICY.md)에 있습니다.
+
 ## 버전 처리
 
 magic이 다르거나 향후 버전의 구조를 만난 v1 적용기는 추측해서 적용하지

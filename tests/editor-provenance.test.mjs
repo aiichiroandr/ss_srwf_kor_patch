@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { immutableBytesHash, immutableImageHash, validateMaskRanges } from "../assets/editor-provenance.mjs";
+import { immutableBytesHash, immutableImageHash, noteImageDigest, noteImageOrigin, validateMaskRanges } from "../assets/editor-provenance.mjs";
 import { ACCEPTED_EDITOR_TARGETS, EDITOR_PROVENANCE_PROFILES } from "../assets/editor-provenance-profiles.mjs";
 import { STOCK_EDITOR_PROFILES } from "../assets/editor-stock-profiles.mjs";
 
@@ -79,4 +79,44 @@ test("every accepted lane of the latest releases has a bounded profile, and the 
       end = offset + length;
     }
   }
+});
+
+test("an image made from a known one is compared where it was changed, and gives the hash of a full pass", async () => {
+  const SECTOR = 2352, bytes = Uint8Array.from({ length: SECTOR * 60 }, (_, index) => index * 31 & 255), masks = [[SECTOR * 3 + 16, 2048, 255], [SECTOR * 40 + 20, 4, 15]];
+  const counted = (blob) => {
+    const slice = blob.slice.bind(blob); blob.read = 0;
+    blob.slice = (start, end) => { blob.read += end - start; return slice(start, end); };
+    return blob;
+  };
+  const make = (source, changes) => {
+    const next = source.bytes.slice();
+    for (const at of changes) next[at] ^= 1;
+    const blob = counted(new Blob([next]));
+    noteImageOrigin(blob, source.blob, [...new Set(changes.map((at) => Math.floor(at / SECTOR)))]);
+    return { bytes: next, blob };
+  };
+  const root = { bytes, blob: counted(new Blob([bytes])) }, expected = immutableBytesHash(bytes, masks), whole = ({ bytes }) => immutableImageHash(new Blob([bytes]), masks);
+  assert.equal(await immutableImageHash(root.blob, masks), expected);
+  // Masked changes, over two steps: the same hash from two sectors.
+  const first = make(root, [SECTOR * 3 + 100]), second = make(first, [SECTOR * 40 + 21]);
+  assert.equal(await immutableImageHash(second.blob, masks), expected);
+  assert.equal(await whole(second), expected);
+  assert.equal(second.blob.read, 2 * SECTOR);
+  // Anything else, in such a sector or beside it, is found, and another mask is another question.
+  for (const at of [SECTOR * 3 + 15, SECTOR * 40 + 24, SECTOR * 41]) {
+    const other = make(second, [at]);
+    assert.equal(await immutableImageHash(other.blob, masks), await whole(other));
+    assert.notEqual(await immutableImageHash(other.blob, masks), expected);
+  }
+  assert.equal(await immutableImageHash(second.blob, []), immutableBytesHash(second.bytes, []));
+  // The published hash of an accepted image stands for it only when the image is that one.
+  const fresh = { bytes, blob: counted(new Blob([bytes])) }, edited = make(fresh, [SECTOR * 3 + 100]), shipped = { sha256: "a", hash: "published" };
+  noteImageDigest(fresh.blob, "b");
+  assert.equal(await immutableImageHash(edited.blob, masks, { shipped }), expected);
+  noteImageDigest(fresh.blob, "a");
+  assert.equal(await immutableImageHash(edited.blob, masks, { shipped: { sha256: "c", hash: "published" } }), expected);
+  const again = { bytes, blob: counted(new Blob([bytes])) }, last = make(again, [SECTOR * 3 + 100]);
+  noteImageDigest(again.blob, "a");
+  assert.equal(await immutableImageHash(last.blob, masks, { shipped }), "published");
+  assert.equal(await immutableImageHash(make(again, [0]).blob, masks, { shipped }), await whole(make(again, [0])));
 });

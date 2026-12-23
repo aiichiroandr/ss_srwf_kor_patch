@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fileURLToPath} from 'node:url';
 import {readAlicePilot,writeAlicePilot,ALICE_ART} from '../assets/editor-alice.mjs';
 import {ALICE_CREW_DEFAULTS,aliceCrewConfig,aliceEditorRow,aliceCrewRequest} from '../assets/editor-alice-crew-data.mjs';
 import {ALICE_CREW_NATIVE,aliceCrewCode,legacyAliceCrewCode,applyAliceCrewNative,normalizeAliceCrewNative} from '../assets/editor-alice-crew-native.mjs';
@@ -78,7 +79,7 @@ test('readable authored assembler reproduces the shipped adapter for default and
  const {mkdtemp,readFile,rm}=await import('node:fs/promises'),{tmpdir}=await import('node:os'),{join}=await import('node:path'),{execFileSync}=await import('node:child_process');
  const out=await mkdtemp(join(tmpdir(),'alice-authored-code-'));
  try{for(const ids of [[430,431],[432,433]]){
-  execFileSync('python3',[new URL('../scripts/build_alice_crew_code.py',import.meta.url).pathname,'--out',out,'--exs',String(ids[0]),'--cruiser',String(ids[1])]);
+  execFileSync('python3',[fileURLToPath(new URL('../scripts/build_alice_crew_code.py',import.meta.url)),'--out',out,'--exs',String(ids[0]),'--cruiser',String(ids[1])]);
   assert.deepEqual(new Uint8Array(await readFile(join(out,'crew-code.bin'))),legacyAliceCrewCode(ids).slice(0,ALICE_CREW_NATIVE.legacyCodeBytes));
   const labels=JSON.parse(await readFile(join(out,'crew-labels.json'),'utf8'));assert.equal(labels.labels.actor,ALICE_CREW_NATIVE.slotBase);assert.equal(labels.labels.pilot,ALICE_CREW_NATIVE.slotBase+6);
  }}finally{await rm(out,{recursive:true,force:true});}

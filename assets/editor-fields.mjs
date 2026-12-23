@@ -4,7 +4,7 @@
 //
 // Unit and pilot terrain grades are nibbles here (0..15, what the record can hold); the narrower rule for a CHANGED
 // grade (0..4) is isGradeEditAllowed in editor-grades.mjs, which the writers and the preset check share as well.
-import {isRegionRuleWireValue,decodeRegionRule} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=41c3f3bb';
+import {isRegionRuleWireValue,decodeRegionRule} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=4f95a73c';
 import {readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 const range = (minimum, maximum) => Object.freeze([minimum, maximum]);
 const BYTE = range(0, 0xff);
@@ -102,9 +102,20 @@ export const EDITOR_FIELD_BOUNDS = Object.freeze({
 // backup memory is overwritten (measured 2026-11-04 on the stock Final and on v0.3 c, docs/EDITOR_FACTS.md "screen field
 // widths"). The record can hold more than this; a CHANGED value must fit its field, a stored value may be kept as it is.
 export const EDITOR_SCREEN_FIELD_LIMITS = Object.freeze({
-  unit: Object.freeze({ en: range(0, 999), speed: range(0, 999), limit: range(0, 999) }),
-  weapon: Object.freeze({ attack: range(0, 9999), hit: range(-99, 99), energy: range(0, 999) }),
+  unit: Object.freeze({ en: range(0, 999), speed: range(0, 999), limit: range(0, 999), move: range(0, 99) }),
+  weapon: Object.freeze({ attack: range(0, 9999), hit: range(-99, 99), energy: range(0, 999), minRange: range(0, 99), maxRange: range(0, 99) }),
 });
+// v0.4 draws such a number without stopping, but the digits still do not fit
+// their field, so both versions keep the same limits.
+
+// The values of a row that do not fit. A disc made earlier may hold them; they
+// stay as they are until the user changes them or asks for `fitted`.
+export function screenFieldOverflows(kind, row) {
+  const table = Object.hasOwn(EDITOR_SCREEN_FIELD_LIMITS, kind) ? EDITOR_SCREEN_FIELD_LIMITS[kind] : null;
+  if (!table || !row) return [];
+  return Object.entries(table).flatMap(([field, [minimum, maximum]]) => Number.isSafeInteger(row[field]) && (row[field] < minimum || row[field] > maximum)
+    ? [Object.freeze({ field, value: row[field], minimum, maximum, fitted: Math.min(maximum, Math.max(minimum, row[field])) })] : []);
+}
 
 export function screenFieldLimit(kind, field) {
   const table = Object.hasOwn(EDITOR_SCREEN_FIELD_LIMITS, kind) ? EDITOR_SCREEN_FIELD_LIMITS[kind] : null;

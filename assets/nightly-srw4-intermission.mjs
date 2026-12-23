@@ -1,4 +1,4 @@
-import {decompressTsr, locateIsoFiles, readCdUserExtent, repackTsr, rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=5ccfa046';
+import {compressTsr, decompressTsr, locateIsoFiles, readCdUserExtent, repackTsr, rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
 
 // Authored SH-2 grant and dispatch, assembled with GNU sh-elf-as.
 const fromHex = lines => Uint8Array.from(lines.join('').match(/../g), byte => parseInt(byte, 16));
@@ -63,14 +63,6 @@ function dispatchEdit() {
   const after = new Uint8Array(gapBytes);
   after.set(dispatch, dispatchAddress - gapAddress);
   return execEdit(gapAddress, new Uint8Array(gapBytes), after);
-}
-
-// A hint for choosing which clean BIN to rebuild when a custom BIN is
-// paired with the old base. Acceptance always requires the full rebuilt SHA.
-export async function hasRelocatedSrw4Hook(blob, {signal} = {}) {
-  const {file, sectorOffset, after} = execEdit(hookAddress, stockHook, be32(dispatchAddress));
-  const bytes = await readCdUserExtent(blob, file.extentLba, file.byteLength, {signal});
-  return after.every((byte, i) => bytes[sectorOffset + i] === byte);
 }
 
 // The caller authenticates the completed BIN after the linked roster stage.
@@ -141,12 +133,25 @@ async function packIntermissionGrant(packed, signal) {
       }
   }
   decoded.set(resident, start);
-  const result = await repackTsr(packed, decoded, {signal});
-  if (!result || result.bytes.length > packed.length) {
-      throw new Error(`TSR stream does not fit: ${result?.bytes.length} > ${packed.length}`);
+  return packIntoSlot(packed, decoded, signal);
+}
+
+// The stored stream with the changed bytes, or the tables packed anew when an
+// edited disc leaves that stream no room to grow.
+export async function packIntoSlot(packed, decoded, signal) {
+  let stream = (await repackTsr(packed, decoded, {signal}))?.bytes;
+  for (const maxMatchCandidates of [64, 1024, 8192]) {
+      if (stream?.length <= packed.length) break;
+      stream = await compressTsr(decoded, {signal, completeNearMatches: true, maxMatchCandidates});
+  }
+  if (stream.length > packed.length) {
+      throw Object.assign(new Error(`TSR stream does not fit: ${stream.length} > ${packed.length}`), {
+          code: 'EDITOR_TSR_GROWTH_UNSUPPORTED',
+          details: {packedBytes: stream.length, slotBytes: packed.length, writableBytes: packed.length},
+      });
   }
   const output = new Uint8Array(packed.length);
-  output.set(result.bytes);
+  output.set(stream);
   const check = decompressTsr(output);
   if (check.length !== decoded.length || check.some((value, index) => value !== decoded[index])) {
       throw new Error('Linked TSR round trip mismatch');
