@@ -151,6 +151,8 @@ test('save step scrolls with the page and keeps the action above the capacity li
   assert.match(rule('body[data-view="save"]'), /height:\s*auto;[^}]*overflow:\s*visible/);
   assert.match(rule('body[data-view="save"] main'), /overflow:\s*visible/);
   assert.match(rule('body[data-view="save"] :is(.patch-console, .patch-workspace, .workflow-save)'), /max-height:\s*none/);
+  // The card itself must not scroll or hold the gesture back, or a swipe that starts on it never moves the page.
+  assert.match(rule('body[data-view="save"] .workflow-save'), /overflow:\s*visible;\s*overscroll-behavior:\s*auto/);
   const phone = css.slice(css.indexOf('@media (max-width: 760px) and (min-height: 481px), (max-width: 519px)'));
   const block = phone.slice(0, phone.indexOf('\n}\n'));
   assert.match(block, /\.workflow-save > \.editor-storage-budget\s*\{\s*order:\s*1;/);
