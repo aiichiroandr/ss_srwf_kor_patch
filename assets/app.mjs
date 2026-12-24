@@ -30,7 +30,7 @@ import {ALICE_SEATS,aliceSeats,isAliceUnit} from './editor-alice-targets.mjs?v=2
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1&h=83a8ab6d';
 import {leaveUnidentified} from './editor-migration.mjs?v=20261113-alicecopies1&h=0e7c88b2';
 import {createUnitUpgradeUI} from './editor-unit-upgrade-ui.mjs?v=20261113-alicecopies1&h=ac4b9a9e';
-import {createEditorStorageUI} from './editor-storage-ui.mjs?v=20261113-alicecopies1&h=88fef088';
+import {createEditorStorageUI} from './editor-storage-ui.mjs?v=20261113-alicecopies1&h=032304ca';
 import {encodeEditorText,editorTextMetrics,nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
 import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=d712f3f8';
 import {afterDialogueText} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
@@ -1648,6 +1648,22 @@ for (const radio of [elements.languageKorean, elements.languageOriginal]) radio.
   updateControls();
 });
 byId("workflowSaveFeedback").append(elements.editorProgressPanel, elements.editorDownloadActions, elements.editorError);
+// The save card is taller than a phone screen, so the progress, the downloads and an error can appear below the fold.
+// Each is brought into view once, when it appears; later updates leave the reader's scroll position alone.
+if (typeof globalThis.MutationObserver === "function") {
+  const feedback = byId("workflowSaveFeedback");
+  new globalThis.MutationObserver((records) => {
+    if (state.workflowStage !== "save") return;
+    const appeared = records.flatMap((record) => record.type === "childList"
+      ? [...record.addedNodes].filter((node) => node.parentNode === feedback)
+      : record.oldValue !== null && record.target.parentNode === feedback ? [record.target] : []);
+    const node = appeared.filter((entry) => entry.nodeType === 1 && !entry.hidden).at(-1);
+    const rect = node?.getBoundingClientRect();
+    if (!rect || rect.height === 0 || (rect.top >= 0 && rect.bottom <= globalThis.innerHeight)) return;
+    const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    node.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+  }).observe(feedback, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
+}
 // 아래줄의 변경 수 단추는 바뀐 값 목록을 열고, 편집값 저장·불러오기는 바로 실행한다. 판단은 editor-preset.mjs가 한다.
 const editorChanges = createEditorChanges({
   hasSession: () => Boolean(state.editorSessionToken),

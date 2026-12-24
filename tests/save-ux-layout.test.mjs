@@ -136,3 +136,23 @@ test('save dialog tracks loaded state, keeps utility panels mutually exclusive, 
   assert.equal($('saveSlotBrowser').open, false);
   assert.equal($('saveEditorBody').hidden, false);
 });
+
+// The save card grows with the capacity list, the progress and the downloads. On a phone it is taller than the
+// screen, so the step has to scroll with the page: a height limit on the card only cut its lower half off.
+test('save step scrolls with the page and keeps the action above the capacity list on a phone', async () => {
+  const css = await readFile(new URL('../assets/editor-runtime.css', import.meta.url), 'utf8');
+  const rule = (selector) => {
+    const at = css.indexOf(`${selector} {`);
+    assert.notEqual(at, -1, `missing rule: ${selector}`);
+    return css.slice(at, css.indexOf('}', at));
+  };
+  assert.match(rule('html:has(body[data-view="save"])'), /overflow-y:\s*auto/);
+  assert.match(rule('html:has(body[data-view="save"])'), /height:\s*auto/);
+  assert.match(rule('body[data-view="save"]'), /height:\s*auto;[^}]*overflow:\s*visible/);
+  assert.match(rule('body[data-view="save"] main'), /overflow:\s*visible/);
+  assert.match(rule('body[data-view="save"] :is(.patch-console, .patch-workspace, .workflow-save)'), /max-height:\s*none/);
+  const phone = css.slice(css.indexOf('@media (max-width: 760px) and (min-height: 481px), (max-width: 519px)'));
+  const block = phone.slice(0, phone.indexOf('\n}\n'));
+  assert.match(block, /\.workflow-save > \.editor-storage-budget\s*\{\s*order:\s*1;/);
+  assert.match(block, /\.workflow-save > :is\(\.workflow-save-navigation, #workflowSaveIntro\)\s*\{\s*order:\s*2;/);
+});

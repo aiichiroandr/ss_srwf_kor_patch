@@ -20,5 +20,5 @@ export function createEditorStorageUI({root,status,list,note,added=()=>'추가�
  }
  return Object.freeze({show,reset:warning=>{clear('편집한 데이터가 롬의 용량 한도에 맞는지 확인합니다.');if(warning){root.dataset.state='warning';note.textContent=warning;}},cancelled:()=>clear('공간 확인을 중단했습니다. 다시 계산할 수 있습니다.'),pending:()=>{checkedRevision=-1;root.dataset.state='pending';status.textContent='현재 편집값의 압축·공간 계산 중…';},
   invalidate:()=>{if(checkedRevision>=0){checkedRevision=-1;root.dataset.state='stale';status.textContent='편집값이 바뀌었습니다 · 다시 확인해 주세요';}},
-  failed:()=>{checkedRevision=-1;root.dataset.state='error';status.textContent='공간 확인을 마치지 못했습니다 · 아래 오류를 확인해 주세요';}});
+  failed:()=>{checkedRevision=-1;root.dataset.state='error';status.textContent='공간 확인을 마치지 못했습니다 · 오류 안내를 확인해 주세요';}});
 }
