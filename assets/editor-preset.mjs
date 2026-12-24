@@ -1,7 +1,7 @@
 import { prepareFinalBalanceTransfer } from './editor-f-final-transfer.mjs?v=20261113-alicecopies1&h=6b0ff95d';
 import {exSBeamCloneIds} from './editor-exs-beam-ui.mjs?v=20261113-alicecopies1&h=bf899f39';
 import {encodeEditorText,editorTextMetrics} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
-import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=d712f3f8';
+import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=ee5f7d6f';
 import {canonicalAfterDialogueJson,readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {ALLY_REINFORCEMENT_FIELDS,validateAllyReinforcement} from './editor-scenario-reinforcement-data.mjs?v=20261113-alicecopies1&h=a81e39dd';
 // Editor presets: the changes of one editor session as a small JSON file that can be saved and loaded into another session

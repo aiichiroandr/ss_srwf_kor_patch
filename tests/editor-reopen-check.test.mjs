@@ -105,7 +105,7 @@ test('a file that goes with a save is checked like a download',async()=>{
 });
 test('a file that a later visit would refuse is never offered',async()=>{
  const worker=await openWorker({exportEditedImage:async(...args)=>{const result=await exportEditedImage(...args),bytes=new Uint8Array(await result.outputBlob.arrayBuffer());bytes[17*2352+100]^=1;return {...result,outputBlob:new Blob([bytes])};}});
- const {end}=await worker.send(exporting(worker.edit()),...ENDS);assert.equal(end.type,'ERROR');assert.deepEqual([end.error.code,end.error.details],['EDITOR_OUTPUT_CHECK_FAILED',{reason:'unreadable'}]);
+ const {end}=await worker.send(exporting(worker.edit()),...ENDS);assert.equal(end.type,'ERROR');assert.deepEqual([end.error.code,end.error.details],['EDITOR_OUTPUT_CHECK_FAILED',{reason:'unreadable',cause:'EDITOR-CUSTOM-PROVENANCE'}]);
  // A disc that says the Fourth stages are in it has to show them.
  const cartridge=await openWorker({exportEditedImage:async(...args)=>({...await exportEditedImage(...args),srw4Installed:true})}),missing=await cartridge.send(exporting(cartridge.edit()),...ENDS);
  assert.equal(missing.end.error.details.field,'srw4Installed');
@@ -120,6 +120,34 @@ test('stopping, a lost file and a disc that needs its unedited image are not a f
  assert.equal(stopped.type,'CANCELLED');
  assert.equal((await outcome(()=>{throw new DOMException('gone','NotReadableError');})).error.code,'EDITOR_IMAGE_READ_FAILED');
  assert.equal((await outcome(()=>{throw Object.assign(Error('reference'),{code:'EDITOR_TSR_REFERENCE_REQUIRED'});})).type,'EXPORT_COMPLETE');
+});
+
+// A phone can break off a long read of a file that is whole. That is not the edits' fault and not a reason to refuse it.
+test('a reopening that could not read the file is tried once more in bounded slices',async()=>{
+ const {disc,profile}=await source(),{inspectPatchedImage}=createEditorInspector(trustFor(disc,[profile]));
+ const reads=[];let fail=1;
+ const worker=await openWorker({inspectPatchedImage:async(blob,descriptor,options)=>{
+  if(descriptor.imageKind==='local'){reads.push(options.readInSlices===true);if(fail-->0)throw Object.assign(Error('short'),{code:'EDITOR_IMAGE_READ_FAILED'});}
+  return inspectPatchedImage(blob,descriptor,options);}});
+ assert.equal((await worker.send(exporting(worker.edit()),...ENDS)).end.type,'EXPORT_COMPLETE');assert.deepEqual(reads,[false,true]);
+ // Twice in a row it is reported as a reading problem, never as edits that did not hold.
+ reads.length=0;fail=2;const {end}=await worker.send(exporting(worker.edit(2)),...ENDS);
+ assert.equal(end.error.code,'EDITOR_IMAGE_READ_FAILED');assert.deepEqual(reads,[false,true]);
+});
+test('a stream that ends early is finished in slices, for both hashes',async()=>{
+ const {hashNightlyBlob}=await asset('nightly-linked-trust.mjs'),{disc}=await source();
+ // A blob whose stream stops after its first chunk without an error, as some Android document providers do.
+ const short=blob=>({size:blob.size,type:'',slice:(...range)=>blob.slice(...range),arrayBuffer:()=>blob.arrayBuffer(),
+  stream:()=>{const reader=blob.stream().getReader();let sent=false;return new ReadableStream({async pull(controller){if(sent){controller.close();reader.cancel().catch(()=>{});return;}const {done,value}=await reader.read();if(done){controller.close();return;}sent=true;controller.enqueue(value.subarray(0,Math.min(value.length,4096)));}});}});
+ const bytes=new Uint8Array(3*1024*1024+17);for(let i=0;i<bytes.length;i++)bytes[i]=i*31+(i>>9)&255;
+ const whole=new Blob([bytes]);
+ assert.equal(await hashNightlyBlob(short(whole)),await hashNightlyBlob(whole));
+ assert.equal(await hashNightlyBlob(short(whole)),await hashNightlyBlob(whole,undefined,{readInSlices:true}));
+ // The editor's own hash, through the reader a later visit uses.
+ const {profile}=await source(),{inspectPatchedImage}=createEditorInspector(trustFor(disc,[profile]));
+ const proxy=new Proxy(disc.blob,{get:(target,key)=>key==='stream'?short(target).stream:typeof target[key]==='function'?target[key].bind(target):target[key]});
+ const opened=await inspectPatchedImage(proxy,{gameId:GAME,targetSize:disc.image.length,targetSha256:disc.sha256,imageKind:'accepted'},{});
+ assert.equal(opened.view.targetHash,disc.sha256);
 });
 
 // The worker of the page itself, with real discs.

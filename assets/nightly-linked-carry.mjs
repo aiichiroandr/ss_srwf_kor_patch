@@ -7,7 +7,7 @@
 // none is listed instead of being lost without a word. Both discs leave the same
 // font cells blank: added glyphs keep their cells, and with them the names in a
 // save.
-import {carryPreset,carryRequest,carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=334387ed';
+import {carryPreset,carryRequest,carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=d40b70ca';
 import {outputSwitchKey} from './editor-session-rows.mjs?v=20261113-alicecopies1&h=ef728c01';
 import {isAliceUnit} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
 import {UNIT_WEAPON_FIELDS} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';

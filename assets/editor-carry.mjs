@@ -4,9 +4,9 @@
 // unedited rows of these builds hold the same values, so whatever differs is
 // an edit. The result is an ordinary editor preset, judged and applied by the
 // same rules as a JSON file, and every value that cannot follow is reported.
-import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&h=c92c198e';
+import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&h=70ea7576';
 import {buildSessionRequest,outputSwitchRows,prepareSessionRows,sessionFieldsFor} from './editor-session-rows.mjs?v=20261113-alicecopies1&h=ef728c01';
-import {applyPreset,buildPreset,parsePreset,serializePreset} from './editor-preset.mjs?v=20261113-alicecopies1&h=75122635';
+import {applyPreset,buildPreset,parsePreset,serializePreset} from './editor-preset.mjs?v=20261113-alicecopies1&h=7a8b2a79';
 import {screenFieldOverflows} from './editor-fields.mjs?v=20261113-alicecopies1&h=c0d1514e';
 import {encodeEditorText} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
 import {isUnitWeaponField} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';

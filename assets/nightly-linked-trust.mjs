@@ -1,6 +1,6 @@
 import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
 import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
-import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=498cf505';
+import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=f36a954d';
 import {Sha256,pauseForMessages} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
@@ -68,17 +68,22 @@ const HASH_SLICE_BYTES=8*1024*1024;
 export async function hashNightlyBlob(blob,signal,{onProgress,readInSlices=false}={}){
  const h=new Sha256(),total=blob.size;let processed=0;
  const take=bytes=>{h.update(bytes);processed+=bytes.length;onProgress?.({phase:'target-hash',processed,total});};
- // Some Android document providers cut a long stream short; bounded slices do not.
- if(readInSlices||typeof blob.stream!=="function"){
-  for(let start=0;start<total;start+=HASH_SLICE_BYTES){
-   signal?.throwIfAborted();
-   take(new Uint8Array(await blob.slice(start,Math.min(start+HASH_SLICE_BYTES,total)).arrayBuffer()));
-  }
-  signal?.throwIfAborted();return h.hex();
+ // Some Android document providers cut a long stream short or stop it; bounded slices do not. Whatever the stream
+ // did not deliver is read in slices from the last hashed byte.
+ if(!readInSlices&&typeof blob.stream==="function"){
+  const reader=blob.stream().getReader();
+  try{while(true){await pauseForMessages();signal?.throwIfAborted();const {done,value}=await reader.read();if(done)break;if(value.length>total-processed)throw Error('BIN을 읽는 중 크기가 달라졌습니다.');take(value);}}
+  catch(error){signal?.throwIfAborted();if(!['NotReadableError','NotFoundError','InvalidStateError','SecurityError'].includes(error?.name))throw error;}
+  finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
  }
- const reader=blob.stream().getReader();
- try{while(true){await pauseForMessages();signal?.throwIfAborted();const {done,value}=await reader.read();if(done)break;take(value);}return h.hex();}
- finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+ while(processed<total){
+  signal?.throwIfAborted();
+  const end=Math.min(processed+HASH_SLICE_BYTES,total),bytes=new Uint8Array(await blob.slice(processed,end).arrayBuffer());
+  take(bytes);
+  // A file that has no more bytes than this gets the hash of what it has, which matches no build.
+  if(bytes.length!==end-processed)break;
+ }
+ signal?.throwIfAborted();return h.hex();
 }
 export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null,verifyBuiltBase}={}){
  if(!(blob instanceof Blob)||blob.size!==LINKED_NIGHTLY_SIZE)throw Error('지원하는 F 연동 Nightly BIN 크기가 아닙니다.');

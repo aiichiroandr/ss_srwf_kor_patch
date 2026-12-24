@@ -12,9 +12,9 @@ import {
   prepareFCampaignEditorSource,
   attachFCampaignEditorSource,
   clearFCampaignEditorSource,
-} from "./editor-core.mjs?v=20261113-alicecopies1&h=498cf505";
-import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=7a45831d';
-import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=4e14f7fd';
+} from "./editor-core.mjs?v=20261113-alicecopies1&h=f36a954d";
+import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=5bfaa3d6';
+import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=65963b8b';
 
 // The worker body takes its scope and the three core operations so that a test can drive it with a fake scope and fake
 // operations. The page's worker starts it below with the real ones.
@@ -130,23 +130,34 @@ export function createEditorWorker(scope, api) {
     if (prepared.reopened || !api.findUnsavedEdit || api.isNumbersOnly?.(session)) return;
     onProgress({ phase: "output-check", indeterminate: true });
     let missing;
+    const reopen = async (readInSlices) => {
+      const { gameId, targetSha256, baseTargetSha256 = targetSha256 } = session.descriptor;
+      const reopened = await api.inspectPatchedImage(result.outputBlob,
+        { gameId, targetSize: result.outputBlob.size, targetSha256: baseTargetSha256, imageKind: "local" },
+        { signal, ...(readInSlices ? { readInSlices: true } : {}),
+          tailReferenceBlob: editorReference ?? (editorView.targetHash === baseTargetSha256 ? session.sourceBlob : null) });
+      requireExportLive(job, session);
+      return reopened;
+    };
     try {
       let view = result.outputBlob === session.sourceBlob ? editorView : prepared.saveCatalog;
       if (!view) {
-        const { gameId, targetSha256, baseTargetSha256 = targetSha256 } = session.descriptor;
-        const reopened = await api.inspectPatchedImage(result.outputBlob,
-          { gameId, targetSize: result.outputBlob.size, targetSha256: baseTargetSha256, imageKind: "local" },
-          { signal, tailReferenceBlob: editorReference ?? (editorView.targetHash === baseTargetSha256 ? session.sourceBlob : null) });
-        requireExportLive(job, session);
+        let reopened;
+        try { reopened = await reopen(false); } catch (error) {
+          if (signal.aborted || error?.name === "AbortError" || error?.code === "EDITOR_TSR_REFERENCE_REQUIRED") throw error;
+          // A long read that broke off says nothing about the file: it is read once more, in bounded slices.
+          reopened = await reopen(true);
+        }
         if (!api.isNumbersOnly?.(reopened.session)) view = prepared.saveCatalog = reopened.view;
       }
-      missing = view?.targetHash !== result.sha256 ? { reason: "unreadable" }
+      missing = view?.targetHash !== result.sha256 ? { reason: "unreadable", cause: "hash" }
         : result.srw4Installed && !view.srw4Installed ? { reason: "missing", kind: "switch", field: "srw4Installed" }
           : await api.findUnsavedEdit(request, view, editorView);
     } catch (error) {
-      if (signal.aborted || error?.name === "AbortError" || isBrowserBlobReadError(error)) throw error;
+      // A file that could not be read to its end is a reading problem, not a fault of the edits.
+      if (signal.aborted || error?.name === "AbortError" || isBrowserBlobReadError(error) || error?.code === "EDITOR_IMAGE_READ_FAILED") throw error;
       // Such a file opens as well, once its unedited image is picked next to it.
-      if (error?.code !== "EDITOR_TSR_REFERENCE_REQUIRED") missing = { reason: "unreadable" };
+      if (error?.code !== "EDITOR_TSR_REFERENCE_REQUIRED") missing = { reason: "unreadable", cause: causeToken(error) };
     }
     requireExportLive(job, session);
     if (missing) {
@@ -492,6 +503,12 @@ function safeDetails(details) {
   return Object.keys(result).length > 0 ? result : null;
 }
 
+// What stopped a check, as a short token the page may show: the error's code, or else its name.
+function causeToken(error) {
+  const text = typeof error?.code === "string" && error.code ? error.code : typeof error?.name === "string" ? error.name : "";
+  return text.replace(/[^A-Za-z0-9]+/g, "-").replace(/^[^A-Za-z]+/, "").slice(0, 40) || "error";
+}
+
 function makeError(code, message) {
   const error = new Error(message);
   error.code = code;
@@ -501,7 +518,7 @@ function makeError(code, message) {
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
   let nightly;
-  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=2f89592a').then(module=>nightly=module);
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=1edced99').then(module=>nightly=module);
   const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
   // Numbers-only sessions of older builds stop here; the current v0.4 builds
   // run through the stable core and share its preview and dialogue readers.
@@ -521,7 +538,7 @@ if (new URL(import.meta.url).searchParams.get('factory') !== '1'
     preflightEditedImage:(session,...args)=>isNightly(session)?nightly.preflightNightlyMainEditor(session,...args):preflightEditedImage(session,...args),
     readEditorSourceImage:session=>isScalar(session)?null:readEditorSourceImage(session),
     previewEditorRecord:(session,...args)=>isNightly(session)?nightly.previewNightlyMainRecord(session,...args):previewEditorRecord(session,...args),
-    previewEditorBattle:(session,...args)=>isScalar(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=482a671e').then(m=>m.previewEditorBattle(session,...args)),
+    previewEditorBattle:(session,...args)=>isScalar(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=141d6e9d').then(m=>m.previewEditorBattle(session,...args)),
     readBattleDialogue:(session,...args)=>isScalar(session)?unsupportedNightly():readBattleDialogue(session,...args),
     prepareSrw4EditorSource:(blob,options)=>isNightly(options.session)?nightly.prepareNightlyMainSrw4(blob,options):prepareSrw4EditorSource(blob,options),
     preflightSrw4HandPoints:(session,...args)=>isScalar(session)?unsupportedNightly():preflightSrw4HandPoints(session,...args),

@@ -4,10 +4,10 @@
 // image already carries it. An omitted request value never flips the input's
 // own state, and presets carry neither switch. v0.4 stores its dictionary
 // elsewhere, so its part of that switch has its own writer.
-import {normalizeDictionaryPortraitImage,applyDictionaryPortraitImage,inspectDictionaryPortraitImage} from './editor-dictionary-portrait-image.mjs?v=20261113-alicecopies1&h=717aafe9';
-import {changeDictionaryAdditionImage} from './editor-dictionary-addition-image.mjs?v=20261113-alicecopies1&h=f2e71713';
-import {changeNightlyDictionaryImage,inspectNightlyDictionaryImage} from './nightly-dictionary.mjs?v=20261113-alicecopies1&h=3540b7f3';
-import {normalizeFinalTitleLogoImage,applyStandaloneFinalTitleLogoImage,inspectFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=348b0f7b';
+import {normalizeDictionaryPortraitImage,applyDictionaryPortraitImage,inspectDictionaryPortraitImage} from './editor-dictionary-portrait-image.mjs?v=20261113-alicecopies1&h=2454ca02';
+import {changeDictionaryAdditionImage} from './editor-dictionary-addition-image.mjs?v=20261113-alicecopies1&h=57aba9cb';
+import {changeNightlyDictionaryImage,inspectNightlyDictionaryImage} from './nightly-dictionary.mjs?v=20261113-alicecopies1&h=12bbf7e4';
+import {normalizeFinalTitleLogoImage,applyStandaloneFinalTitleLogoImage,inspectFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=66d61375';
 
 const SECTOR_SIZE=2352;
 export const FINAL_OUTPUT_SWITCHES=Object.freeze({

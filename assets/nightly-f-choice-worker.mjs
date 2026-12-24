@@ -1,9 +1,9 @@
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=6e59085c';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=d222198d';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=fb0e8738';
-import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3d38de05';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=ea9ee7d2';
+import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=f8f8f4a0';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 const linkedSha='2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004';
 const linkedSrw4Sha='a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91';
@@ -77,9 +77,9 @@ async function carryEditedSolo({edited,allowPartial},tools){
  const {signal,stage,progress}=tools,{blob,sha256}=edited;
  if(!(blob instanceof Blob)||!/^[0-9a-f]{64}$/.test(sha256??''))throw Error('완결편 편집본을 읽지 못했습니다.');
  const [{inspectNightlyEditorImage},{exportEditedImage},{planLinkedCarry},{SOLO_TERRAIN_BASE},{findUnsavedEdit}]=await Promise.all([
-  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=aeb61f66'),import('./editor-core.mjs?v=20261113-alicecopies1&h=498cf505'),
-  import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=3bb4b5ed'),import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=8b1bdd2b'),
-  import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=4e14f7fd'),
+  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=0d430921'),import('./editor-core.mjs?v=20261113-alicecopies1&h=f36a954d'),
+  import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=4fd1b6a9'),import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=8b1bdd2b'),
+  import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=65963b8b'),
  ]);
  stage('linked-read');
  const source=await inspectNightlyEditorImage(blob,{sha256,signal});
@@ -99,7 +99,7 @@ async function carryEditedSolo({edited,allowPartial},tools){
  stage('output-check');
  let unsaved;
  try{unsaved=findUnsavedEdit(plan.request,(await inspectNightlyEditorImage(written.outputBlob,{sha256:written.sha256,signal})).view,target.view);}
- catch(error){signal.throwIfAborted();if(isReadFailure(error))throw error;unsaved={reason:'unreadable'};}
+ catch(error){signal.throwIfAborted();if(isReadFailure(error))throw error;unsaved={reason:'unreadable',cause:String(error?.code||error?.name||'error').replace(/[^A-Za-z0-9]+/g,'-').slice(0,40)};}
  if(unsaved)throw Object.assign(Error('The linked image does not open again with the requested edits.'),{code:'EDITOR_OUTPUT_CHECK_FAILED',details:{reason:'missing',...unsaved}});
  return {srw4,out:{outputBlob:written.outputBlob,targetSha256:written.sha256,bytesChanged:written.bytesChanged,safetyWarnings:written.safetyWarnings}};
 }

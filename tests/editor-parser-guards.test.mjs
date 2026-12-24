@@ -352,15 +352,21 @@ const faulty = (size, chunks) => {
   return blob;
 };
 
-test('hashing the image refuses a stream that returns a chunk that is not bytes or is empty, or that ends early', async () => {
+test('hashing the image refuses a stream that returns a chunk that is not bytes or is empty, and a file that ends before its size', async () => {
   const { disc, inspector } = await inspectors();
   const descriptor = descriptorFor(disc, { targetSize: 100 });
   for (const [label, chunks] of [['an empty chunk', [new Uint8Array(0)]], ['a string chunk', ['text']], ['a plain array', [[1, 2, 3]]], ['an array buffer', [new ArrayBuffer(100)]],
     ['a null chunk', [null]]]) {
     await assert.rejects(inspector.inspectPatchedImage(faulty(100, chunks), descriptor), codeIs('EDITOR_IMAGE_READ_FAILED', /could not be read reliably/), label);
   }
-  await assert.rejects(inspector.inspectPatchedImage(faulty(100, [new Uint8Array(40)]), descriptor), codeIs('EDITOR_IMAGE_READ_FAILED', /ended before its declared size/), 'a stream that ends at 40 of 100 bytes');
-  await assert.rejects(inspector.inspectPatchedImage(faulty(100, []), descriptor), codeIs('EDITOR_IMAGE_READ_FAILED', /ended before its declared size/), 'no data at all');
+  // A stream that only ends early is finished in slices from the last hashed byte (some phones cut a long stream
+  // short). The file is refused when its slices come short as well.
+  for (const [label, chunks] of [['a stream that ends at 40 of 100 bytes', [new Uint8Array(40)]], ['no data at all', []]]) {
+    const image = faulty(100, chunks), starts = [];
+    image.slice = (start) => { starts.push(start); return new Blob([new Uint8Array(10)]); };
+    await assert.rejects(inspector.inspectPatchedImage(image, descriptor), codeIs('EDITOR_IMAGE_READ_FAILED', /ended before its declared size/), label);
+    assert.deepEqual(starts, [chunks.length ? 40 : 0], label);
+  }
 });
 
 test('range hashing verifies a composite disc without opening its stream', async () => {
