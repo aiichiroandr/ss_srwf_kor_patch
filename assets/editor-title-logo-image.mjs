@@ -1,4 +1,4 @@
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=f36a954d';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
 import {inspectFinalTitleLogo,setFinalTitleLogo} from './editor-title-logo.mjs?v=20261113-alicecopies1&h=deec53cd';
 
 // The frame colour of the corrected logo: red on the F-linked v0.4 disc, purple

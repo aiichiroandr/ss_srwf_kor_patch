@@ -120,3 +120,49 @@ test("an image made from a known one is compared where it was changed, and gives
   assert.equal(await immutableImageHash(last.blob, masks, { shipped }), "published");
   assert.equal(await immutableImageHash(make(again, [0]).blob, masks, { shipped }), await whole(make(again, [0])));
 });
+
+test("a whole image is read as one stream, in bounded slices on request, and a broken-off stream is finished in slices", async () => {
+  const size = 9 * 1024 * 1024 + 77, bytes = new Uint8Array(size);
+  for (let index = 0; index < size; index += 4099) bytes[index] = index * 7 + 1 & 255;
+  const masks = [[5, 3, 255], [4 * 1024 * 1024 - 2, 6, 15], [size - 9, 4, 255]], expected = immutableBytesHash(bytes, masks);
+  const watched = (stream) => {
+    const blob = new Blob([bytes]), slice = blob.slice.bind(blob), slices = [];
+    blob.slice = (start, end) => { slices.push([start, Math.min(end, size)]); return slice(start, end); };
+    if (stream) blob.stream = () => stream(slice);
+    return { blob, slices };
+  };
+  // By default no slice is asked for, and the progress ends at the size of the image.
+  const whole = watched(), steps = [];
+  assert.equal(await immutableImageHash(whole.blob, masks, { onProgress: ({ processed, total }) => steps.push([processed, total]) }), expected);
+  assert.deepEqual(whole.slices, []);
+  assert.deepEqual(steps.at(-1), [size, size]);
+  assert.ok(steps.every(([processed], index) => index === 0 || processed > steps[index - 1][0]));
+  // A set of track files is read in slices, none longer than 4 MiB, from the first byte to the last.
+  const sliced = watched();
+  assert.equal(await immutableImageHash(sliced.blob, masks, { readInSlices: true }), expected);
+  assert.equal(sliced.slices[0][0], 0);
+  assert.equal(sliced.slices.at(-1)[1], size);
+  assert.ok(sliced.slices.every(([start, end], index) => end - start <= 4 * 1024 * 1024 && (index === 0 || start === sliced.slices[index - 1][1])));
+  // A stream that ends early, and one that fails as a browser read does, leave the rest to slices from the last byte read.
+  const part = 3 * 1024 * 1024 + 11;
+  const ended = watched((slice) => slice(0, part).stream());
+  assert.equal(await immutableImageHash(ended.blob, masks), expected);
+  assert.equal(ended.slices[0][0], part);
+  assert.equal(ended.slices.at(-1)[1], size);
+  const failed = watched((slice) => {
+    const reader = slice(0, part).stream().getReader();
+    return new ReadableStream({ async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) controller.error(new DOMException("gone", "NotReadableError")); else controller.enqueue(value);
+    } });
+  });
+  assert.equal(await immutableImageHash(failed.blob, masks), expected);
+  assert.equal(failed.slices[0][0], part);
+  // Any other failure of the stream is no reason to read on.
+  const wrong = watched(() => new ReadableStream({ pull(controller) { controller.error(new TypeError("not a read")); } }));
+  await assert.rejects(immutableImageHash(wrong.blob, masks), TypeError);
+  // A file that gives out before its size ends the reading, and never gets the hash of the whole image.
+  const short = watched((slice) => slice(0, part).stream()), inner = short.blob.slice;
+  short.blob.slice = (start, end) => inner(Math.min(start, part), Math.min(end, part));
+  assert.notEqual(await immutableImageHash(short.blob, masks), expected);
+});

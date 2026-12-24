@@ -577,11 +577,11 @@
     },
     "assets/editor-animation.mjs": {
       "bytes": 14034,
-      "sha256": "0dddfaa84ce969298931b72486030b95df6ec2b71452ab004218e0ef2e344b97"
+      "sha256": "e35be8de1114d8ae9285058c8b9a6cccc06762bbbad70af6cdd38e69c0d91081"
     },
     "assets/editor-preview-resources.mjs": {
       "bytes": 6349,
-      "sha256": "63d591a2a8d05ef7399c4d1ba806ade055f8c48e1821ae1168bf693be83f2e74"
+      "sha256": "c39fec4ce35834446310c011f8d6f67165df911aa94d6e066eb82fdc2116e028"
     },
     "docs/RELEASE_ARCHIVE_20261128.json": {
       "bytes": 9369,
@@ -593,7 +593,7 @@
     },
     "assets/nightly-carryover-catalog.mjs": {
       "bytes": 8858,
-      "sha256": "ceac2f3084d24546b55c92471d945e3c90de4dfae3afc2ca9eb6f060fddbc80f"
+      "sha256": "0061a6d063fa383b6407cfb8ddec550d8a08f952697b15ade2c74d5236dc79ee"
     },
     "assets/nightly-donor.mjs": {
       "bytes": 4282,
@@ -624,8 +624,8 @@
       "sha256": "25293db64bb83c0769a1d6009b869da9df59ff41edfd288d0aa83812cf379a19"
     },
     "assets/nightly-linked-trust.mjs": {
-      "bytes": 8130,
-      "sha256": "dc821aca3d21778cf659928726abdc9133db7d73190146bd7cfa4f66c4f8aca1"
+      "bytes": 8605,
+      "sha256": "5c1c0d88a9cb33abec682ec3507bbed4249c692e7a9bda7bd8ff035a3d2d3df6"
     },
     "assets/nightly-migration-index.mjs": {
       "bytes": 339822,
@@ -633,19 +633,19 @@
     },
     "assets/nightly-upgrade-save.mjs": {
       "bytes": 3916,
-      "sha256": "307072ff63b46f12d2602b2fa31f741c335b8f1c0a09d5640a18514f0861fa64"
+      "sha256": "64e2a46cddb34cfa6f9b1a028636445a305c5f6e6a5486cdcd0fe3be1e7c6e01"
     },
     "assets/nightly-migration.mjs": {
       "bytes": 25376,
-      "sha256": "392fa00959d86337cf4b39d8358cc21436d1ef07f4abc9b19d1c2155dcde9796"
+      "sha256": "0e79a0579016161bdd10b3cc3ce37d0301121a4f7dea3e12d26d459a2069f180"
     },
     "assets/nightly-reedit.mjs": {
       "bytes": 6631,
-      "sha256": "d12e358392faeb4ff1f49889f780107fc884b3ecc11cdaa3877ffc811e16f910"
+      "sha256": "bafdf3d3b7d7add00048f814423ba2a951f2aba2bc2c3abd302fa5fec7e5ffa6"
     },
     "assets/nightly-main-editor.mjs": {
       "bytes": 16663,
-      "sha256": "a914a6ff45e079b6f9764e15043dae25af62f53d4185b264921b823f16d970e8"
+      "sha256": "84b58e683e7799bb33de68bb08bd3194a4374b1e0920475940dcec7cc2462454"
     },
     "assets/nightly-solo-build.mjs": {
       "bytes": 1534,
@@ -664,8 +664,8 @@
       "sha256": "25c2cd2b7d85dd291a9459ba640af1ec9a0ba4ebc305a0150aa225d9e0423e03"
     },
     "assets/nightly-f-choice-worker.mjs": {
-      "bytes": 11629,
-      "sha256": "f42e9e8706a87c38f8f6f28647466476c5293ccc5ce286d8f5bee7f47f52759d"
+      "bytes": 12181,
+      "sha256": "55fe6b4acf41fa48d94f1c4d574da69cbd80b3ffd5295807d17d56819a6c24f3"
     },
     "patches/srwf-final-20261206-v0-4-nightly-solo.srwfp": {
       "bytes": 6222342,
@@ -677,27 +677,27 @@
     },
     "assets/nightly-editor-trust.mjs": {
       "bytes": 3528,
-      "sha256": "97e63d95dc9144ca14de1c60c93bb3e941c30885a5cf49547343b3c66346ee8e"
+      "sha256": "78951a122bd7fba28373504da98f0ee3d33c083255bccf49d77bd12d19e442a3"
     },
     "assets/nightly-linked-carry.mjs": {
       "bytes": 8199,
-      "sha256": "e550980c60ebd7230f1ebd5d0dca68faef09b499089944bf61fbcec336eea3cb"
+      "sha256": "355826f7b517198bc950d2755cc9d0af0499ac03c239e0eec0472c06306681b6"
     },
     "assets/nightly-linked-editor.mjs": {
       "bytes": 21751,
-      "sha256": "6d74bd783b00982c372f8f62a557f4ac551f25d009861777cf0ad0cd59b356e7"
+      "sha256": "bdf3f1425a76adb3dba6593d8b5f327186ef3291449430d4d741ed08f4fc077a"
     },
     "assets/nightly-linked-provenance.mjs": {
-      "bytes": 10006,
-      "sha256": "f19560575c090bea92651626afa1737f75fa9ea757f7f44505c564eee432d681"
+      "bytes": 10032,
+      "sha256": "e858ba106355157c590796455f1b09b3d2b33f330a19f5a35246ef62dff0a913"
     },
     "assets/nightly-linked-scenario.mjs": {
       "bytes": 10176,
-      "sha256": "1af900757291bdf28b12ae75baa9af6c01f3f2a005d72739fcd69173cf446dc3"
+      "sha256": "29af887f6fe5e0b46f3dd72fb5eb1e351f26c5300860b12610ee28b3b4f8b470"
     },
     "assets/nightly-linked-tsr.mjs": {
       "bytes": 11522,
-      "sha256": "beb7a3084bd5fbeb635ec21cbcc2d469443dac5f975c38c89c363de93db9a00b"
+      "sha256": "5f927fcfdea97cb6af0cb7d5ef01b8c1fd39b56a1137181a65a191a9bf8d86ee"
     },
     "assets/nightly-stat-tables.mjs": {
       "bytes": 13309,
@@ -713,7 +713,7 @@
     },
     "assets/nightly-alice-native.mjs": {
       "bytes": 4398,
-      "sha256": "4572a5886acbc2fc125d234e1ef568926f1774fd559158116ffb6d729c835186"
+      "sha256": "be5a974fb507c7b71db8e514d57b3de75209384ed7442f998b4c7f5ac62fe51e"
     },
     "assets/nightly-build-digests.mjs": {
       "bytes": 12085,
@@ -725,7 +725,7 @@
     },
     "assets/nightly-dictionary.mjs": {
       "bytes": 10478,
-      "sha256": "6310e4a45520cd015011c809b8f2fe5bc75983c99b6f39c0eb20f06cac449a8e"
+      "sha256": "edc5ca7b06c25b811cfebfd5e8798f3e85a86f12076a085f545b9043baa55a3a"
     },
     "assets/nightly-glyph-pools.mjs": {
       "bytes": 2307,
@@ -733,11 +733,11 @@
     },
     "assets/nightly-linked-points.mjs": {
       "bytes": 7286,
-      "sha256": "1fde1cb02a2c0c72538eae6a53c3c02fd016be32ffc2f6f203d1251145bec47b"
+      "sha256": "55752ae02a9d5384e5e9dd567af81a17b931ca113dc461123c382c30eb3dbd50"
     },
     "assets/nightly-linked-settings.mjs": {
       "bytes": 9619,
-      "sha256": "47163880696b4444c93543eef4b203c3ba363ca9e77295108f930bb679a6cbda"
+      "sha256": "e18b0f24364ec92791d8589ffa600782763c24b14d46e7804fdbfe92a7fffc00"
     },
     "assets/nightly-name-gaps.mjs": {
       "bytes": 4952,
@@ -749,7 +749,7 @@
     },
     "assets/nightly-resident-block.mjs": {
       "bytes": 2578,
-      "sha256": "9218ecc3603d91aae18dda8904eec6474c9e4fde22beedc645df9acba1f229e1"
+      "sha256": "7ed668ff4f92bce5a4cabb86a64ab1f236cffaa6b329b1765e3acf1ee9061910"
     },
     "assets/nightly-scenario-labels.mjs": {
       "bytes": 2678,

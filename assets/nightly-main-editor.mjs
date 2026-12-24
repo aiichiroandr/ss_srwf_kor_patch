@@ -1,16 +1,16 @@
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
-import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=d222198d';
+import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=c2da3c95';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
-import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=1f223f07';
+import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=d2df872b';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
-import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=f8f8f4a0';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=ea9ee7d2';
-import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=f36a954d';
-import {isShippedUnit} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=a3ca0ec8';
-import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=be982169';
+import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=51a7e8a3';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=a0c1e3c7';
+import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
+import {isShippedUnit} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=3d87e0d4';
+import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=e7e69c5f';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
-import {NIGHTLY_EDITOR_TARGETS,inspectNightlyEditorImage,nightlyEditorTargetFor} from './nightly-editor-trust.mjs?v=20261113-alicecopies1&h=0d430921';
+import {NIGHTLY_EDITOR_TARGETS,inspectNightlyEditorImage,nightlyEditorTargetFor} from './nightly-editor-trust.mjs?v=20261113-alicecopies1&h=6574138a';
 
 const sha=NIGHTLY.target.sha256;
 // Older builds and images the current build cannot vouch for: numbers only.
@@ -101,7 +101,7 @@ async function inspectScalarNightly(src,descriptor,actual,{signal,onProgress}){
 // ends here already, for the same reason as at the patch itself.
 export async function loadNightlyUpdate(signal){
  try{
-  const [code,index]=await Promise.all([import('./nightly-old-upgrade.mjs?v=20261113-alicecopies1&h=8d559fd4'),import('./nightly-upgrades.mjs?v=20261113-alicecopies1&h=f285990f')]);
+  const [code,index]=await Promise.all([import('./nightly-old-upgrade.mjs?v=20261113-alicecopies1&h=a1904d33'),import('./nightly-upgrades.mjs?v=20261113-alicecopies1&h=f285990f')]);
   return {...code,...index};
  }catch(cause){
   signal?.throwIfAborted();

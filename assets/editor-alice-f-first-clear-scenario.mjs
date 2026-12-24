@@ -1,7 +1,7 @@
 // Development-only SCEDATA adapter for F ALICE first-clear scripts.  This module
 // is intentionally not wired into product/core/UI availability.
-import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=cfb5e00d';
-import {compressTsr,decodeFramedLz} from './editor-core.mjs?v=20261113-alicecopies1&h=f36a954d';
+import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=6a8f44aa';
+import {compressTsr,decodeFramedLz} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
 import {bytesEqual,bytesToHex,sha256Digest} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {isAliceFBase} from './editor-alice-f-profile.mjs?v=20261113-alicecopies1&h=8494b176';
 import {ALICE_F_FIRST_CLEAR,applyAliceFFirstClearBody,normalizeAliceFFirstClearBody,hasAliceFFirstClearBodyCandidate} from './editor-alice-f-first-clear.mjs?v=20261113-alicecopies1&h=2da535be';

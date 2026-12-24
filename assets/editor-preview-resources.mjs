@@ -1,4 +1,4 @@
-import {validateAnimationRuntime} from './editor-animation.mjs?v=20261113-alicecopies1&h=945450c7';
+import {validateAnimationRuntime} from './editor-animation.mjs?v=20261113-alicecopies1&h=20c2cffb';
 // The preview runtime lives in weapon-preview/, which the public site does not carry
 // (editor-public-features.mjs runtimePreview). Load it only when a preview actually runs.
 function lazyPreviewRuntimeWorkerLoader(){

@@ -4,13 +4,13 @@
 // comparison with the original immutable scenario profile.
 import { inspectPendingObjectiveHook as hookOf, readScenarioPurpose, encodeObjectiveText as encodeText } from './editor-scenario-objective-base.mjs?v=20261113-alicecopies1&h=fec796b9';
 export { readScenarioPurpose } from './editor-scenario-objective-base.mjs?v=20261113-alicecopies1&h=fec796b9';
-import { CRITERIA_FIELDS, inspectScenarioCriteria, normalizeScenarioCriteriaBody, updateScenarioCriteriaBody, snapshotScenarioCriteria } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=55e20106';
-import { normalizeScenarioReinforcementBody, inspectScenarioReinforcement, updateScenarioReinforcementBody } from './editor-scenario-spawns.mjs?v=20261113-alicecopies1&h=4b19c5f3';
-import { normalizeScenarioEventCriteriaBody, updateScenarioEventCriteriaBody } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=70d7d888';
-import { EVENT_PHASE_FIELDS, normalizeScenarioEventPhaseBody, updateScenarioEventPhaseBody } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=e015f4e0';
+import { CRITERIA_FIELDS, inspectScenarioCriteria, normalizeScenarioCriteriaBody, updateScenarioCriteriaBody, snapshotScenarioCriteria } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=12cfcbb3';
+import { normalizeScenarioReinforcementBody, inspectScenarioReinforcement, updateScenarioReinforcementBody } from './editor-scenario-spawns.mjs?v=20261113-alicecopies1&h=f1a64a9f';
+import { normalizeScenarioEventCriteriaBody, updateScenarioEventCriteriaBody } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=9d56266b';
+import { EVENT_PHASE_FIELDS, normalizeScenarioEventPhaseBody, updateScenarioEventPhaseBody } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=4203a1da';
 import { ownData } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 
-import {objectiveContextFor} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=4f95a73c';
+import {objectiveContextFor} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=ebac1114';
 import { bytesEqual as same, dataView as viewOf, scenarioRootOffsets as rootsOf } from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 const MAGIC = Uint8Array.of(83,82,87,70,68,76,48,49); // SRWFDL01
 const TRAILER = 24;

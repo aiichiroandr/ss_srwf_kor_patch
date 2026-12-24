@@ -4,7 +4,7 @@
 // root11/root14 string pointers (and, only for an authenticated ALICE envelope,
 // its four owned TSR pointers) move for the game.
 import {tsrRuntimeLimit,requireTsrInspectionSize,writeRelative32} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
-import {repackFUnitOffsetLedger,fUnitOffsetLedgerDiagnostics} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=65d3abd3';
+import {repackFUnitOffsetLedger,fUnitOffsetLedgerDiagnostics} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=e6c96d49';
 import {bytesEqual as equal,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {hasAliceFInlineEnvelope,relocateAliceFInlineEnvelope} from './editor-alice-f-data.mjs?v=20261113-alicecopies1&h=190b76d1';
 const UNIT='SRUCMP06',UNIT7='SRUCMP07',MAGIC='SRFAUX01',HEADER=16;

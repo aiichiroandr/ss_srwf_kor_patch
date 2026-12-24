@@ -1,6 +1,6 @@
 import {tsrRuntimeLimit} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
-import {unitStorageUsage,fUnitOffsetLedgerDiagnostics,finalInlineLedgerBytes,isFinalReferenceInlineUnitStorage,isFinalInlineUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=65d3abd3';
-import {fInlineAuxiliaryUsage} from './editor-f-inline.mjs?v=20261113-alicecopies1&h=01027cd5';
+import {unitStorageUsage,fUnitOffsetLedgerDiagnostics,finalInlineLedgerBytes,isFinalReferenceInlineUnitStorage,isFinalInlineUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=e6c96d49';
+import {fInlineAuxiliaryUsage} from './editor-f-inline.mjs?v=20261113-alicecopies1&h=185f00ab';
 import {finalInlineAuxiliaryUsage} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1&h=274c3cde';
 import {pilotLayout,pilotPaddingPairs} from './editor-pilot-layout.mjs?v=20261113-alicecopies1&h=88dbc8a1';
 

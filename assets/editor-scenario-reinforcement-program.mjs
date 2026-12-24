@@ -1,8 +1,8 @@
 // Bytecode composition only. The event writer must authorize the callback,
 // the pilot lifetime and the corresponding exact native preflight overlay.
-import {compileNewPilotPresenceBranch,compileReinforcementPairEntry} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=5f0c30c8';
-import {compileRegionPresenceBranch} from './editor-scenario-objectives.mjs?v=20261113-alicecopies1&h=ebd01029';
-import {regionContextOf} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=4f95a73c';
+import {compileNewPilotPresenceBranch,compileReinforcementPairEntry} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=b7730626';
+import {compileRegionPresenceBranch} from './editor-scenario-objectives.mjs?v=20261113-alicecopies1&h=fa27d4e1';
+import {regionContextOf} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=ebac1114';
 import {ownData} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {EDITOR_SPAWN_CAPACITY_INFO} from './editor-spawn-capacity.mjs?v=20261113-alicecopies1&h=f6fad460';
 import {inspectPendingObjectiveHook} from './editor-scenario-objective-base.mjs?v=20261113-alicecopies1&h=fec796b9';

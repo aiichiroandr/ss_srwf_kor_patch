@@ -1,4 +1,4 @@
-import { Sha256 } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
+import { Sha256, pauseForMessages } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
 
 export function validateMaskRanges(ranges, size) {
   if (!Array.isArray(ranges) || ranges.length > 50000 || !Number.isSafeInteger(size) || size < 1) {
@@ -64,8 +64,46 @@ async function sameUnderMask(left, right, sectors, ranges, signal) {
   return true;
 }
 
+// A whole image, front to back, in the pieces it comes in. Hundreds of short reads cost a phone's document provider far
+// more than one long one, so the image is read as a stream. Where a stream breaks off, the rest is asked for in slices,
+// and a caller whose image is a set of track files, where such a stream can stop at a boundary, asks for slices throughout.
+// A file that ends before its size gives a hash of what there was, and that is the hash of no accepted image.
+const SLICE_BYTES = 4 * 1024 * 1024, BROKEN_READS = ["NotReadableError", "NotFoundError", "InvalidStateError", "SecurityError"];
+async function readWhole(blob, signal, readInSlices, use) {
+  let offset = 0;
+  const take = (bytes) => { use(bytes, offset); offset += bytes.length; };
+  if (!readInSlices && typeof blob.stream === "function") {
+    let reader;
+    try {
+      signal?.throwIfAborted();
+      reader = blob.stream().getReader();
+      for (;;) {
+        await pauseForMessages();
+        signal?.throwIfAborted();
+        const { done, value } = await reader.read();
+        signal?.throwIfAborted();
+        if (done) break;
+        if (!(value instanceof Uint8Array) || value.length > blob.size - offset) throw new Error("The image could not be read reliably.");
+        take(value);
+      }
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (!BROKEN_READS.includes(error?.name)) throw error;
+    } finally {
+      Promise.resolve().then(() => reader?.cancel?.()).catch(() => {});
+    }
+  }
+  while (offset < blob.size) {
+    await pauseForMessages();
+    signal?.throwIfAborted();
+    const bytes = new Uint8Array(await blob.slice(offset, offset + SLICE_BYTES).arrayBuffer());
+    if (!bytes.length) break;
+    take(bytes);
+  }
+}
+
 // `shipped` names an exact image and what it hashes to under these ranges.
-export async function immutableImageHash(blob, ranges, { signal, onProgress, shipped = null } = {}) {
+export async function immutableImageHash(blob, ranges, { signal, onProgress, shipped = null, readInSlices = false } = {}) {
   validateMaskRanges(ranges, blob.size);
   const { root, sectors } = lineOf(blob), key = new Sha256().update(new TextEncoder().encode(JSON.stringify(ranges))).hex();
   if (root !== blob) {
@@ -74,13 +112,11 @@ export async function immutableImageHash(blob, ranges, { signal, onProgress, shi
   }
   const hash = new Sha256();
   let rangeIndex = 0;
-  for (let offset = 0; offset < blob.size; offset += 1024 * 1024) {
-    signal?.throwIfAborted();
-    const bytes = new Uint8Array(await blob.slice(offset, offset + 1024 * 1024).arrayBuffer());
+  await readWhole(blob, signal, readInSlices === true, (bytes, offset) => {
     while (rangeIndex < ranges.length && ranges[rangeIndex][0] + ranges[rangeIndex][1] <= offset) rangeIndex += 1;
     hash.update(maskWindow(bytes, offset, ranges, rangeIndex));
     onProgress?.({ phase: "custom-provenance", processed: offset + bytes.length, total: blob.size });
-  }
+  });
   const result = hash.hex();
   if (!hashed.has(root)) hashed.set(root, new Map());
   hashed.get(root).set(key, { blob, sectors, hash: result });

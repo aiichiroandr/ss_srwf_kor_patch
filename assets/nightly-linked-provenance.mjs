@@ -3,21 +3,21 @@
 // everything else is compared byte by byte, and inside those files everything but
 // the editable values is compared after decoding. Switches are set back and units,
 // weapons and names that were added are undone first.
-import {dataRecordOffsets,editorDecodedMasks,readCdUserExtent,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=f36a954d';
+import {dataRecordOffsets,editorDecodedMasks,readCdUserExtent,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
 import {normalizeDebugEntry} from './editor-debug-entry.mjs?v=20261113-alicecopies1&h=ddbe58f0';
-import {immutableBytesHash,immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=dcb29a20';
+import {immutableBytesHash,immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=6a9d240e';
 import {normalizePilotLayout} from './editor-pilot-layout.mjs?v=20261113-alicecopies1&h=88dbc8a1';
-import {normalizeUnitRestorations} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=17a3edf2';
-import {normalizeUnitStorage} from './editor-unit-storage.mjs?v=20261113-alicecopies1&h=f865eb71';
-import {normalizeWeaponClones} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=e088667b';
+import {normalizeUnitRestorations} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=580e1d77';
+import {normalizeUnitStorage} from './editor-unit-storage.mjs?v=20261113-alicecopies1&h=2f485859';
+import {normalizeWeaponClones} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=ecf5b59d';
 import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=635f74e8';
-import {shippedDictionaryImage} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=35313b9a';
-import {shippedFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=66d61375';
+import {shippedDictionaryImage} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=8abefdf1';
+import {shippedFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=4c149745';
 import {statModuleBytes} from './nightly-stat-tables.mjs?v=20261113-alicecopies1&h=3ac35100';
-import {pointListDigest,writePointLists} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=5a9f8198';
-import {setIntermissionGrant,shippedGrantBodies,shippedSettingsImage} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=be982169';
-import {linkedMapDigest,linkedScenarioDigest} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=bf2f1651';
-import {LINKED_TSR_BYTES,LINKED_FIXED_UNITS,aliceDigest,isShippedClone,isShippedUnit,linkedUnitStorage,storeLinkedTsr} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=a3ca0ec8';
+import {pointListDigest,writePointLists} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=86e400c4';
+import {setIntermissionGrant,shippedGrantBodies,shippedSettingsImage} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=e7e69c5f';
+import {linkedMapDigest,linkedScenarioDigest} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=31a9d119';
+import {LINKED_TSR_BYTES,LINKED_FIXED_UNITS,aliceDigest,isShippedClone,isShippedUnit,linkedUnitStorage,storeLinkedTsr} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=3d87e0d4';
 import {bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 
@@ -95,7 +95,7 @@ export async function createLinkedProfile(session,rows,{signal,onProgress}={}){
 }
 // `candidate` carries the parsed parts of the image under test; nothing in it is
 // trusted until every comparison below has passed.
-export async function matchLinkedProfile(profiles,candidate,rows,streamEnd,{signal,onProgress}={}){
+export async function matchLinkedProfile(profiles,candidate,rows,streamEnd,{signal,onProgress,readInSlices}={}){
  const known=profiles.filter(profile=>profile.nightly==='linked'&&profile.size===candidate.sourceBlob.size);
  // Undoing the additions needs the shipped unit table, which both discs share.
  if(!known.length||known.some(profile=>json(profile.unitStorage)!==json(known[0].unitStorage)))return null;
@@ -110,6 +110,6 @@ export async function matchLinkedProfile(profiles,candidate,rows,streamEnd,{sign
  // Older v0.4 editors saved the edits to TSR.BIN alone. Such an image still has
  // the shipped copies; the next export brings them up to date.
  for(const profile of near)if((synced||profile.statSha256===stat)&&await immutableImageHash(outputBlob,rawMasks(candidate),
-  {signal,onProgress,shipped:{sha256:profile.baseTargetSha256,hash:profile.immutableDiscSha256}})===profile.immutableDiscSha256)return {profile,restorations};
+  {signal,onProgress,readInSlices,shipped:{sha256:profile.baseTargetSha256,hash:profile.immutableDiscSha256}})===profile.immutableDiscSha256)return {profile,restorations};
  return null;
 }
