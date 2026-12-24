@@ -1,9 +1,9 @@
 // SCEDATA carrier only. No VM command, objective or deployment write is enabled
 // by this module. Callers must separately authenticate allowed decoded changes.
-import { decompressTsr, decodeFramedLz, repackTsr, compressTsr } from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
+import { decompressTsr, decodeFramedLz, repackTsr, compressTsr } from './editor-core.mjs?v=20261113-alicecopies1&h=498cf505';
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import { normalizeScenarioDeadlineBody } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=06def455';
-import { readScenarioDialogue } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=2265e461';
+import { normalizeScenarioDeadlineBody } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=e9c0d795';
+import { readScenarioDialogue } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=d712f3f8';
 import { bytesEqual as same, scenarioRootOffsets } from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 
 export const SCENARIO_ARCHIVE_FORMATS = Object.freeze({

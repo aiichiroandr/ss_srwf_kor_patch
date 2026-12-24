@@ -4,8 +4,9 @@
 // names in the filler, the F copy of the tables filled in as well), so a disc
 // that got them there has another hash and is no less current: whether a disc
 // holds the units is read from the disc itself (view.srw4Installed).
-export const SOLO_SRW4_HASH='20a1ea2016a273b2ed81661e7f7a07368685f42a41a08910aa494b32349ae752';
+export const SOLO_SRW4_HASH='712bc8d4a5d12952c311f4e621d62366b30ac3805e60221227fdb1ad16f5680e';
 export const PREVIOUS_SOLO_SRW4_TARGETS=Object.freeze({
+ '20a1ea2016a273b2ed81661e7f7a07368685f42a41a08910aa494b32349ae752':'SRWFIN-KOR-v0.4-nightly-20261223-solo-parry-gfx-srw4',
  '3434e2fac1fe849ba4901dbbc9ae11f862e3b610054404c9a693ef33d760419a':'SRWFIN-KOR-v0.4-nightly-20261211-solo-spirit-effect-srw4',
  'bf3940d4765c48b1db85419d7acf51e07c579663d247f05b18cbcd3b91c85df1':'SRWFIN-KOR-v0.4-nightly-20261208-solo-phase-hud-srw4',
  'f086208fe7755afa68fd816edd3b8a2d228a9bf8cac8653eb452551eedd33236':'SRWFIN-KOR-v0.4-nightly-solo-srw4',

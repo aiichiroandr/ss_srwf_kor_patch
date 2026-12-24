@@ -1,10 +1,10 @@
-import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=5ff937bc';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=2933e0ab';
+import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=6e59085c';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=fe357d4f';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=5c92fbb0';
-import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=120b4429';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=f2dab4e0';
+import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=fb0e8738';
+import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3d38de05';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 const linkedSha='2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004';
 const linkedSrw4Sha='a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91';
 // CRCs are keyed by the exact published BIN SHA-256. Each export already
@@ -77,9 +77,9 @@ async function carryEditedSolo({edited,allowPartial},tools){
  const {signal,stage,progress}=tools,{blob,sha256}=edited;
  if(!(blob instanceof Blob)||!/^[0-9a-f]{64}$/.test(sha256??''))throw Error('완결편 편집본을 읽지 못했습니다.');
  const [{inspectNightlyEditorImage},{exportEditedImage},{planLinkedCarry},{SOLO_TERRAIN_BASE},{findUnsavedEdit}]=await Promise.all([
-  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=2f0d0025'),import('./editor-core.mjs?v=20261113-alicecopies1&h=4302822f'),
-  import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=3fdecbca'),import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=93b768ee'),
-  import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=145a190b'),
+  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=aeb61f66'),import('./editor-core.mjs?v=20261113-alicecopies1&h=498cf505'),
+  import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=3bb4b5ed'),import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=8b1bdd2b'),
+  import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=4e14f7fd'),
  ]);
  stage('linked-read');
  const source=await inspectNightlyEditorImage(blob,{sha256,signal});

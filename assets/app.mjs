@@ -1,19 +1,19 @@
 import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=635f74e8';
-import {NIGHTLY_SRW4_ROWS,nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=5ff937bc';
+import {NIGHTLY_SRW4_ROWS,nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
 import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=dcb29a20';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=f2dab4e0';
-import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=a34b6179';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
+import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=6e7b6ffc';
 import {buildGameZip,buildSaveZip} from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
-import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=fe357d4f';
+import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
-import {BUILDS_WITHOUT_UPDATE,chooseNightlyEditorFiles,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=7402f979';
+import {BUILDS_WITHOUT_UPDATE,chooseNightlyEditorFiles,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=5252b3e0';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&h=0ee37694';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1&h=c079b3de';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=e3951a5c';
 import {PUBLIC_EDITOR_FEATURES} from './editor-public-features.mjs?v=20261113-alicecopies1&h=2b81fdf6';
-import {editorReviewSupport} from './editor-review-support.mjs?v=20261113-alicecopies1&h=2068860a';
+import {editorReviewSupport} from './editor-review-support.mjs?v=20261113-alicecopies1&h=968c33b5';
 import {createMiscExamples} from './editor-misc-examples.mjs?v=20261113-alicecopies1&h=a9fc870e';
 import {decodeMapIcon} from './editor-map-icons.mjs?v=20261113-alicecopies1&h=4c8aee96';
 import {exSBeamCloneIds,freshExSBeamCloneIds} from './editor-exs-beam-ui.mjs?v=20261113-alicecopies1&h=bf899f39';
@@ -22,17 +22,17 @@ import {captureSrw4Import,pendingSrw4Import,rollbackSrw4Import} from './editor-s
 import {decorateAlicePilot} from './editor-alice.mjs?v=20261113-alicecopies1&h=5e09df47';
 import {aliceEditorRow} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 import {createAliceCrewEditor} from './editor-alice-crew-ui.mjs?v=20261113-alicecopies1&h=29111440';
-import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=b935938a';
+import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=074d26d9';
 import {criticalValues,criticalChoices,criticalPercentLabel,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4';
 import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&h=3296bfee';
 import {createFCampaignSourcePanel,campaignCanonicalTracks,campaignDownloadCue,ingameCanonicalTracks,ingameDownloadCue} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1&h=b6cee305';
 import {ALICE_SEATS,aliceSeats,isAliceUnit} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1&h=83a8ab6d';
-import {leaveUnidentified} from './editor-migration.mjs?v=20261113-alicecopies1&h=efcb214d';
+import {leaveUnidentified} from './editor-migration.mjs?v=20261113-alicecopies1&h=0e7c88b2';
 import {createUnitUpgradeUI} from './editor-unit-upgrade-ui.mjs?v=20261113-alicecopies1&h=ac4b9a9e';
 import {createEditorStorageUI} from './editor-storage-ui.mjs?v=20261113-alicecopies1&h=88fef088';
 import {encodeEditorText,editorTextMetrics,nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
-import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=2265e461';
+import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=d712f3f8';
 import {afterDialogueText} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {createBattleTimeline} from './editor-battle-timeline.mjs?v=20261113-alicecopies1&h=a6bdbee8';
 import {createWeaponNameControl} from './editor-name-control.mjs?v=20261113-alicecopies1&h=4530daef';
@@ -116,16 +116,16 @@ import {
 import { LOCKED_UNIT_ABILITY_IDS } from "./editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88";
 import { canAddUnitAbilityAt, unitAbilityRemoval } from "./editor-unit-abilities.mjs?v=20261113-alicecopies1&h=fe674067";
 import { sha256Hex, Sha256 } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
-import { createEditorChanges, fieldTitle, skipReason } from "./editor-changes.mjs?v=20261113-alicecopies1&h=fb9872be";
+import { createEditorChanges, fieldTitle, skipReason } from "./editor-changes.mjs?v=20261113-alicecopies1&h=d9a85f42";
 import { createTerrainEditor } from "./editor-terrain-ui.mjs?v=20261113-alicecopies1&h=3a3a5109";
 import { TERRAIN_LABELS as MAP_TERRAIN_LABELS } from "./editor-terrain.mjs?v=20261113-alicecopies1&h=debf0f56";
 import { createCostEditor } from "./editor-cost-ui.mjs?v=20261113-alicecopies1&h=bbae54eb";
 import { createRewardEditor } from "./editor-reward-ui.mjs?v=20261113-alicecopies1&h=a1a79072";
-import { additionTexts, bringsAdditions, countAdditions, nightlyRoomText } from "./nightly-limits.mjs?v=20261113-alicecopies1&h=d40916e0";
+import { additionTexts, bringsAdditions, countAdditions, nightlyRoomText } from "./nightly-limits.mjs?v=20261113-alicecopies1&h=9b8e6229";
 import { buildSessionRequest, outputSwitchKey, outputSwitchRows, prepareSessionRows, sessionFieldsFor } from "./editor-session-rows.mjs?v=20261113-alicecopies1&h=ef728c01";
-import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=af1a1de1";
+import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=c92c198e";
 import { createScenarioEditor } from "./editor-scenario-ui.mjs?v=20261113-alicecopies1&h=77bc7619";
-import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=a8e60b26";
+import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=9b7a5e9f";
 import { findPatchedEditorImage } from "./editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63";
 import { normalizeSelectedSource, normalizeSourceDirectory, discSetForExpectedSize } from "./disc-source.mjs?v=20261113-alicecopies1&h=d4fa8d62";
 import {
@@ -903,7 +903,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=d2743732',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=b1b10d6f',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(worker!==optionalFWorker||!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
@@ -1611,14 +1611,14 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=a3598c62",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=d3fdd10f",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin){
  void autoCarryover.start({bin,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
 }
 elements.workflowOpenEditor.addEventListener("click", () => prepareWorkflow("editor"));
 elements.workflowSkipEditor.addEventListener("click", () => {
-  if (!canUpgradeEditorRom()) void prepareWorkflow("save");
+  if (!canUpgradeEditorRom() || editorUpgradeCandidate.plain) void prepareWorkflow("save");
   else if (editorUpgradeCandidate.update) void updateOldNightly(editorUpgradeCandidate);
   else void chooseUpgradeOriginal();
 });
@@ -1797,7 +1797,7 @@ function openUpgradedRom(candidate,image){
 // only a worker that stops reporting progress is given up.
 const UPGRADE_BUILD_IDLE_MS = 120000;
 function buildUpgradeBase(release, sourceFile, donorFile, onProgress = () => {}) {
-  const worker = new Worker(new URL("./patch-worker-v3.mjs?v=20261113-alicecopies1&h=d93c27f0",import.meta.url),{type:"module"});
+  const worker = new Worker(new URL("./patch-worker-v3.mjs?v=20261113-alicecopies1&h=81282039",import.meta.url),{type:"module"});
   const jobId=createJobId(), key=releaseKey(release);
   return new Promise((resolve,reject)=>{
     let timeout=0;
@@ -1883,7 +1883,7 @@ async function applyCarriedFourth(){
   const {token,numbers}=carriedFourth??{};
   if(!numbers||token!==state.editorSessionToken)return;
   try{
-    const {carryNightlyNumbers}=await import("./editor-carry.mjs?v=20261113-alicecopies1&h=d98f701f");
+    const {carryNightlyNumbers}=await import("./editor-carry.mjs?v=20261113-alicecopies1&h=334387ed");
     if(token!==state.editorSessionToken)return;
     const {preset,left}=carryNightlyNumbers(numbers,carryTarget());
     editorChanges.offerPreset(preset,{fileName:"이전 편집 ROM의 제4차 기체",leftovers:left});
@@ -1927,7 +1927,7 @@ async function additionsProblem(){
 async function applyCarriedEdits(carry,token){
   let result=null;
   try{
-    const {carryLeftovers,carryNightlyNumbers,carryPreset,carrySession}=await import("./editor-carry.mjs?v=20261113-alicecopies1&h=d98f701f");
+    const {carryLeftovers,carryNightlyNumbers,carryPreset,carrySession}=await import("./editor-carry.mjs?v=20261113-alicecopies1&h=334387ed");
     if(token!==state.editorSessionToken)return;
     const target=carryTarget();
     const {preset,left,waiting}=carry.numbers?carryNightlyNumbers(carry.numbers,target)
@@ -3536,13 +3536,16 @@ function syncModeUi() {
     elements.workflowSessionBrief.textContent="F 완결편 정품 원본 · v0.4 Nightly";
     elements.workflowEditorHeading.textContent="3. 게임 데이터 편집";
   }
-  const upgradeCustom=loaded&&canUpgradeEditorRom();
-  elements.workflowSkipEditor.disabled = !loaded || busy || (upgradeCustom ? Boolean(editorUpgradeRunning) || editorUpgradeCandidate.unfit === true : (nightly && !state.release.solo && !donorMatchesSize));
+  // A v0.3 image without edits has nothing to keep: it saves as it is, and the
+  // button below makes the v0.4 disc in its place.
+  const upgradable=loaded&&canUpgradeEditorRom(),upgradeCustom=upgradable&&!editorUpgradeCandidate.plain;
+  elements.workflowSkipEditor.disabled = !loaded || busy || (upgradable && Boolean(editorUpgradeRunning)) || (upgradeCustom ? editorUpgradeCandidate.unfit === true : (nightly && !state.release.solo && !donorMatchesSize));
   elements.workflowSkipEditor.textContent = upgradeCustom ? (editorUpgradeCandidate.view ? "편집 유지하고 v0.4로 저장" : "편집 유지하고 최신 v0.4로 옮기기") : keepsCurrentEdits ? "현재 편집 포함 저장" : "편집 없이 저장";
-  const fromOriginals = upgradeCustom && editorUpgradeCandidate.originals === true;
+  const fromOriginals = upgradable && editorUpgradeCandidate.originals === true;
   byId("editorUpgradeFolderAction").hidden = !fromOriginals;
   byId("editorUpgradeFolderButton").disabled = busy || Boolean(editorUpgradeRunning);
-  if (fromOriginals) byId("editorUpgradeFolderDesc").textContent = `최신 ${editorUpgradeCandidate.linked?"F 연동판":"단독판"}을 정품 원본으로 새로 만들어 옮깁니다.${upgradeNeedText(editorUpgradeCandidate)}`
+  if (fromOriginals) byId("editorUpgradeFolderButton").textContent = editorUpgradeCandidate.plain ? "v0.4로 바꾸기" : "정품 원본에서 옮기기";
+  if (fromOriginals) byId("editorUpgradeFolderDesc").textContent = editorUpgradeCandidate.plain ? `최신 v0.4 단독판을 정품 원본으로 새로 만듭니다.${upgradeNeedText(editorUpgradeCandidate)}` : `최신 ${editorUpgradeCandidate.linked?"F 연동판":"단독판"}을 정품 원본으로 새로 만들어 옮깁니다.${upgradeNeedText(editorUpgradeCandidate)}`
     + (editorUpgradeCandidate.numbers?.srw4Installed ? " 제4차 기체는 옮긴 뒤 기타 탭에서 제4차 카트리지 원본을 연결해야 합니다." : "");
   const makesNightlyOutput = nightly || state.editorProvenance === "nightly-linked";
   // A solo session linked to F in the misc tab saves the F-linked image
@@ -4402,7 +4405,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=d37d2b88',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=10a258b6',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -4473,7 +4476,7 @@ function continueEditorPlan(plan, note) {
 
 function getEditorBuildWorker(release) {
   if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=d93c27f0" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=bb20689c`, import.meta.url), {
+  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=81282039" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=bb20689c`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -5912,7 +5915,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=d37d2b88`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=10a258b6`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -6381,7 +6384,7 @@ function handleEditorWorkerMessage(event) {
     // 이 세션의 CUE 트랙 구성. 폴더에서 읽은 사용자의 CUE가 있으면 그것을, 없으면 기반 공개
     // 버전에 고정된 구성을 쓴다. 고정 표(PATCHED_IMAGE_CUE_TRACKS)는 절대 바꾸지 않는다.
     state.editorCueTracks = cueTracks;
-    const isUpgradeSource = view.gameId==="srwf-final" && !native && !isPublic && !isNightly
+    const isUpgradeSource = view.gameId==="srwf-final" && !native && !fromStock && !isNightly
       && /^srwf-final-20261005-v0-3-[abc]$/.test(view.baseReleaseId ?? "");
     // An image of an earlier v0.4 build only opens for its numbers. The
     // current build takes those numbers and edits everything.
@@ -6389,7 +6392,7 @@ function handleEditorWorkerMessage(event) {
     upgradeSaveContext = context.upgradeFromStable ? {token:view.sessionToken,source:context.upgradeFromStable} : null;
     editorUpgradeCandidate = isUpgradeSource || isOldNightly ? {
       token:view.sessionToken,view:isUpgradeSource?view:null,numbers:isOldNightly?view:null,update:isOldNightly&&!BUILDS_WITHOUT_UPDATE.includes(view.baseTargetSha256),saveCatalog:isUpgradeSource?view:null,linked:isOldNightly&&context.inputSize===NIGHTLY.target.size,
-      stock:context.plan?.stock??context.plan?.upgradeStock??null,donor:null
+      stock:context.plan?.stock??context.plan?.upgradeStock??null,donor:null,plain:isUpgradeSource&&isPublic,originals:isUpgradeSource&&isPublic
     } : null;
     if(editorUpgradeCandidate?.linked)void reuseNightlyDonor(state.workflowSourceHandles);
     editorUpgradeRomStatus.textContent="";
@@ -11039,7 +11042,7 @@ async function completeUpgradeSave(result,{context,file}){
     showEditorOutputProgress("세이브 호환성 확인 중", "원본 세이브는 수정하지 않습니다.");
     updateControls();
     try{
-      const {checkUpgradeSaveCatalog}=await import("./nightly-upgrade-save.mjs?v=20261113-alicecopies1&h=8b6bb580");
+      const {checkUpgradeSaveCatalog}=await import("./nightly-upgrade-save.mjs?v=20261113-alicecopies1&h=1cf1d850");
       companion=await checkUpgradeSaveCatalog(file,context.source,{gameId:state.editorGameId,units:state.editorUnits,pilots:state.editorPilots,weapons:state.editorWeapons,partNames:state.editorPartNames});
       controller.signal.throwIfAborted();
     }catch(error){
@@ -11497,10 +11500,12 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "- F 연동판: 77클리어 적 턴, 중단 저장 재개, 마징가 START 스킵, 한글화 엔딩 2편을 각각 검수했습니다. 단독판은 52화 전투 맵 진입과 특정 185화 저장에서 다음 전장으로 넘어갈 때의 BGM 정지 수정을 확인했습니다.",
     "- 단독판·연동판: 적 페이즈 동안 맵 HP/EN 표시를 숨기고, 정신기 이펙트가 첫 프레임부터 기체 위에 나옵니다. F 연동판은 맵 피해 표시를 되살렸습니다.",
     "- 단독판·연동판: 전투 장면 OFF로 싸울 때 공격을 베어내기로 막으면 맵에 새 연출이 나옵니다. 사벨 계열이 아닌 무기는 날아오는 미사일이 두 동강 나고, 사벨 계열 무기는 빔사벨 두 자루가 맞부딪칩니다. 한 전투에서 사벨 계열 무기를 두 번 막으면 두 번 모두 사벨 연출이 나옵니다.",
+    "- 단독판: 명중률이 0%인 공격에는 격추예상이 나오지 않습니다. 적 턴에 격추예상이 떠 있을 때 반격 무기 목록을 열면 창 배경이 안 보이던 현상, 연출 속도 설정의 음성 진행에서 A를 누르면 멈추던 문제, 전투 예상창에서 L을 짧게 눌러도 곡이 바뀌지 않고 길게 눌러도 곡 목록이 열리지 않던 문제, 전투나 맵 병기 뒤에 맵 설정 창이 열리지 않을 때가 있던 문제, 3D 장면을 본 뒤 일부 추가 기능이 꺼질 수 있던 문제도 고쳤습니다.",
+    "- 단독판: 전투맵 편의 설정 창의 맵병기 연출(원본·A타입·B타입)을 없앴습니다. 맵 병기는 원래 연출로 나옵니다.",
     "- F·제4차 연동판에서 기존 인터미션 일반 저장을 불러오면 기본 5대를 한 번만 받습니다. 제4차 기체나 변형이 하나라도 있으면 지급하지 않습니다. 기체 5대와 필요한 파일럿을 넣을 빈칸이 부족하면 지급을 보류합니다. 받은 뒤 게임에서 다시 일반 저장하세요.",
     "- 슈퍼계 1화 시작 전에 멈추던 F·제4차 구판은 BIN/CUE를 다시 저장하면 해당 오류가 수정됩니다.",
     "- 알려진 점: 맵 시작 이벤트 중에는 원래 기체색으로 보이고, 조작이 가능해지면 고른 기체색이 적용됩니다.",
-    "- 알려진 점: 베어내기 연출은 사벨 계열이 아닌 무기면 모두 미사일 그림으로 나오고, 미사일을 베는 전용 효과음은 없습니다. F 편의 일부 화에서는 원래 게임처럼 전투 장면 OFF의 맵 연출이 나오지 않습니다.",
+    "- 알려진 점: 베어내기 연출은 사벨 계열이 아닌 무기면 모두 미사일 그림으로 나오고, 미사일을 베는 전용 효과음은 없습니다.",
     "- 최종전 승리에서 엔딩까지의 연속 진행과 새턴 실기는 미검증입니다.",
   ].join("\n"),
 });

@@ -11,7 +11,7 @@ import {expandFinalInlineAuxiliary,packFinalInlineAuxiliary} from './editor-fina
 import {compactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=65d3abd3';
 import {readWeaponNames,writeWeaponNames} from './editor-weapon-names.mjs?v=20261113-alicecopies1&h=7d1d11ba';
 import {readWeaponCloneManifest,writeWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=e088667b';
-import {readGlyphAdditions,writeGlyphAdditions} from './editor-glyphs.mjs?v=20261113-alicecopies1&h=0f5dca53';
+import {readGlyphAdditions,writeGlyphAdditions} from './editor-glyphs.mjs?v=20261113-alicecopies1&h=8023bba2';
 import {ALICE_CREW_DEFAULTS,aliceCrewConfig} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 import {bytesEqual as same,bytesToHex,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';

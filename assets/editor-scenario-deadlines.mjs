@@ -5,7 +5,7 @@
 import { inspectPendingObjectiveHook as hookOf, readScenarioPurpose, encodeObjectiveText as encodeText } from './editor-scenario-objective-base.mjs?v=20261113-alicecopies1&h=fec796b9';
 export { readScenarioPurpose } from './editor-scenario-objective-base.mjs?v=20261113-alicecopies1&h=fec796b9';
 import { CRITERIA_FIELDS, inspectScenarioCriteria, normalizeScenarioCriteriaBody, updateScenarioCriteriaBody, snapshotScenarioCriteria } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=55e20106';
-import { normalizeScenarioReinforcementBody, inspectScenarioReinforcement, updateScenarioReinforcementBody } from './editor-scenario-spawns.mjs?v=20261113-alicecopies1&h=0fa72b44';
+import { normalizeScenarioReinforcementBody, inspectScenarioReinforcement, updateScenarioReinforcementBody } from './editor-scenario-spawns.mjs?v=20261113-alicecopies1&h=9319d519';
 import { normalizeScenarioEventCriteriaBody, updateScenarioEventCriteriaBody } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=70d7d888';
 import { EVENT_PHASE_FIELDS, normalizeScenarioEventPhaseBody, updateScenarioEventPhaseBody } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=e015f4e0';
 import { ownData } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';

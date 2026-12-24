@@ -14,22 +14,22 @@
     {
       "kind": "solo",
       "path": "patches/srwf-final-v0-4-nightly-up-solo.srwfp",
-      "size": 13388,
-      "sha256": "499cdc32f6a608a4703f7477d03d31cd59cc672d0c21d67f514efc384aacb577",
+      "size": 17819,
+      "sha256": "db0d9623359406a36588873d27ad1579cce0581f03e794d18f99deb872b998c4",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "20b013f934f12366614a8ca65a7fa9f192830502198a6b9dd2f17cadffda7bb1",
-      "targetSha256": "4e4f9ac0e8593d728e34966c90913fd0d7f6c44b327bed7a2fa1ec69f5fd4031",
-      "newestBuildSha256": "b6ee478c1a1d4a61d7071c45ab35f9f1ca9c79f4bc763b35f7b2bd63843fc67b"
+      "sourceSha256": "27a9c68cb55010870b8394878ac0b051811dd1f19111c380e9510d60e508d2e3",
+      "targetSha256": "34552c4979c1071b006307d35ff39058537305a8015077963d53a8bbfd467589",
+      "newestBuildSha256": "668ea93e92c84bf8e9c6a0a3426ced273bd441e0256138f9c4826aca954146f0"
     },
     {
       "kind": "solo4",
       "path": "patches/srwf-final-v0-4-nightly-up-solo4.srwfp",
-      "size": 10557,
-      "sha256": "fe2f654c49f0aad6e0f00f6ad9b553fae347accefdf12c28bbff51950d8803fe",
+      "size": 15153,
+      "sha256": "5e32ffbe05b3f1e0015ef66a2bce43b40f2d327d8c15e5c628d8a6f6e33d8ef2",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "46f848d7cdccd4deb0d4c1d541b5363ef01e7ce4a1bd5cb4b14402e6dcb89024",
-      "targetSha256": "710da40c6706a5a5aba3c549a00a98a63a350153c6a6708e2e066acc94a7cbbd",
-      "newestBuildSha256": "20a1ea2016a273b2ed81661e7f7a07368685f42a41a08910aa494b32349ae752"
+      "sourceSha256": "2fcdf0c37f8ac3a436364d2e4711afe38a4da8be38ca8a48131d5e2560e675d5",
+      "targetSha256": "d594a73b5441beef26bc146b988136f2213e17299a9b86214214f54ba7c5d00e",
+      "newestBuildSha256": "712bc8d4a5d12952c311f4e621d62366b30ac3805e60221227fdb1ad16f5680e"
     },
     {
       "kind": "linked",
@@ -54,8 +54,8 @@
   ],
   "index": {
     "path": "assets/nightly-upgrades.mjs",
-    "size": 77346,
-    "sha256": "cb782479227327b17c1a3b6cfff1d901a53bde27fb00e8dbf0117323012efff3"
+    "size": 79638,
+    "sha256": "bbb99c36d13323f296db503cbbc98e8195513c27af224e7ea7b61e2a71698b93"
   },
-  "decisionAuthority": "저장소 소유자가 2026-12-23에 이 업데이트 패치 4개의 공개를 승인하고 r7용 재생성을 위임함. 파일 해시는 그 뒤에 기록함. 실기·장시간 진행 미검증."
+  "decisionAuthority": "저장소 소유자가 2026-12-23에 이 업데이트 패치 4개의 공개를 승인함. 단독판 2개는 2026-12-24 수리 지시에 따라 다시 만듦. 파일 해시는 그 뒤에 기록함. 실기·장시간 진행 미검증."
 }

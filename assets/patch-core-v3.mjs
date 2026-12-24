@@ -1,5 +1,5 @@
 import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&h=63638c26';
-import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=482c5a0f';
+import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=18e42f8c';
 import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 

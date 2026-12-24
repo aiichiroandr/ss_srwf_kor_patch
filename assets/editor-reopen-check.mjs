@@ -4,7 +4,7 @@
 // decided by the reader, and by the profiles it compares the file with. So the
 // worker opens what it has just written the way a later visit does and looks up
 // every requested value in it. An image that fails is never handed to the page.
-import {carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=d98f701f';
+import {carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=334387ed';
 import {buildSessionRequest} from './editor-session-rows.mjs?v=20261113-alicecopies1&h=ef728c01';
 import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=55e20106';
 import {EVENT_PHASE_FIELDS} from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=e015f4e0';

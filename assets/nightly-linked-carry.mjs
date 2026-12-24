@@ -7,11 +7,11 @@
 // none is listed instead of being lost without a word. Both discs leave the same
 // font cells blank: added glyphs keep their cells, and with them the names in a
 // save.
-import {carryPreset,carryRequest,carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=d98f701f';
+import {carryPreset,carryRequest,carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=334387ed';
 import {outputSwitchKey} from './editor-session-rows.mjs?v=20261113-alicecopies1&h=ef728c01';
 import {isAliceUnit} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
 import {UNIT_WEAPON_FIELDS} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
-import {freeCopyNumbers,freeUnitNumbers,matchCopies,matchUnits,moveRules,placeAdditions,ruleUnits,sessionAdditions,unitGroups} from './editor-renumber.mjs?v=20261113-alicecopies1&h=0d405aa9';
+import {freeCopyNumbers,freeUnitNumbers,matchCopies,matchUnits,moveRules,placeAdditions,ruleUnits,sessionAdditions,unitGroups} from './editor-renumber.mjs?v=20261113-alicecopies1&h=4802874b';
 import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=55e20106';
 import {unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=6e372c99';
 

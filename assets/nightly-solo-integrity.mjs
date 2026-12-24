@@ -1,12 +1,12 @@
 // Generated review fingerprints only. No game image bytes are included.
 export const SOLO_INTEGRITY = Object.freeze({
   image: Object.freeze({
-  "patchSha256": "5e363c901cfcce6a1b1ea0495696398df46a673a00ea520dda41da5466be107f",
+  "patchSha256": "d9f605c3099244c29489c819c2825f7a3357fa72df28a991fa4987abfd793daa",
   "sourceSize": 520408224,
   "targetSize": 522435648,
   "sourceSha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb",
-  "maskedSha256": "f9cc68899aa686db3172552f7f883b057bfd7b01c11eb5eab4ff35fa92d5e3cf",
-  "targetSha256": "b6ee478c1a1d4a61d7071c45ab35f9f1ca9c79f4bc763b35f7b2bd63843fc67b"
+  "maskedSha256": "92384d9c1618c80da158cd82c59cc0f3494604df84b5560effeab0999e8dff73",
+  "targetSha256": "668ea93e92c84bf8e9c6a0a3426ced273bd441e0256138f9c4826aca954146f0"
 }),
   sourceBlockBytes: 4194304, targetBlockBytes: 2097152,
   source: Object.freeze([
@@ -137,10 +137,10 @@ export const SOLO_INTEGRITY = Object.freeze({
   "e38b922a9a7daff5d6b5fd939e6a1e07cb17fddd23ede4ed6ea3ebd9675979f8"
 ]),
   target: Object.freeze([
-  "95f147e3aa06d4f0a3642ec89ad810a6cba8c01240c7011bb83c3ba72d646874",
+  "10bf27803576351499802690c7754dfd692f120f49399884a1401f21cdebdd83",
   "a1a5b4ee69a4ac6b6518911cf6b9abb2ce98dd44937052f41f14aae0941938e9",
   "fb383cbe3f32b5d79d64c54391ab83b9d3d58324862957b33034f5a18a588129",
-  "6ef950b44f9d2af7bcd5fdb20c64b4f633e3652c07fdfc4d0068cd2bf06752f2",
+  "813cf6d6848fff7efa40b4715a77752c7080058adc81d52cad7facc24a611e10",
   "ad7da3400c506b3e7ed245fdb2c85e584cdc2697b43b39b4490dd3d0a401eab7",
   "7aba2a52fc443fc89686f3716ac01eea9b6451de0e7c39970f81821426edaa3c",
   "b74e36efe2b4502b38ad3a2c810bdf13abfde88e1d8e9d59482c6141e5c29fcd",
@@ -385,12 +385,12 @@ export const SOLO_INTEGRITY = Object.freeze({
   "2417fdeb766ef6b0a691b9b5e71ce71bb2d633b3eb7e3e8dbf11ceda2c403ee8",
   "bf941f9391688b0948694e406aec282632cbc43d4afd3ebab224efc390603c2d",
   "db51cd5514dd6da4aa7fde7334cc3f4f4480f35518cab9e26caa9985c2db9f4a",
-  "b6c825bba8fe6f0907b74b8efc0e55eeac9c2e46a22876f5e00a63073d2c5bd7",
-  "1359bdda6dd8cee57d3a102d1fa6864d856b8c510a0ff0ed3c336136893e2c2b"
+  "b23b2938bb84ddf35840046a4003fb05e30c5417df29dea99edacfddb08719e3",
+  "d0802648f7f7d428d36acc546f4632482ebcd59e1b67e60d7dccd17649a537aa"
 ]),
   maskedDifferences: Object.freeze({
   "247": "5647f05ec18958947d32874eeb788fa396a05d0bab7c1b71f112ceb7e9b31eee",
-  "248": "ba2e690c91876da0756f6d568208e8ad6489b7382520f016f99faf47c6417b04",
-  "249": "04cee5a70af7d3f077c1149791c715ed28cb4ddee1573b477bc8c070fb7aec62"
+  "248": "d33077cf4744d5bb275e9aad0a279c7f74b4c6315cb0aefd7119a576e72c4878",
+  "249": "8f778e09e98939623194d03472ff8fba75c162b7d96e93cf466a0aa84e258c0b"
 }),
 });

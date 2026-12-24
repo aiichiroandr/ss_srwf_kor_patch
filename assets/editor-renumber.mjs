@@ -6,7 +6,7 @@
 // reported. JSON files, the move of a v0.3 image and the F link share this.
 import {CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=6e372c99';
 import {UNIT_WEAPON_FIELDS,isUnitWeaponField} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
-import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=5ff937bc';
+import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
 
 // The form a Gundam changes into always has the number after its own.
 const FORMS=Object.freeze({'s-gundam':'s-g-cruiser','ex-s-gundam':'g-cruiser'});

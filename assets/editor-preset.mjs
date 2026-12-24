@@ -1,7 +1,7 @@
 import { prepareFinalBalanceTransfer } from './editor-f-final-transfer.mjs?v=20261113-alicecopies1&h=6b0ff95d';
 import {exSBeamCloneIds} from './editor-exs-beam-ui.mjs?v=20261113-alicecopies1&h=bf899f39';
 import {encodeEditorText,editorTextMetrics} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
-import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=2265e461';
+import {validateScenarioDialogueSpeaker} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=d712f3f8';
 import {canonicalAfterDialogueJson,readAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {ALLY_REINFORCEMENT_FIELDS,validateAllyReinforcement} from './editor-scenario-reinforcement-data.mjs?v=20261113-alicecopies1&h=a81e39dd';
 // Editor presets: the changes of one editor session as a small JSON file that can be saved and loaded into another session
@@ -54,7 +54,7 @@ import { rewardValueAllowed } from "./editor-rewards.mjs?v=20261113-alicecopies1
 
 import {constructUnitRow,constructUnitUpgradeRow,replaceUnitRow,unitConstructionPreset,unitConstructionLoadout,unitConstructionRewards,linkExSCruiserRows,tagConstructionWeaponClones,requireAircraftGraphicCompatibility,UNIT_CONCEPTS} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=6e372c99';
 import {createWeaponCloneRow,weaponCloneIds} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=e088667b';
-import {renumberPreset,ruleUnits,sessionAdditions,shippedCopies,unitGroups} from './editor-renumber.mjs?v=20261113-alicecopies1&h=0d405aa9';
+import {renumberPreset,ruleUnits,sessionAdditions,shippedCopies,unitGroups} from './editor-renumber.mjs?v=20261113-alicecopies1&h=4802874b';
 import {isAliceUnit} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
 import {NIGHTLY_TERRAIN_ROWS} from './nightly-terrain-rows.mjs?v=20261113-alicecopies1&h=f330cecb';
 import {previousUnitConcept} from './editor-unit-upgrade.mjs?v=20261113-alicecopies1&h=771a3e2c';

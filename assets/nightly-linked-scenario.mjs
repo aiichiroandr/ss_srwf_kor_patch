@@ -3,9 +3,9 @@
 // objective pins) are keyed by the position of a body in the standalone
 // archive, so the Final half is presented in exactly that shape and the edited
 // result is carried back body by body. F bodies and F maps are never exposed.
-import {compressTsr,decodeFramedLz,repackTsr} from './editor-core.mjs?v=20261113-alicecopies1&h=4302822f';
-import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=e241a715';
-import {normalizeSrw4StartScenario} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=1993c829';
+import {compressTsr,decodeFramedLz,repackTsr} from './editor-core.mjs?v=20261113-alicecopies1&h=498cf505';
+import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=82ece417';
+import {normalizeSrw4StartScenario} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=54168ba3';
 import {LINKED_BODIES,pinnedLabelScope} from './nightly-scenario-labels.mjs?v=20261113-alicecopies1&h=8e0ce8ff';
 import {bytesEqual as same,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';

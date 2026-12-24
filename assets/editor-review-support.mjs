@@ -1,5 +1,5 @@
 import {localEditorReview} from './editor-local-config.mjs?v=20261113-alicecopies1&h=f13e5b53';
-import * as publicGlyphs from './editor-glyphs.mjs?v=20261113-alicecopies1&h=0f5dca53';
+import * as publicGlyphs from './editor-glyphs.mjs?v=20261113-alicecopies1&h=8023bba2';
 import {createPreviewResources} from './editor-preview-resources.mjs?v=20261113-alicecopies1&h=1fd53a49';
 
 // Accepted releases remain usable when the optional local review workspace is
