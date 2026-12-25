@@ -3,10 +3,10 @@
 // the 67 calls in EXEC point there. The F-linked disc ships it; on the standalone
 // disc it is installed exactly there. The code itself is ours
 // (scripts/build_alice_crew_nightly_code.py); only four unit numbers vary.
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32';
 import {ALICE_CREW_NATIVE} from './editor-alice-crew-native.mjs?v=20261113-alicecopies1&h=dcad1c99';
 import {NIGHTLY_ALICE_CREW as CREW} from './nightly-alice-crew-code.mjs?v=20261113-alicecopies1&h=abcc47b9';
-import {RESIDENT_BLOCK,readResidentBlock,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=f4a82128';
+import {RESIDENT_BLOCK,readResidentBlock,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=96845df5';
 import {bytesEqual,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 
 const START=CREW.base-RESIDENT_BLOCK.address,CODE_END=START+CREW.words.length*2,END=CREW.scratchEnd-RESIDENT_BLOCK.address;

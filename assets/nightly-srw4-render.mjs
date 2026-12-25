@@ -2,8 +2,8 @@
 // only after the user has linked the Fourth cartridge.
 import {hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6';
-import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=60873d07';
+import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32';
+import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=5147ad03';
 
 const bankPage = {
   before: 'e49587065194501b2b7fef5517be4be1c2dcde49d6e2b6463abb29329fca4b54',

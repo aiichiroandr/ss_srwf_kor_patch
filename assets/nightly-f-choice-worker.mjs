@@ -1,11 +1,11 @@
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=66df03ea';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=be0f978e';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=acba3371';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=7261fa36';
 import {blobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
 import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=2cf28340';
-import {hashNightlyBlob,isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=c7bf4ec7';
+import {hashNightlyBlob,isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=da1ea8fd';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 const linkedSha='2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004';
 const linkedSrw4Sha='a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91';
@@ -72,7 +72,7 @@ const quiet={stage(){},progress(){}};
 async function openLinkedTarget(srw4,tools){
  const {signal,progress=()=>{}}=tools,base=srw4?await linkedWithSrw4(tools):{outputBlob:linkedBaseBlob,targetSha256:linked.baseSha256,bytesChanged:0};
  tools.stage('linked-read');
- const {inspectNightlyEditorImage}=await import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=14e4772a');
+ const {inspectNightlyEditorImage}=await import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=e72c4944');
  return {base,target:await inspectNightlyEditorImage(base.outputBlob,{sha256:base.targetSha256,signal,onProgress:progress})};
 }
 // It does not depend on the edits. So it is opened while the editor's worker is still writing them, and kept for that one
@@ -107,9 +107,9 @@ async function carryEditedSolo({edited,allowPartial},tools){
  if(!(blob instanceof Blob)||sha256!==null&&!/^[0-9a-f]{64}$/.test(sha256))throw Error('완결편 편집본을 읽지 못했습니다.');
  const hashed=async()=>sha256??=await hashNightlyBlob(blob,signal,{onProgress:reading('linked-read')});
  const [{inspectNightlyEditorImage},{exportEditedImage},{planLinkedCarry},{SOLO_TERRAIN_BASE},{findUnsavedEdit}]=await Promise.all([
-  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=14e4772a'),import('./editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6'),
-  import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=1b95ce9b'),import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=8b1bdd2b'),
-  import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=2d386ee0'),
+  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=e72c4944'),import('./editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32'),
+  import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=80558338'),import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=8b1bdd2b'),
+  import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=761f794d'),
  ]);
  stage('linked-read');
  const view=edited.view??(await inspectNightlyEditorImage(blob,{sha256:await hashed(),signal,onProgress:reading('linked-read')})).view;

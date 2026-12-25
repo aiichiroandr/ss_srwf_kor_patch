@@ -17,11 +17,11 @@
 //
 // Every form is rebuilt from the disc's own streams and must have its pinned
 // hash. File length, LBA, the overlays behind the window and TSR never change.
-import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6';
+import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32';
 import {restoreCompressionRecipe} from './editor-compression-recipe.mjs?v=20261113-alicecopies1&h=e3910f0a';
 import {base64UrlToBytes,bytesEqual,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {NIGHTLY_DICTIONARY_DATA} from './nightly-dictionary-data.mjs?v=20261113-alicecopies1&h=975ff023';
+import {NIGHTLY_DICTIONARY_DATA} from './nightly-dictionary-data.mjs?v=20261113-alicecopies1&h=5840853a';
 
 const STREAMS=6,HEADER=48,ALICE_CELL=399*4,NEAR=256,NEAR_MATCH=5,EXEC_BYTES=758232,DIC_BYTES=198656;
 export const NIGHTLY_DICTIONARY=Object.freeze({

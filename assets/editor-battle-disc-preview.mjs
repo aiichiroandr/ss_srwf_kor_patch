@@ -1,5 +1,5 @@
 // Read-only sprite preview of the authenticated input disc, not emulation.
-import { buildEditorRows, locateIsoFiles, readCdUserExtent } from './editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6';
+import { buildEditorRows, locateIsoFiles, readCdUserExtent } from './editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32';
 const SECTOR_SIZE=2352, MAX_BATTLE_DISC_BYTES=32*1024*1024;
 function fail(code,message){throw Object.assign(new Error(message),{code});}
 function checkAbort(signal){signal?.throwIfAborted();}
