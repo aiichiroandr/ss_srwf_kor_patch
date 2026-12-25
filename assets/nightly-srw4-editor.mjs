@@ -101,7 +101,7 @@ export async function writeNightlySrw4Image(base,connection,{signal,onProgress,v
  if(!connection?.roster)return base;
  const {session,request,roster}=connection;
  if(session&&base.outputBlob!==session.sourceBlob)fail('연결할 때 확인한 완결편 BIN이 달라졌습니다.');
- const written=session?await exportEditedImage(session,request,{signal,onProgress}):base;
+ const written=session?await exportEditedImage(session,request,{signal,onProgress,unhashed:true}):base;
  onProgress?.({phase:'srw4-roster',indeterminate:true});
  const writtenRoster=await changeSrw4StartImage(written.outputBlob,{gameId,config:roster,signal});
  const writtenF=session?null:await changeNightlyFFirstClearImage(writtenRoster.outputBlob,roster,{signal});
@@ -116,7 +116,8 @@ export async function writeNightlySrw4Image(base,connection,{signal,onProgress,v
  if(!verified)onProgress?.({phase:'output-hash',indeterminate:true});
  return {
   outputBlob:verified?.outputBlob??outputBlob,
-  targetSha256:verified?.targetSha256??await hashNightlyBlob(outputBlob,signal,{withCrc:true}),
+  // A caller that names the image itself gets no hash of the whole from here.
+  targetSha256:verified?verified.targetSha256:await hashNightlyBlob(outputBlob,signal,{withCrc:true}),
   bytesChanged:(written.bytesChanged??0)+rosterSectors.size*2352,
  };
 }

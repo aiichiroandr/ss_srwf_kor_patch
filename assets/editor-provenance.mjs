@@ -45,7 +45,18 @@ export function noteImageDigest(blob, sha256) { digests.set(blob, sha256); }
 // Stands in the place of a SHA-256 for an image that only passes from one step to the next and is never offered. It is the
 // hash of no published image, so such an image has to prove itself through its profile like every other personal one.
 export const UNHASHED_IMAGE = "0".repeat(64);
-function lineOf(blob) {
+export const imageDigestOf = (blob) => digests.get(blob);
+// What an image the editor has written is called while nobody has asked for its SHA-256: a name of its own, in the place
+// of a hash. No real hash begins with 128 zero bits, so it is taken for no published image and is never shown as a hash.
+const LOCAL_ID = /^0{32}[0-9a-f]{32}$/;
+export const isLocalImageId = (value) => typeof value === "string" && LOCAL_ID.test(value);
+export function localImageId() {
+  const random = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  return "0".repeat(32) + Array.from(random, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+// Whether an image holds in these sectors what the one it was made from holds.
+export const sameInSectors = (blob, source, sectors, signal) => sameUnderMask(blob, source, sectors, [], signal);
+export function lineOf(blob) {
   const sectors = new Set();
   let root = blob;
   for (let origin; (origin = origins.get(root)); root = origin.source) for (const sector of origin.sectors) sectors.add(sector);

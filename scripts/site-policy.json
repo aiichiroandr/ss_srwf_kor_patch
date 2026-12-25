@@ -252,6 +252,7 @@
     "assets/editor-weapon-post-move.mjs",
     "assets/editor-weapon-voice-profiles.mjs",
     "assets/editor-worker.mjs",
+    "assets/folder-write.mjs",
     "assets/font-previews/a-dos-thin-beamrifle.png",
     "assets/font-previews/a-dos-thin-getterbeam.png",
     "assets/font-previews/a-dos-thin-gundammk2.png",
@@ -280,6 +281,7 @@
     "assets/font-previews/c-mona12-pinpanel.png",
     "assets/font-previews/c-mona12-vesba.png",
     "assets/font-revisions.mjs",
+    "assets/hash-worker.mjs",
     "assets/mixed-game-folder.mjs",
     "assets/next-release-notes.mjs",
     "assets/nightly-alice-crew-code.mjs",
@@ -331,6 +333,7 @@
     "assets/nightly-upgrade-save.mjs",
     "assets/nightly-upgrades.mjs",
     "assets/notice-return.mjs",
+    "assets/output-crc.mjs",
     "assets/patch-core-v2.mjs",
     "assets/patch-core-v3.mjs",
     "assets/patch-core.mjs",
@@ -803,7 +806,10 @@
     "assets/crc32-join.mjs": {
       "bytes": 1295,
       "sha256": "72cadfdb258c2642637b975e31ffc75c3f1341eca53d5428dd9a5b7abf04fbe9"
-    }
+    },
+    "assets/folder-write.mjs": {},
+    "assets/hash-worker.mjs": {},
+    "assets/output-crc.mjs": {}
   },
   "runtimeSets": [],
   "runtimeManifests": {},

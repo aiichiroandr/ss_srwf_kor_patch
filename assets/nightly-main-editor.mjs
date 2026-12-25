@@ -7,6 +7,7 @@ import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3db9a494';
 import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=96747e47';
 import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32';
+import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {isShippedUnit} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=e26409b8';
 import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=1386a0d0';
@@ -142,6 +143,16 @@ export async function upgradeNightlyMainEditor(session,{signal,onProgress}={}){
  const outputBlob=await upgradeNightlyDisc(data.base,patch,entry,{signal,onProgress:({processed,total})=>onProgress?.({phase:'upgrade-apply',processed,total})});
  return {outputBlob};
 }
+// A written disc that has to be a published one: known by the blocks that were written where the opened image is a
+// published one, else proven block by block with the browser's own digest. One that does not pass, or cannot be read
+// that way, is left to the hash of the whole, which refuses it.
+async function provenPublished(outputBlob,sha256,signal){
+ try{
+  if(await writtenImageId(outputBlob,{signal})===sha256)return {outputBlob,targetSha256:sha256};
+  const {pinnedImage,provePinned}=await import('./pinned-proof.mjs?v=20261113-alicecopies1'),image=pinnedImage(sha256);
+  return image&&await provePinned(outputBlob,image,{signal})?{outputBlob,targetSha256:sha256}:null;
+ }catch{signal?.throwIfAborted();return null;}
+}
 function requireRequest(session,request){
  const data=owners.get(session),keys=Object.keys(request??{});
  if(!data||request?.sessionToken!==session.sessionToken||keys.length!==2||!keys.includes('nightlyEdits')||
@@ -169,9 +180,9 @@ async function composeLinkedRoster(session,srw4,request,options){
  return {result:{...draft,outputBlob,srw4Installed:true,bytesChanged:draft.bytesChanged+written.bytesChanged+(written.changedSectors.length+changedSectors.length)*2352},budget};
 }
 async function exportLinkedRoster(session,{view,srw4},request,options){
- const {signal,onProgress}=options,{result}=await composeLinkedRoster(session,srw4,request,options),{outputBlob}=result,{size}=outputBlob;
- onProgress?.({phase:'output-hash',indeterminate:true});
- const sha256=await hashNightlyBlob(outputBlob,signal,{onProgress,withCrc:true});
+ const {signal,onProgress,unhashed}=options,{result}=await composeLinkedRoster(session,srw4,request,options),{outputBlob}=result,{size}=outputBlob;
+ if(!unhashed)onProgress?.({phase:'output-hash',indeterminate:true});
+ const sha256=unhashed?await writtenImageId(outputBlob,{signal}):await hashNightlyBlob(outputBlob,signal,{onProgress,withCrc:true});
  return {...result,size,sha256,receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:view.baseTargetSha256,sha256,size}};
 }
 async function exportFullNightly(session,full,request,options){
@@ -192,17 +203,18 @@ export async function exportNightlyMainEditor(session,request,options={}){
  }
  let written;
  if(srw4?.roster){
-  const clean=srw4.output??await writeNightlySrw4Image({outputBlob:base,targetSha256:view.baseTargetSha256},srw4,{signal,onProgress});
   const expected=soloTargetStem(view.baseTargetSha256)?SOLO_SRW4_HASH:LINKED_SRW4_HASH;
+  const clean=srw4.output??await writeNightlySrw4Image({outputBlob:base,targetSha256:view.baseTargetSha256},srw4,{signal,onProgress,
+   verifyOutput:outputBlob=>provenPublished(outputBlob,expected,signal)});
   if(clean.targetSha256!==expected)fail('제4차 연결을 저장한 BIN이 검증본과 일치하지 않습니다.');
   signal?.throwIfAborted();
   srw4.output=clean;
   const preset=bounded.preset(request.nightlyEdits);
   const edited=Object.values(preset.entries).some(rows=>rows.length)
-   ?await writeNightlyPreset(clean.outputBlob,preset,{signal}):null;
+   ?await writeNightlyPreset(clean.outputBlob,preset,{signal,unhashed:options.unhashed===true}):null;
   written=edited?{...edited,bytesChanged:clean.bytesChanged+edited.bytesChanged}:clean;
  }else{
-  written=await bounded.save(request.nightlyEdits,{signal});
+  written=await bounded.save(request.nightlyEdits,{signal,unhashed:options.unhashed===true});
  }
  const size=written.outputBlob.size,sha256=written.targetSha256;
  const name=bounded.stem+'-custom-'+sha256.slice(0,8);
@@ -214,7 +226,8 @@ export async function preflightNightlyMainEditor(session,request,options={}){
  const full=fullOwners.get(session);
  if(full&&!full.srw4)return preflightEditedImage(session,request,options);
  if(full){const {result,budget}=await composeLinkedRoster(session,full.srw4,request,options);return {...budget,safetyWarnings:result.safetyWarnings};}
- await exportNightlyMainEditor(session,request,options);
+ // Only whether it can be written is asked for.
+ await exportNightlyMainEditor(session,request,{...options,unhashed:true});
  return {schema:'srwf.editor-storage-budget.v1',canExport:true,rows:[],safetyWarnings:[]};
 }
 export function previewNightlyMainRecord(session,kind,id,options){

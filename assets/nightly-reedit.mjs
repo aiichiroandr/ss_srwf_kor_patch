@@ -62,10 +62,10 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
   repairedBase={outputBlob:fixed.base,targetSha256:null,bytesChanged:changedSectors.length*2352};
   return repairedBase;
  }
- async function applyPreset(clean,preset,saveSignal){
+ async function applyPreset(clean,preset,saveSignal,unhashed){
   if(!Object.values(preset.entries).some(list=>list.length))
    return {...clean,targetSha256:clean.targetSha256??await hashNightlyBlob(clean.outputBlob,saveSignal),changeCount:0};
-  const edited=await writeNightlyPreset(clean.outputBlob,preset,{signal:saveSignal,kept:(kind,id,field,to)=>opened.get(kind+':'+id)?.[field]===to});
+  const edited=await writeNightlyPreset(clean.outputBlob,preset,{signal:saveSignal,unhashed,kept:(kind,id,field,to)=>opened.get(kind+':'+id)?.[field]===to});
   return {...edited,bytesChanged:clean.bytesChanged+edited.bytesChanged};
  }
  // Use only the locally verified base disc and its authentic record pointers.
@@ -101,9 +101,9 @@ export async function openNightlyEditor(base,custom,{signal,expectSha256=null,ve
   baseSha256:profile.sha256,
   rows:[...rows.values()].map(({kind,id,name,identity,fields,values})=>({kind,id,name,identity,stock:{...fields},values:{...values}})),
   preset:editPreset,
-  async save(edits,{signal:saveSignal=signal}={}){
+  async save(edits,{signal:saveSignal=signal,unhashed=false}={}){
    const preset=editPreset(edits);
-   return applyPreset(await outputBase(saveSignal),preset,saveSignal);
+   return applyPreset(await outputBase(saveSignal),preset,saveSignal,unhashed);
   },
  };
 }

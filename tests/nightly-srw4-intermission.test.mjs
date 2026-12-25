@@ -132,9 +132,11 @@ test('golden Nightly linked: a fresh F worker recovers once and exports F and Fo
 },async()=>{
  const {NIGHTLY}=await import('../assets/nightly-build.mjs');
  const recoverBase=await openAsBlob(linkedImage);
- const stream=recoverBase.stream.bind(recoverBase);
- let reads=0;
+ // The base is proven once, block by block, and never hashed as one stream.
+ const stream=recoverBase.stream.bind(recoverBase),slice=recoverBase.slice.bind(recoverBase);
+ let reads=0,bytes=0;
  recoverBase.stream=()=>{reads++;return stream();};
+ recoverBase.slice=(...range)=>{const part=slice(...range),read=part.arrayBuffer.bind(part);part.arrayBuffer=()=>{bytes+=part.size;return read();};return part;};
  await withFreshFWorker(async send=>{
   for(const [request,expected] of [[{job:'recover',recoverBase,srw4Enabled:true},LINKED_SRW4_HASH],
     [{job:'reuse'},NIGHTLY.target.sha256]]){
@@ -143,7 +145,7 @@ test('golden Nightly linked: a fresh F worker recovers once and exports F and Fo
    assert.equal(result.type,'exported',result.message);
    assert.equal(result.result.sha256,expected);
    assert.equal(result.result.receipt.baseTargetSha256,NIGHTLY.target.sha256);
-   assert.equal(reads,1);
+   assert.equal(reads,0);assert.ok(bytes>=recoverBase.size&&bytes<recoverBase.size*1.5,String(bytes));
   }
  });
 });
@@ -213,7 +215,7 @@ test('golden old SRW4 BIN and its edits are saved with the intermission fix',{
 test('a standalone disc that got the Fourth units in the editor is as current as the published one',{
  timeout:900000,skip:!have('solo','solo4','linked','linked4')||!process.env.SRWF_GOLDEN_SRW4_ROM||!existsSync(process.env.SRWF_GOLDEN_SRW4_ROM),
 },async()=>{
- const main=await asset('nightly-main-editor.mjs'),{planSrw4UnusedImport}=await asset('editor-srw4-unused.mjs'),{nightlySrw4IconId}=await asset('editor-srw4-nightly-map.mjs'),{chooseNightlyEditorFiles,nightlyBuildStem}=await asset('nightly-linked-trust.mjs');
+ const main=await asset('nightly-main-editor.mjs'),{planSrw4UnusedImport}=await asset('editor-srw4-unused.mjs'),{nightlySrw4IconId}=await asset('editor-srw4-nightly-map.mjs'),{chooseNightlyEditorFiles,hashNightlyBlob,nightlyBuildStem}=await asset('nightly-linked-trust.mjs');
  const open=async blob=>main.inspectNightlyMainEditor(blob,{gameId:'srwf-final',imageKind:'local',targetSize:blob.size,targetSha256:'0'.repeat(64)},{}),solo=await discBlob('solo'),pinned=await discBlob('solo4');
  const make=async(source,change=()=>{})=>{
   const {session,view}=await open(source),s=sessionOf(view);
@@ -236,7 +238,7 @@ test('a standalone disc that got the Fourth units in the editor is as current as
   assert.equal((await link({outputBlob:pinned,sha256:SOLO_SRW4_HASH})).sha256,LINKED_SRW4_HASH);
   const own=await link(made);assert.notEqual(own.sha256,LINKED_SRW4_HASH);
   assert.equal((await open(own.result.outputBlob)).view.alice.enabled,false);
-  const [one,two]=[await link(edits[0]),await link(edits[1])];assert.equal(one.sha256,two.sha256);assert.notEqual(one.sha256,LINKED_SRW4_HASH);
+  const [one,two]=[await link(edits[0]),await link(edits[1])];assert.equal(await hashNightlyBlob(one.result.outputBlob),await hashNightlyBlob(two.result.outputBlob));assert.notEqual(one.sha256,LINKED_SRW4_HASH);
   assert.ok(one.posts.some(post=>post.phase==='output-check'));
  });
 });

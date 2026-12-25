@@ -3,6 +3,7 @@ import {NIGHTLY_SRW4_ROWS,nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SR
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=080b965e';
+import {holdsDigested,writeDigested} from './folder-write.mjs?v=20261113-alicecopies1';
 import {buildGameZip,buildSaveZip,publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=2cf28340';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
 import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=88a39233';
@@ -115,7 +116,7 @@ import {
 } from "./editor-facts.mjs?v=20261113-alicecopies1&h=a3a1ef0c";
 import { LOCKED_UNIT_ABILITY_IDS } from "./editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88";
 import { canAddUnitAbilityAt, unitAbilityRemoval } from "./editor-unit-abilities.mjs?v=20261113-alicecopies1&h=fe674067";
-import { sha256Hex, Sha256 } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
+import { sha256Hex } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
 import { createEditorChanges, fieldTitle, skipReason } from "./editor-changes.mjs?v=20261113-alicecopies1&h=ac9cabe2";
 import { createTerrainEditor } from "./editor-terrain-ui.mjs?v=20261113-alicecopies1&h=3a3a5109";
 import { TERRAIN_LABELS as MAP_TERRAIN_LABELS } from "./editor-terrain.mjs?v=20261113-alicecopies1&h=debf0f56";
@@ -565,6 +566,9 @@ const OUTPUT_CONFLICT_APPLY_HINT = "기존 파일을 다른 폴더로 옮기면 
 // Optional Final output fixes (see the output-switch listeners below).
 const OUTPUT_SWITCH_KEYS=Object.freeze(['dictionaryPortraits','titleLogo']);
 const OUTPUT_SWITCH_IDS=Object.freeze({dictionaryPortraits:'dictionaryPortrait',titleLogo:'titleLogo'});
+// Until then an edited BIN goes by a name of its own (editor-provenance.mjs), which is the hash of no file.
+const isLocalImageId = (value) => /^0{32}[0-9a-f]{32}$/.test(value);
+let outputHashJob = null;
 const state = {
   // 한글 패치가 기본이다. 에디터는 같은 게임·버전·폰트 선택을 쓰지만 자기 폴더 카드와 세션을 따로 가진다.
   // 모드 막대는 보기 전환일 뿐이라 어느 쪽 상태도 전환으로 지워지지 않는다.
@@ -1676,15 +1680,60 @@ elements.workflowSaveButton.addEventListener("click", exportEditorImage);
 const editorStorageUI=createEditorStorageUI({added:()=>addedAmounts(),root:elements.editorStorageBudget,status:byId('editorStorageStatus'),list:byId('editorStorageRows'),note:byId('editorStorageNote'),details:byId('editorStorageDetails'),summary:byId('editorStorageSummary')});
 elements.editorStorageCheck.addEventListener('click',checkEditorStorage);
 elements.workflowFolderSave.addEventListener("click", saveWorkflowFolder);
-elements.workflowCopyHash.addEventListener("click", async () => {
-  const output = state.workflowOutput;
-  if (!output) return;
+// The SHA-256 of an edited BIN is taken when its user asks for it. A worker reads the file once; the button shows how far
+// it is and a tap on it stops it. A browser that no longer takes the first tap for permission to copy is given a second one.
+function stopOutputHash() {
+  outputHashJob?.worker.terminate();
+  outputHashJob = null;
+}
+async function copyWorkflowHash(output, again) {
   try {
-    await globalThis.navigator.clipboard.writeText(output.sha256);
+    await globalThis.navigator.clipboard.writeText(output.fullSha256 ?? output.sha256);
     elements.workflowCopyHash.textContent = "복사 완료";
   } catch {
-    elements.workflowCopyHash.textContent = "복사 불가";
+    elements.workflowCopyHash.textContent = again ? "한 번 더 눌러 복사" : "복사 불가";
   }
+}
+function hashWorkflowOutput(output) {
+  const button = elements.workflowCopyHash;
+  let worker;
+  try {
+    worker = new Worker(new URL("./hash-worker.mjs?v=20261113-alicecopies1", import.meta.url), { type: "module", name: "srwf-output-hash" });
+  } catch {
+    button.textContent = "복사 불가";
+    return;
+  }
+  const job = outputHashJob = { worker };
+  const failed = () => {
+    if (outputHashJob !== job) return;
+    stopOutputHash();
+    button.textContent = "복사 불가";
+  };
+  button.textContent = "계산 중 0% · 중단";
+  worker.addEventListener("message", ({ data }) => {
+    if (outputHashJob !== job || state.workflowOutput !== output) return;
+    if (data?.total > 0 && data.processed >= 0) {
+      button.textContent = `계산 중 ${Math.min(100, Math.floor(100 * data.processed / data.total))}% · 중단`;
+      return;
+    }
+    if (typeof data?.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(data.sha256)) { failed(); return; }
+    stopOutputHash();
+    output.fullSha256 = data.sha256;
+    elements.editorDownloadSummary.title += ` · SHA-256 ${data.sha256}`;
+    void copyWorkflowHash(output, true);
+  });
+  worker.addEventListener("error", failed);
+  worker.addEventListener("messageerror", failed);
+  try { worker.postMessage({ blob: output.bin }); } catch { failed(); }
+}
+elements.workflowCopyHash.addEventListener("click", () => {
+  const output = state.workflowOutput;
+  if (!output) return;
+  if (outputHashJob) {
+    stopOutputHash();
+    elements.workflowCopyHash.textContent = "검증값 복사";
+  } else if (isLocalImageId(output.sha256) && !output.fullSha256) hashWorkflowOutput(output);
+  else void copyWorkflowHash(output, false);
 });
 elements.workflowBackEditor.addEventListener("click", () => {
   if (pendingNightlyBuild() || (state.workflowDirectOutput && state.release?.nightly)) void prepareWorkflow("editor");
@@ -2120,7 +2169,7 @@ function prepareSaveGameBundle({token,revision,outputHash}){
     throw Error('연결된 게임 파일을 확인하지 못했습니다. 현재 ROM과 편집값을 확인한 뒤 다시 준비하세요.');
   const pair=makeEditorDownloadPair({...output,outputBlob:snapshot.blob});
   rememberEditorOutputReceipt(output.receipt);
-  return {...pair,outputHash};
+  return {...pair,outputHash,verifiedBinCrc32:output.verifiedBinCrc32};
 }
 function openSaveEditor(){
   return saveEditor.openPrepared(prepareSaveEditorCatalog);
@@ -4122,7 +4171,7 @@ async function saveWorkflowFolder() {
   const session = state.editorSessionToken;
   const editorOutput = Boolean(session) && !state.workflowDirectOutput;
   let directory;
-  let closedFiles = 0;
+  let closedFiles = 0, binDigests = [];
   if(autoCarryover.pending()){
     elements.workflowFolderStatus.hidden=false;
     elements.workflowFolderStatus.textContent="4차 연동 세이브를 확인하고 있습니다. 잠시 뒤 다시 저장해 주세요.";
@@ -4155,7 +4204,8 @@ async function saveWorkflowFolder() {
       let writable;
       try {
         writable = await handle.createWritable({ keepExistingData: false });
-        await writable.write(blob);
+        if (handle === bin) binDigests = await writeDigested(writable, blob);
+        else await writable.write(blob);
         await writable.close();
         writable = null;
         closedFiles += 1;
@@ -4163,13 +4213,9 @@ async function saveWorkflowFolder() {
         if (writable) await writable.abort().catch(() => {});
       }
     }
-    const saved = await bin.getFile();
-    if (saved.size !== output.bin.size) throw new PatcherError("WORKFLOW_OUTPUT_MISMATCH", "Saved BIN size differs");
-    const hash = new Sha256();
-    for (let start = 0; start < saved.size; start += 1024 * 1024) {
-      hash.update(new Uint8Array(await saved.slice(start, start + 1024 * 1024).arrayBuffer()));
-    }
-    if (hash.hex() !== output.sha256 || await (await cue.getFile()).text() !== await output.cue.text()) {
+    // What went in, piece by piece, against what the folder holds now.
+    if (!await holdsDigested(await bin.getFile(), output.bin.size, binDigests)
+      || await (await cue.getFile()).text() !== await output.cue.text()) {
       throw new PatcherError("WORKFLOW_OUTPUT_MISMATCH", "Saved BIN/CUE differs");
     }
     if (editorOutput && state.workflowOutput === output && state.editorSessionToken === session && state.editorEditRevision === revision) {
@@ -5364,6 +5410,7 @@ function clearDownloadArtifacts() {
 }
 
 function clearEditorDownloads() {
+  stopOutputHash();
   if (state.workflowZipController) {
     state.workflowZipController.abort();
     state.workflowZipController = null;
@@ -6102,6 +6149,8 @@ function readEditorOutputReceipts() {
   } catch { return sessionReceipts; }
 }
 function rememberEditorOutputReceipt(receipt) {
+  // A name of the page's own says nothing about a file that is picked later.
+  if (isLocalImageId(receipt.sha256)) return;
   const previous = readEditorOutputReceipts().filter(item => item.sha256 !== receipt.sha256);
   state.editorOutputReceipts = [receipt, ...previous].slice(0, 128);
   try { globalThis.localStorage?.setItem(EDITOR_OUTPUT_RECEIPTS_KEY, JSON.stringify(state.editorOutputReceipts)); }
@@ -11319,7 +11368,7 @@ function installEditorDownload(result, companion) {
   if(state.editorGameId==="srwf-final"&&(hasLinkedUnits||result.size===NIGHTLY.target.size))startAutoCarryover(result.outputBlob);
   if(state.editorGameId==="srwf-f" && hasLinkedUnits)rememberedLinkedF=result.outputBlob;
   rememberEditorOutputReceipt(result.receipt);
-  const summary = `${formatBytes(result.size)} · SHA-256 ${result.sha256} · ${state.workflowBaseKind === "stock" ? "원본 언어 유지" : releaseTag(state.editorBaseReleaseId) + " 기반"} · 개인용 BIN · 공개 릴리스가 아닙니다.`;
+  const summary = `${formatBytes(result.size)}${isLocalImageId(result.sha256) ? "" : ` · SHA-256 ${result.sha256}`} · ${state.workflowBaseKind === "stock" ? "원본 언어 유지" : releaseTag(state.editorBaseReleaseId) + " 기반"} · 개인용 BIN · 공개 릴리스가 아닙니다.`;
   elements.editorDownloadSummary.textContent = `${formatBytes(result.size)} · 구조·무결성 검사 완료`;
   elements.editorDownloadSummary.title = summary;
   elements.editorDownloadBinLink.title = summary;

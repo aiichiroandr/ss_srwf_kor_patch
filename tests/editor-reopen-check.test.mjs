@@ -13,6 +13,7 @@ import {asset,discBlob,DISCS,have,sessionOf} from './helpers/nightly-golden.mjs'
 
 let cache=null;
 const source=()=>cache??=makeBase({pilotTable:skillTable()});
+const [{outputCrc32},{Crc32},{isLocalImageId}]=await Promise.all(['output-crc.mjs','crc32.mjs','editor-provenance.mjs'].map(asset));
 const requestOf=(view,change=()=>{})=>{const session=carrySession(view);change(session);return buildSessionRequest({...session,upgradeCosts:session.upgradeCosts});};
 const at=(rows,id)=>rows.find(row=>row.recordIndex===id);
 
@@ -69,7 +70,7 @@ function workerOver(api){
 }
 const ENDS=['EXPORT_COMPLETE','ERROR','CANCELLED'],PROGRESS=result=>result.posts.filter(post=>post.type==='PROGRESS').map(post=>post.phase);
 async function openWorker(extra={}){
- const {disc,profile}=await source(),{inspectPatchedImage}=createEditorInspector(trustFor(disc,[profile])),opens=[],base={inspectPatchedImage:(blob,...rest)=>{opens.push(rest);return inspectPatchedImage(blob,...rest);},exportEditedImage,findUnsavedEdit};
+ const {disc,profile}=await source(),{inspectPatchedImage}=createEditorInspector(trustFor(disc,[profile])),opens=[],base={inspectPatchedImage:(blob,...rest)=>{opens.push(rest);return inspectPatchedImage(blob,...rest);},exportEditedImage,findUnsavedEdit,outputCrc32};
  const worker=workerOver({...base,...extra}),{end}=await worker.send({type:'INSPECT',jobId:'inspect-01',imageBlob:disc.blob,descriptor:{gameId:GAME,targetSize:disc.image.length,targetSha256:disc.sha256,imageKind:'accepted'}},'INSPECT_COMPLETE','ERROR');
  assert.equal(end.type,'INSPECT_COMPLETE');const unit=end.view.units.find(row=>row.editable&&!row.abilityLocks?.slots?.length).recordIndex;
  return {...worker,opens,disc,unit,view:end.view,edit:(hp=1)=>requestOf(end.view,s=>{at(s.units,unit).hp+=hp;})};
@@ -86,15 +87,17 @@ test('the worker opens what it wrote the way a later visit does, once per file',
  assert.equal((await worker.send(exporting(requestOf(worker.view)),...ENDS)).end.result.outputBlob,worker.disc.blob);assert.equal(worker.opens.length,2);
 });
 // The linked disc takes the edits from what the reopened file shows; that file itself is only a step on the way.
-test('a file made for the linked disc is checked, never hashed, and never mistaken for one to offer',async()=>{
+test('a file is checked, never hashed, and one made for the linked disc is never mistaken for one to offer',async()=>{
  const worker=await openWorker(),request=worker.edit(),linked=await worker.send({...exporting(request),forLinkedDisc:true},...ENDS),{result}=linked.end;
  assert.equal(linked.end.type,'EXPORT_COMPLETE');assert.ok(!PROGRESS(linked).includes('output-hash'));assert.equal(PROGRESS(linked).at(-1),'output-check');
  assert.deepEqual([result.sha256,result.receipt,result.verifiedBinCrc32],[null,null,undefined]);
  assert.equal(at(result.view.units,worker.unit).hp,at(worker.view.units,worker.unit).hp+1);
- // The same edits without the F link are written and hashed for themselves, and that file serves both.
- const plain=(await worker.send(exporting(request),...ENDS)).end.result;assert.match(plain.sha256,/^[0-9a-f]{64}$/);assert.equal(plain.receipt.sha256,plain.sha256);assert.equal(plain.view,undefined);
- const bytes=async blob=>new Uint8Array(await blob.arrayBuffer());assert.deepEqual(await bytes(plain.outputBlob),await bytes(result.outputBlob));
- const again=(await worker.send({...exporting(request),forLinkedDisc:true},...ENDS)).end.result;assert.equal(again.outputBlob,plain.outputBlob);assert.equal(again.sha256,plain.sha256);assert.ok(again.view);
+ // The same edits without the F link: the same file serves both. It is offered by a name of its own, with the checksum
+ // of its ZIP, and nobody has hashed it.
+ const offered=await worker.send(exporting(request),...ENDS),plain=offered.end.result;assert.ok(!PROGRESS(offered).includes('output-hash'));
+ assert.ok(isLocalImageId(plain.sha256));assert.equal(plain.receipt.sha256,plain.sha256);assert.equal(plain.view,undefined);assert.equal(plain.outputBlob,result.outputBlob);
+ assert.equal(plain.verifiedBinCrc32,new Crc32().update(new Uint8Array(await plain.outputBlob.arrayBuffer())).value());
+ const again=(await worker.send({...exporting(request),forLinkedDisc:true},...ENDS)).end.result;assert.equal(again.outputBlob,plain.outputBlob);assert.equal(again.sha256,null);assert.ok(again.view);
  // Without an edit it is the open file, with the hash it was opened by.
  const open=(await worker.send({...exporting(requestOf(worker.view)),forLinkedDisc:true},...ENDS)).end.result;assert.equal(open.outputBlob,worker.disc.blob);assert.equal(open.sha256,worker.disc.sha256);assert.equal(open.view.targetHash,worker.disc.sha256);
 });

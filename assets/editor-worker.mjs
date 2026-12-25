@@ -14,8 +14,8 @@ import {
   clearFCampaignEditorSource,
 } from "./editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32";
 import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=782f20c7';
-import {blobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
-import {UNHASHED_IMAGE} from './editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29';
+import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1';
+import {isLocalImageId} from './editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29';
 import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=761f794d';
 
 // The worker body takes its scope and the three core operations so that a test can drive it with a fake scope and fake
@@ -101,13 +101,13 @@ export function createEditorWorker(scope, api) {
     job.controller.signal.throwIfAborted();
   };
 
-  // `unhashed`: the image is only a step on the way to another one, which takes its edits and is hashed itself.
-  async function prepareExport(session, request, job, { onProgress, onBudget, unhashed = false } = {}) {
+  // No SHA-256 of the whole image is taken here: every writer reads back what it wrote, the image is opened again before
+  // it is offered, and the page takes the hash when its user asks for it.
+  async function prepareExport(session, request, job, { onProgress, onBudget } = {}) {
     const key = exportRequestKey(request);
     requireExportLive(job, session);
     completedCapacity=null;
-    if (key !== null && completedExport?.session === session && completedExport.key === key
-      && (unhashed || completedExport.result.sha256 !== UNHASHED_IMAGE)) {
+    if (key !== null && completedExport?.session === session && completedExport.key === key) {
       const cached = completedExport;
       if (cached.hasBudget) onBudget?.(cached.budget);
       return cached;
@@ -117,7 +117,7 @@ export function createEditorWorker(scope, api) {
     const result = await api.exportEditedImage(session, request, {
       signal: job.controller.signal,
       onProgress,
-      ...(unhashed ? { unhashed } : {}),
+      unhashed: true,
       onBudget: value => {
         if (activeJob !== job || editorSession !== session || job.controller.signal.aborted) return;
         budget = value; hasBudget = true; onBudget?.(value);
@@ -174,11 +174,18 @@ export function createEditorWorker(scope, api) {
 
   // What the page gets. A file to offer comes with the checksum its ZIP needs. For the linked disc it is what the reopened
   // file holds that counts, as the last step has just read it; without a hash the file itself cannot be offered.
-  function finishedResult({ result, saveCatalog }, forLinkedDisc) {
-    const crc = api.blobCrc32?.(result.outputBlob), checked = crc === undefined ? result : { ...result, verifiedBinCrc32: crc };
-    if (!forLinkedDisc) return checked;
+  async function finishedResult(prepared, forLinkedDisc, options) {
+    const { result, saveCatalog } = prepared;
+    if (!forLinkedDisc) {
+      const crc = await outputCrcOf(prepared, options);
+      return crc === undefined ? result : { ...result, verifiedBinCrc32: crc };
+    }
     const view = result.outputBlob === editorSession.sourceBlob ? editorView : saveCatalog;
-    return { ...checked, ...(result.sha256 === UNHASHED_IMAGE ? { sha256: null, receipt: null } : {}), ...(view ? { view } : {}) };
+    return { ...result, ...(isLocalImageId(result.sha256) ? { sha256: null, receipt: null } : {}), ...(view ? { view } : {}) };
+  }
+  // Joined from the blocks of the opened image and the few that were written; see output-crc.mjs.
+  async function outputCrcOf(prepared, { signal, onProgress } = {}) {
+    return prepared.crc32 ??= await api.outputCrc32?.(prepared.result.outputBlob, { signal, onProgress });
   }
 
   function rememberExport(prepared, job) {
@@ -232,7 +239,10 @@ export function createEditorWorker(scope, api) {
         if(prepared)prepared.saveCatalog=saveCatalog;
       }
       requireExportLive(job,session);
-      const saveOutput=saveCatalog&&prepared?{sha256:prepared.result.sha256,receipt:prepared.result.receipt,cueText:prepared.result.cueText}:null;
+      const saveCrc=saveCatalog&&prepared?await outputCrcOf(prepared,{signal:job.controller.signal}):undefined;
+      const saveOutput=saveCatalog&&prepared?{sha256:prepared.result.sha256,receipt:prepared.result.receipt,cueText:prepared.result.cueText,
+        ...(saveCrc===undefined?{}:{verifiedBinCrc32:saveCrc})}:null;
+      requireExportLive(job,session);
       scope.postMessage({type:'ANIMATION_SOURCE_COMPLETE',previewId:message.previewId,blob,descriptor,...saveCatalog?{saveCatalog,saveOutput}:{}});
       if(prepared)rememberExport(prepared,job);
     }catch(error){if(activeJob===job)completedExport=null;scope.postMessage({type:'ANIMATION_SOURCE_ERROR',previewId:message.previewId,error:typeof error?.message==='string'?error.message:'미리보기용 편집본을 준비하지 못했습니다.',errorCode:typeof error?.code==='string'?error.code:null,details:safeDetails(error?.details)});}
@@ -420,16 +430,16 @@ export function createEditorWorker(scope, api) {
       }
       const forLinkedDisc = message.forLinkedDisc === true && !api.isNumbersOnly?.(editorSession);
       const prepared = await prepareExport(editorSession, message.request, job, {
-        onProgress, unhashed: forLinkedDisc,
+        onProgress,
         onBudget:(budget)=>{if(live())scope.postMessage({type:'STORAGE_BUDGET',jobId:message.jobId,budget});},
       });
+      // Taken first, so that opening the file again stays the last step before it is offered.
+      if (!forLinkedDisc) await outputCrcOf(prepared, { signal: controller.signal, onProgress });
       await requireReopens(prepared, message.request, job, onProgress);
       requireLive();
-      scope.postMessage({
-        type: "EXPORT_COMPLETE",
-        jobId: message.jobId,
-        result: finishedResult(prepared, forLinkedDisc),
-      });
+      const result = await finishedResult(prepared, forLinkedDisc, { signal: controller.signal, onProgress });
+      requireLive();
+      scope.postMessage({ type: "EXPORT_COMPLETE", jobId: message.jobId, result });
       rememberExport(prepared, job);
     } catch (error) {
       if (message.type === "EXPORT" && activeJob === job) completedExport = null;
@@ -547,7 +557,7 @@ if (new URL(import.meta.url).searchParams.get('factory') !== '1'
       }
       return inspectPatchedImage(blob,descriptor,options);
     },
-    isNumbersOnly:isScalar,findUnsavedEdit,blobCrc32,
+    isNumbersOnly:isScalar,findUnsavedEdit,outputCrc32,
     upgradeNightlyDisc:async(session,options)=>(await loadNightly()).upgradeNightlyMainEditor(session,options),
     exportEditedImage:(session,...args)=>isNightly(session)?nightly.exportNightlyMainEditor(session,...args):exportEditedImage(session,...args),
     preflightEditedImage:(session,...args)=>isNightly(session)?nightly.preflightNightlyMainEditor(session,...args):preflightEditedImage(session,...args),

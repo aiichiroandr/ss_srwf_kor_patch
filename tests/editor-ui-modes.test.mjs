@@ -982,14 +982,15 @@ function outputFolder({ corruptBin = false, failCue = false, permission = "grant
         kind: "file", name,
         async getFile() { return saved; },
         async createWritable() {
-          let pending;
+          const pending = [];
           return {
-            async write(blob) {
+            // The BIN arrives in pieces.
+            async write(part) {
               calls.writes.push(name);
               if (failCue && name.endsWith(".cue")) throw new Error("browser write failed");
-              pending = corruptBin && name.endsWith(".bin") ? new Blob(["xyz"]) : blob;
+              pending.push(corruptBin && name.endsWith(".bin") ? "xyz" : part);
             },
-            async close() { saved = pending; },
+            async close() { saved = new Blob(pending); },
             async abort() { calls.aborts.push(name); },
           };
         },
@@ -1012,7 +1013,7 @@ async function preparedOutput() {
   return state.workflowOutput;
 }
 
-test("folder output reads back both files and verifies the complete BIN hash before announcing success", async () => {
+test("folder output reads back both files and verifies the complete BIN before announcing success", async () => {
   const output = await preparedOutput();
   const target = outputFolder();
   picks.next.push(target.folder);
@@ -1074,6 +1075,41 @@ test("CUE write failure aborts its stream, reports failure in Korean and keeps t
   assert.doesNotMatch(byId("workflowFolderStatus").textContent, /browser write failed/);
   assert.equal(state.workflowOutput, output);
   assert.equal(state.workflowSaving, false);
+});
+
+test("the SHA-256 of an edited BIN is taken when it is asked for, can be stopped, and is then copied", async () => {
+  const output = await preparedOutput(), button = byId("workflowCopyHash"), sha256 = output.sha256, copied = [];
+  const own = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  let refuse = false;
+  Object.defineProperty(globalThis, "navigator", { configurable: true, value: { ...globalThis.navigator,
+    clipboard: { async writeText(text) { if (refuse) throw new Error("no user gesture"); copied.push(text); } } } });
+  try {
+    // A published BIN has its hash already.
+    button.click(); await settle();
+    assert.deepEqual(copied, [sha256]); assert.equal(button.textContent, "복사 완료"); assert.equal(workerNamed("srwf-output-hash"), undefined);
+    // An edited one goes by a name of its own, which is never copied.
+    output.sha256 = "0".repeat(32) + "5".repeat(32);
+    button.click(); await settle();
+    const first = workerNamed("srwf-output-hash");
+    assert.deepEqual(first.messages, [{ blob: output.bin }]); assert.equal(button.textContent, "계산 중 0% · 중단");
+    first.emit({ processed: 1, total: 3 }); assert.equal(button.textContent, "계산 중 33% · 중단");
+    button.click(); assert.equal(first.terminated, true); assert.equal(button.textContent, "검증값 복사");
+    first.emit({ sha256 }); await settle(); assert.equal(copied.length, 1); assert.equal(output.fullSha256, undefined);
+    // The browser no longer takes the tap that started it for permission to copy: the next tap copies at once.
+    refuse = true; button.click(); await settle();
+    const second = workerNamed("srwf-output-hash"); assert.notEqual(second, first);
+    second.emit({ processed: 3, total: 3 }); second.emit({ sha256 }); await settle();
+    assert.equal(second.terminated, true); assert.equal(output.fullSha256, sha256); assert.equal(button.textContent, "한 번 더 눌러 복사");
+    refuse = false; button.click(); await settle();
+    assert.deepEqual(copied, [sha256, sha256]); assert.equal(button.textContent, "복사 완료"); assert.equal(workerNamed("srwf-output-hash"), second);
+    // A reading that fails says so, and a new result ends a running one.
+    delete output.fullSha256; button.click(); await settle();
+    const third = workerNamed("srwf-output-hash"); third.emit({ failed: true }); assert.equal(third.terminated, true); assert.equal(button.textContent, "복사 불가");
+    button.click(); await settle(); const fourth = workerNamed("srwf-output-hash");
+    hooks.invalidateEditorDownloads(); assert.equal(fourth.terminated, true); assert.equal(button.textContent, "검증값 복사");
+  } finally {
+    if (own) Object.defineProperty(globalThis, "navigator", own); else delete globalThis.navigator;
+  }
 });
 
 test("cancelling the output picker releases the busy lock without clearing the result", async () => {

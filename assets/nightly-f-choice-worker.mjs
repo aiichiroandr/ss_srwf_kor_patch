@@ -3,7 +3,7 @@ import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-edit
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {parsePatchV3Native,buildV3Download,readV3SourceAhead,isVerifiedBuiltV3Blob,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=88a39233';
 import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=96747e47';
-import {blobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
+import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1';
 import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=2cf28340';
 import {hashNightlyBlob,isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3db9a494';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
@@ -65,6 +65,7 @@ async function linkedWithSrw4({signal,stage,progress}){
   verifyOutput:(blob,sectors)=>verifyLinkedSrw4Output(base.outputBlob,blob,sectors,signal)});
  if(verified.targetSha256!==LINKED_SRW4_HASH)throw Error('제4차 연동 BIN이 검증본과 다릅니다.');
  signal.throwIfAborted();
+ noteProven(verified.outputBlob,verified.targetSha256);
  return linkedSrw4Output=verified;
 }
 const quiet={stage(){},progress(){}};
@@ -125,7 +126,8 @@ async function carryEditedSolo({edited,allowPartial},tools){
  if(sha256===null&&!plan.applied&&!plan.left.length){await hashed();if(published())return {srw4,out:base};}
  if(plan.left.length&&allowPartial!==true)return {left:plan.left};
  stage('nightly-edits');
- const written=await exportEditedImage(target.session,plan.request,{signal,onProgress:progress});
+ // The page gets a name for the file, not its SHA-256: that is taken when its user asks for it.
+ const written=await exportEditedImage(target.session,plan.request,{signal,onProgress:progress,unhashed:true});
  // The same last step as in the editor worker: no file that does not open with every edit in it.
  stage('output-check');
  let unsaved;
@@ -238,11 +240,20 @@ self.onmessage=async({data:m})=>{
     const base=m.recoverBase;
     if(!(base instanceof Blob)||base.size!==NIGHTLY.target.size)throw Error('기타 탭에서 F 연동을 해제한 뒤 다시 연결해 주세요.');
     stage('linked-recovery');
-    // A replacement worker has no same-worker proof. Require a full hash.
-    const verified=await openNightlyEditor(base,null,{signal,expectSha256:NIGHTLY.target.sha256});
+    // A replacement worker has no same-worker proof: every byte is proven again, block by block against the pinned
+    // values. A file that does not pass, or cannot be read that way, is hashed whole and refused by that, as before.
+    let proven=false;
+    try{
+     const {pinnedImage,provePinned}=await import('./pinned-proof.mjs?v=20261113-alicecopies1'),image=pinnedImage(NIGHTLY.target.sha256);
+     proven=Boolean(image)&&await provePinned(base,image,{signal,onProgress:({processed,total})=>progress({phase:'linked-recovery',processed,total})});
+    }catch{signal.throwIfAborted();}
+    const verified=await openNightlyEditor(base,null,{signal,expectSha256:NIGHTLY.target.sha256,
+     ...(proven?{verifyBuiltBase:(blob,sha256)=>blob===base&&sha256===NIGHTLY.target.sha256}:{})});
     signal.throwIfAborted();
     linked=verified;linkedBaseBlob=base;linkedSrw4Output=null;
    }
+   // Both are published discs, proven here: the ZIP of what is made from them needs no reading of the unchanged blocks.
+   noteProven(linkedBaseBlob,linked.baseSha256);
    const tools={signal,stage,progress};
    let out,srw4Installed=m.srw4Enabled===true;
    if(m.edited){
@@ -256,18 +267,20 @@ self.onmessage=async({data:m})=>{
      stage('nightly-edits');
      const opened=await openNightlyEditor(clean.outputBlob,null,{signal,expectSha256:LINKED_SRW4_HASH,
       verifyBuiltBase:(blob,sha256)=>blob===clean.outputBlob&&sha256===clean.targetSha256});
-     const edited=await opened.save(m.edits,{signal});
+     const edited=await opened.save(m.edits,{signal,unhashed:true});
      out={...edited,bytesChanged:clean.bytesChanged+(edited.bytesChanged??0)};
     }
    }else{
     stage('nightly-edits');
-    out=await linked.save(m.edits,{signal});
+    out=await linked.save(m.edits,{signal,unhashed:true});
    }
    signal.throwIfAborted();
    const size=out.outputBlob.size,sha256=out.targetSha256;
+   const verifiedBinCrc32=publishedBinCrc32(sha256)??await outputCrc32(out.outputBlob,{signal,onProgress:progress});
+   signal.throwIfAborted();
    self.postMessage({type:'exported',job:m.job,result:{outputBlob:out.outputBlob,size,sha256,bytesChanged:out.bytesChanged??0,optionalF:true,srw4Installed,
     ...(out.safetyWarnings?.length?{safetyWarnings:out.safetyWarnings}:{}),
-    verifiedBinCrc32:publishedBinCrc32(sha256)??blobCrc32(out.outputBlob),receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:linked.baseSha256,sha256,size}}});
+    verifiedBinCrc32,receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:linked.baseSha256,sha256,size}}});
   }
  }catch(e){
   if(signal.aborted)self.postMessage({type:'cancelled',job:m.job});

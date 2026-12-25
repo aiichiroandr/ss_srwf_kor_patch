@@ -42,6 +42,7 @@ import { ACCEPTED_EDITOR_TARGETS, EDITOR_PROVENANCE_PROFILES } from "./editor-pr
 // review candidates. They are never accepted releases or release approval.
 import { Crc32, noteBlobCrc32 } from "./crc32.mjs?v=20261113-alicecopies1&h=dbb17890";
 import { UNHASHED_IMAGE, immutableBytesHash, immutableImageHash, noteImageDigest, noteImageOrigin } from "./editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29";
+import { writtenImageId } from "./output-crc.mjs?v=20261113-alicecopies1";
 import { Sha256, pauseForMessages } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
 import { FINAL_PILOT_NAME_MAP, F_NAME_SUPPLEMENT } from "./editor-pilot-name-map.mjs?v=20261113-alicecopies1&h=d4edfa29";
 import { F_NAME_MAP, FINAL_NAME_MAP } from "./editor-name-map.mjs?v=20261113-alicecopies1&h=a28dce75";
@@ -4726,9 +4727,10 @@ async function finishEditedImage(session, written, { signal, onProgress, unhashe
     const {sha256,receipt,...stage}=written;
     return Object.freeze({...stage,outputBlob,size:outputBlob.size});
   }
-  // The caller moves the edits of this image into another one and offers that: nothing would use this hash.
+  // Every writer has read back what it wrote, and the rest is the opened image. So a caller that only offers the image
+  // asks for no SHA-256 of it: it gets a name of the image's own, or the hash of the opened image where nothing differs.
   if (!unhashed) onProgress?.({ phase: "output-hash", processed: 0, total: outputBlob.size });
-  const outputSha256 = unhashed ? UNHASHED_IMAGE : await hashBlob(outputBlob, {
+  const outputSha256 = unhashed ? await writtenImageId(outputBlob, { signal }) : await hashBlob(outputBlob, {
     signal,
     onProgress: (progress) => onProgress?.(progress),
     phase: "output-hash",

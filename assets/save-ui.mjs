@@ -605,7 +605,7 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
            ||!(pair.bin instanceof Blob)||!(pair.cueBlob instanceof Blob))throw Error('연결한 게임 파일이나 세이브가 바뀌었습니다. 다시 준비하세요.');
         let percent=-1;
         const archive=await buildSaveZip([{name:pair.imageName,blob:pair.bin},{name:pair.cueName,blob:pair.cueBlob},{name:saveOutputName(),blob}],{
-          signal:controller.signal,onProgress:(done,total)=>{
+          signal:controller.signal,...(Number.isInteger(pair.verifiedBinCrc32)?{verifiedBinCrc32:pair.verifiedBinCrc32}:{}),onProgress:(done,total)=>{
             const next=Math.floor(done*100/total);
             if(next!==percent){percent=next;message(`게임 파일과 세이브를 ZIP으로 묶고 있습니다. ${next}%`);}
           }

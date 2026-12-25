@@ -14,6 +14,7 @@ import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {inspectLinkedNightlyBase,hashNightlyBlob,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=4b6e2b69';
 export {hashNightlyBlob};
 import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29';
+import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&h=41ea33b4';
@@ -314,8 +315,9 @@ export async function inspectNightlyReplayBase(blob,{signal,expectSha256=null}={
 }
 
 // `kept` names values that already stand in the opened image: they may stay even
-// where the current rules would not accept them as a new entry.
-export async function writeNightlyPreset(verifiedBase,preset,{signal,kept}={}){
+// where the current rules would not accept them as a new entry. `unhashed`: the
+// caller offers the image and proves nothing with its SHA-256.
+export async function writeNightlyPreset(verifiedBase,preset,{signal,kept,unhashed=false}={}){
  if(MIGRATION_INDEX.sha256!==indexBasis)throw error('이 Nightly 대응표에는 검증된 기반 정보가 없습니다.');
  abort(signal);
  let prepared=replayBases.get(verifiedBase);
@@ -360,5 +362,5 @@ export async function writeNightlyPreset(verifiedBase,preset,{signal,kept}={}){
  const result=await rewriteCdUserExtent(verifiedBase,files.tsr,payload,{signal});
  const stored=decompressTsr(await readCdUserExtent(result.outputBlob,files.tsr.extentLba,files.tsr.byteLength,{signal}));
  if(!equal(stored,copy))throw error('다시 읽은 게임 데이터가 다릅니다.');
- return {outputBlob:result.outputBlob,targetSha256:await hashNightlyBlob(result.outputBlob,signal,{withCrc:true}),changeCount:applied,alreadyCount:already,bytesChanged:result.changedSectors.length*2352};
+ return {outputBlob:result.outputBlob,targetSha256:unhashed?await writtenImageId(result.outputBlob,{signal}):await hashNightlyBlob(result.outputBlob,signal,{withCrc:true}),changeCount:applied,alreadyCount:already,bytesChanged:result.changedSectors.length*2352};
 }
