@@ -13,7 +13,7 @@ const BLOCK=4*1024*1024,SECTOR=2352;
 const noise=(length,seed=7)=>{const bytes=new Uint8Array(length);let x=seed;for(let i=0;i<length;i++){x=(Math.imul(x,1103515245)+12345)>>>0;bytes[i]=x>>>16;}return bytes;};
 const sha=(bytes,encoding='hex')=>createHash('sha256').update(bytes).digest(encoding);
 const cleared=(bytes,ranges)=>{const copy=bytes.slice();for(const [at,length,mask] of ranges)for(let i=at;i<at+length;i++)copy[i]&=~mask;return copy;};
-// What scripts/build-pinned-images.mjs writes for a published image, here for a small stand-in.
+// What scripts/build-pinned-images.cjs writes for a published image, here for a small stand-in.
 function pinsOf(bytes,ranges){
  const hashes=[],crcs=[],blocks=[],whole=cleared(bytes,ranges);
  for(let at=0;at<bytes.length;at+=BLOCK){

@@ -953,46 +953,12 @@ test('inspect tells the page which picked file was read whole and proven, and no
   assert.deepEqual(run.last(), { type: 'INSPECT_COMPLETE', jobId: 'job-00001', view: { sessionToken: 'session-1' } });
 });
 
-test('an image named by its blocks goes out unchanged under the hash of the file, and never under that name', async () => {
-  const source = new Blob(['edited']), name = 'b'.repeat(64), real = 'c'.repeat(64);
-  const session = { sessionToken: 'session-1', sourceBlob: source, descriptor: { gameId: 'srwf-final', targetSha256: name, baseTargetSha256: 'base', targetSize: source.size } };
-  const view = { gameId: 'srwf-final', sessionToken: 'session-1', targetHash: name, units: [] };
-  let hashes = 0;
-  const run = harness({
-    inspectPatchedImage: async () => ({ session, view }),
-    exportEditedImage: async () => ({ outputBlob: source, sha256: name, receipt: { sha256: name, size: source.size }, cueText: 'cue ' + name }),
-    isBlockIdentity: (sha256) => sha256 === name,
-    fileNamedOutput: async (s, result) => { assert.equal(s, session); hashes += 1; return { ...result, sha256: real, receipt: { ...result.receipt, sha256: real }, cueText: 'cue ' + real }; },
-  });
-  await run.send(job('INSPECT'));
-  const request = { units: [] };
-  // Inside the worker and for the save catalog it is the open image under its own name.
-  await run.send({ type: 'ANIMATION_SOURCE', previewId: 'catalog', sessionToken: 'session-1', includeSaveCatalog: true });
-  assert.equal(run.last().saveCatalog, view); assert.equal(hashes, 0);
-  for (let i = 0; i < 2; i += 1) {
-    await run.send(job('EXPORT', { request }));
-    assert.equal(run.last().type, 'EXPORT_COMPLETE');
-    assert.deepEqual(run.last().result, { outputBlob: source, sha256: real, receipt: { sha256: real, size: source.size }, cueText: 'cue ' + real });
-    assert.equal(hashes, 1, 'hashed once for the same request');
-  }
-  // A step on the way to the linked disc is not offered and has no hash to show.
-  await run.send(job('EXPORT', { request, forLinkedDisc: true }));
-  assert.equal(run.last().result.sha256, null); assert.equal(run.last().result.receipt, null); assert.equal(run.last().result.view, view);
-  // The SHA-256 of a written file may begin like such a name. It is the hash of that file and goes out as it is.
-  const { isBlockIdentity } = await import(assetUrl('editor-provenance.mjs'));
+test('the SHA-256 of a written file that begins like a name by blocks goes out as it is', async () => {
   const output = new Blob(['written']), marked = 'b10cb10c' + '5'.repeat(56), written = { outputBlob: output, sha256: marked, receipt: { sha256: marked, size: output.size } };
-  for (const targetSha256 of [name, 'a'.repeat(64)]) {
-    const real = harness({ inspectPatchedImage: async () => ({ session: { ...session, descriptor: { ...session.descriptor, targetSha256 } }, view: { ...view, targetHash: targetSha256 } }),
-      exportEditedImage: async () => written, isBlockIdentity, fileNamedOutput: async () => null });
-    await real.send(job('INSPECT'));
-    await real.send(job('EXPORT', { request }));
-    assert.equal(real.last().type, 'EXPORT_COMPLETE'); assert.deepEqual(real.last().result, written);
-    await real.send(job('EXPORT', { request: { units: [], pilots: [] }, forLinkedDisc: true }));
-    assert.equal(real.last().result.sha256, marked); assert.deepEqual(real.last().result.receipt, written.receipt);
-  }
-  // An image that cannot be given the hash of its file is not offered.
-  const stuck = harness({ inspectPatchedImage: async () => ({ session, view }), exportEditedImage: async () => ({ outputBlob: source, sha256: name }),
-    isBlockIdentity: (sha256) => sha256 === name, fileNamedOutput: async () => null });
-  await stuck.send(job('INSPECT')); await stuck.send(job('EXPORT', { request }));
-  assert.equal(stuck.last().type, 'ERROR'); assert.equal(stuck.last().error.code, 'EDITOR_OUTPUT_CHECK_FAILED');
+  const run = harness({ exportEditedImage: async () => written });
+  await run.send(job('INSPECT'));
+  await run.send(job('EXPORT', { request: { units: [] } }));
+  assert.equal(run.last().type, 'EXPORT_COMPLETE'); assert.deepEqual(run.last().result, written);
+  await run.send(job('EXPORT', { request: { units: [], pilots: [] }, forLinkedDisc: true }));
+  assert.equal(run.last().result.sha256, marked); assert.deepEqual(run.last().result.receipt, written.receipt);
 });

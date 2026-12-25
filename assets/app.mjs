@@ -566,8 +566,9 @@ const OUTPUT_CONFLICT_APPLY_HINT = "기존 파일을 다른 폴더로 옮기면 
 // Optional Final output fixes (see the output-switch listeners below).
 const OUTPUT_SWITCH_KEYS=Object.freeze(['dictionaryPortraits','titleLogo']);
 const OUTPUT_SWITCH_IDS=Object.freeze({dictionaryPortraits:'dictionaryPortrait',titleLogo:'titleLogo'});
-// Until then an edited BIN goes by a name of its own (editor-provenance.mjs), which is the hash of no file.
-const isLocalImageId = (value) => /^0{32}[0-9a-f]{32}$/.test(value);
+// Until then an edited BIN goes by a name of its own (editor-provenance.mjs), which is the hash of no file; one that is
+// saved as it was opened keeps the name its blocks gave it.
+const isLocalImageId = (value) => /^(?:0{32}[0-9a-f]{32}|b10cb10c[0-9a-f]{56})$/.test(value);
 let outputHashJob = null;
 const state = {
   // 한글 패치가 기본이다. 에디터는 같은 게임·버전·폰트 선택을 쓰지만 자기 폴더 카드와 세션을 따로 가진다.

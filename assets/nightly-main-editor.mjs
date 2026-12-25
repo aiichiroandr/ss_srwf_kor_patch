@@ -196,16 +196,6 @@ async function exportFullNightly(session,full,request,options){
  if(result.outputBlob!==session.sourceBlob)writtenHashes.set(result.outputBlob,result.sha256);
  return {...result,cueText:nightlyCueText((soloTargetStem(baseSha)??NIGHTLY.target.filename.replace(/\.bin$/i,''))+'-custom-'+result.sha256.slice(0,8),baseSha)};
 }
-// What is offered for download carries the SHA-256 of the file. An image that was opened by its blocks and goes out
-// unchanged is hashed for it here, together with the checksum its ZIP needs.
-export async function fileNamedNightlyOutput(session,result,{signal,onProgress}={}){
- const full=fullOwners.get(session);
- if(!full||!isBlockIdentity(result.sha256))return null;
- onProgress?.({phase:'output-hash',indeterminate:true});
- const sha256=await hashNightlyBlob(result.outputBlob,signal,{onProgress,withCrc:true}),baseSha=full.view.baseTargetSha256;
- return {...result,sha256,receipt:{...result.receipt,sha256},
-  cueText:nightlyCueText((soloTargetStem(baseSha)??NIGHTLY.target.filename.replace(/\.bin$/i,''))+'-custom-'+sha256.slice(0,8),baseSha)};
-}
 export async function exportNightlyMainEditor(session,request,options={}){
  const {signal,onProgress}=options,full=fullOwners.get(session);
  if(full)return exportFullNightly(session,full,request,options);

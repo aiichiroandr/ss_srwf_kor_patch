@@ -117,8 +117,9 @@ export const UNHASHED_IMAGE = "0".repeat(64);
 export const imageDigestOf = (blob) => digests.get(blob);
 // What an image the editor has written is called while nobody has asked for its SHA-256: a name of its own, in the place
 // of a hash. No real hash begins with 128 zero bits, so it is taken for no published image and is never shown as a hash.
+// An image that was opened by its blocks and goes out unchanged keeps the name it got then, which is no hash either.
 const LOCAL_ID = /^0{32}[0-9a-f]{32}$/;
-export const isLocalImageId = (value) => typeof value === "string" && LOCAL_ID.test(value);
+export const isLocalImageId = (value) => typeof value === "string" && (LOCAL_ID.test(value) || isBlockIdentity(value));
 export function localImageId() {
   const random = globalThis.crypto.getRandomValues(new Uint8Array(16));
   return "0".repeat(32) + Array.from(random, (byte) => byte.toString(16).padStart(2, "0")).join("");

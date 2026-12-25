@@ -11,7 +11,7 @@ const open=(blob,more)=>main.inspectNightlyMainEditor(blob,local(blob,more));
 const picked=blob=>new Blob([blob]);
 // How many bytes a run reads from discs, and how many of them it hashes in JavaScript.
 const {Sha256}=await asset('sha256.mjs'),{provenAs}=await asset('proven-files.mjs'),{blockCrcsOf,joinCrc32}=await asset('crc32-join.mjs'),
- {isBlockIdentity}=await asset('editor-provenance.mjs'),{nightlyBuildStem}=await asset('nightly-linked-trust.mjs'),{publishedBinCrc32}=await asset('save-zip.mjs');
+ {isBlockIdentity,isLocalImageId}=await asset('editor-provenance.mjs'),{nightlyBuildStem}=await asset('nightly-linked-trust.mjs'),{publishedBinCrc32}=await asset('save-zip.mjs');
 const BLOCK=4*1024*1024;
 async function counted(run){
  const own={},update=Sha256.prototype.update;let read=0,hashed=0;
@@ -51,13 +51,10 @@ test(`an edited ${kind} disc is read once, proven by its blocks and opens as it 
   await assert.rejects(inspectBlob(wrong,'1'.repeat(64)),error=>{second=error;return refused(error);});
   assert.equal(second.code,'EDITOR_CUSTOM_PROVENANCE',`byte ${at}`);assert.ok(refused(first));
  }
- // Saved again without a change, it goes out under the SHA-256 of the file.
+ // Saved again without a change, it goes out as the file it is, under the name it was opened by: no SHA-256, as for
+ // every edited image nobody has asked the hash of.
  const again=await main.exportNightlyMainEditor(result.session,requestFor(sessionOf(result.view)));
- assert.equal(again.outputBlob,file);assert.equal(again.sha256,targetHash);
- const named=await main.fileNamedNightlyOutput(result.session,again);
- assert.equal(named.sha256,written.sha256);assert.equal(named.receipt.sha256,written.sha256);assert.equal(named.outputBlob,file);
- assert.ok(named.cueText.includes('-custom-'+written.sha256.slice(0,8)+'.bin'));assert.ok(!named.cueText.includes(targetHash.slice(0,8)));
- assert.equal(await main.fileNamedNightlyOutput(opened.session,written),null,'an image with its own hash keeps it');
+ assert.equal(again.outputBlob,file);assert.equal(again.sha256,targetHash);assert.equal(isLocalImageId(targetHash),true);assert.equal(isLocalImageId(written.sha256),false);
 });
 test('the published discs are read once and hashed by the browser, and one just built on the page not at all',{skip:!have('solo'),timeout},async()=>{
  const {SOLO}=await asset('nightly-solo-build.mjs');
