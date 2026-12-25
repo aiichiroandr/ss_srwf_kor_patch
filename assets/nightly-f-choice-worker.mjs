@@ -4,16 +4,11 @@ import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
 import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=a0c1e3c7';
 import {blobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=00000000';
+import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 import {hashNightlyBlob,isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=51a7e8a3';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 const linkedSha='2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004';
 const linkedSrw4Sha='a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91';
-// CRCs are keyed by the exact published BIN SHA-256. Each export already
-// authenticates its output in this worker before a CRC can be reused.
-const linkedZipCrcs=new Map([
- [linkedSha,0x2496d9d8],
- [linkedSrw4Sha,0xa7aa5f82],
-]);
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
 const srw4ChangedBlocks=new Map([
@@ -223,7 +218,7 @@ self.onmessage=async({data:m})=>{
    const size=out.outputBlob.size,sha256=out.targetSha256;
    self.postMessage({type:'exported',job:m.job,result:{outputBlob:out.outputBlob,size,sha256,bytesChanged:out.bytesChanged??0,optionalF:true,srw4Installed,
     ...(out.safetyWarnings?.length?{safetyWarnings:out.safetyWarnings}:{}),
-    verifiedBinCrc32:linkedZipCrcs.get(sha256)??blobCrc32(out.outputBlob),receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:linked.baseSha256,sha256,size}}});
+    verifiedBinCrc32:publishedBinCrc32(sha256)??blobCrc32(out.outputBlob),receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:linked.baseSha256,sha256,size}}});
   }
  }catch(e){
   if(signal.aborted)self.postMessage({type:'cancelled',job:m.job});

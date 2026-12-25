@@ -7,6 +7,7 @@ import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=51a7e8a3';
 import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=a0c1e3c7';
 import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
+import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {isShippedUnit} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=3d87e0d4';
 import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=e7e69c5f';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
@@ -21,6 +22,17 @@ const fullOwners=new WeakMap();
 const hashedBases=new WeakMap();
 // What this module has just written and hashed, by the exact Blob it returned.
 const writtenHashes=new WeakMap();
+// TSR.BIN of the published discs. Nearly every edit changes it, so one short look
+// tells which way a picked file is read once and not twice. A wrong guess costs
+// time, never trust.
+export const PUBLISHED_TSR=new Set(['fbdeb5ece6878aa9ee8f7ae74f3235b2ffe3755390d9a348eae33a6d20f7288b','a26f1a7ea24fe6507b4c45acca918f631adf82a30943caf5d93f5ddd870962fb',
+ '744c625fe3be27c4cc14de6a498649936cc2a7b060506c2289442133496757c5','942b07b5d094adc9394c3f21e1cd230abb908b828903073ca388077205ce53fc']);
+async function looksEdited(blob,signal){
+ try{
+  const {tsr}=await locateIsoFiles(blob,signal,['TSR.BIN']);
+  return !PUBLISHED_TSR.has(sha256Hex(await readCdUserExtent(blob,tsr.extentLba,tsr.byteLength,{signal})));
+ }catch{signal?.throwIfAborted();return false;}
+}
 const isHashedBase=(blob,sha256)=>typeof sha256==='string'&&hashedBases.get(blob)===sha256;
 const LINKED_CUE_LINES=Object.freeze(['  TRACK 01 MODE1/2352','    INDEX 01 00:00:00','  TRACK 02 MODE2/2352','    INDEX 00 17:03:64','    INDEX 01 17:06:64','  TRACK 03 AUDIO','    INDEX 00 56:59:20','    INDEX 01 57:01:20','  TRACK 04 MODE1/2352','    INDEX 01 57:21:20']);
 function fail(message,code='NIGHTLY_EDITOR_FAILED',cause){throw Object.assign(Error(message,cause?{cause}:{}),{code});}
@@ -31,9 +43,9 @@ export function isNightlyMainSession(session){return owners.has(session)||fullOw
 export function isFullNightlySession(session){return fullOwners.has(session);}
 // A personal image proves its own base through the generated profile, so it
 // needs neither its unedited twin nor a receipt from this browser.
-async function inspectFullNightly(src,sha256,options){
- const opened=await inspectNightlyEditorImage(src,{sha256,...options});
- const baseSha=opened.view.baseTargetSha256;
+async function inspectFullNightly(src,file,options){
+ const opened=await inspectNightlyEditorImage(src,{sha256:file.sha256,file,...options});
+ const {baseTargetSha256:baseSha,targetHash:sha256}=opened.view;
  const view={...opened.view,provenanceMode:'nightly-linked',nightlyFull:true,baseReleaseId:NIGHTLY.id,
   acceptedReleaseMatch:sha256===baseSha,targetHash:sha256};
  fullOwners.set(opened.session,{view});
@@ -47,16 +59,23 @@ const isEarlierBuild=sha256=>!CURRENT.has(sha256)&&nightlyBuildStem(sha256)!==nu
 export async function inspectNightlyMainEditor(src,descriptor,{signal,onProgress,readInSlices}={}){
  // The local patch worker has just verified this exact output against its
  // manifest; every file the person picked is hashed in full here.
- const sourceSha=writtenHashes.get(src)??(descriptor.imageKind==null&&descriptor.verifiedPatchTargetSha256===descriptor.targetSha256
+ const justBuilt=descriptor.imageKind==null?descriptor.verifiedPatchTargetSha256:descriptor.builtTargetSha256;
+ const file={blob:src,sha256:writtenHashes.get(src)??(justBuilt===descriptor.targetSha256
   &&descriptor.targetSha256===nightlyEditorTargetFor(src,descriptor.targetSha256)&&descriptor.targetSize===src.size
-  ?descriptor.targetSha256:await hashNightlyBlob(src,signal,{onProgress,readInSlices}));
+  ?descriptor.targetSha256:null)};
  let refusal=null;
- if(!isEarlierBuild(sourceSha))try{return await inspectFullNightly(src,sourceSha,{signal,onProgress});}
- catch(error){
-  signal?.throwIfAborted();
-  if(isReadFailure(error)||!String(error?.code).startsWith('EDITOR_'))throw error;
-  refusal=error;
- }
+ const full=async()=>{
+  try{const opened=await inspectFullNightly(src,file,{signal,onProgress,readInSlices});return isEarlierBuild(opened.view.targetHash)?null:opened;}
+  catch(error){
+   signal?.throwIfAborted();
+   if(isReadFailure(error)||!String(error?.code).startsWith('EDITOR_'))throw error;
+   refusal=error;return null;
+  }
+ };
+ const edited=file.sha256===null&&await looksEdited(src,signal)?await full():null;
+ if(edited)return edited;
+ const sourceSha=file.sha256??=await hashNightlyBlob(src,signal,{onProgress,readInSlices});
+ if(!refusal&&!isEarlierBuild(sourceSha)){const opened=await full();if(opened)return opened;}
  try{return await inspectScalarNightly(src,descriptor,sourceSha,{signal,onProgress});}
  catch(error){
   signal?.throwIfAborted();

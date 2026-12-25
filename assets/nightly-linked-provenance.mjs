@@ -95,7 +95,7 @@ export async function createLinkedProfile(session,rows,{signal,onProgress}={}){
 }
 // `candidate` carries the parsed parts of the image under test; nothing in it is
 // trusted until every comparison below has passed.
-export async function matchLinkedProfile(profiles,candidate,rows,streamEnd,{signal,onProgress,readInSlices}={}){
+export async function matchLinkedProfile(profiles,candidate,rows,streamEnd,{signal,onProgress,readInSlices,file=null}={}){
  const known=profiles.filter(profile=>profile.nightly==='linked'&&profile.size===candidate.sourceBlob.size);
  // Undoing the additions needs the shipped unit table, which both discs share.
  if(!known.length||known.some(profile=>json(profile.unitStorage)!==json(known[0].unitStorage)))return null;
@@ -110,6 +110,6 @@ export async function matchLinkedProfile(profiles,candidate,rows,streamEnd,{sign
  // Older v0.4 editors saved the edits to TSR.BIN alone. Such an image still has
  // the shipped copies; the next export brings them up to date.
  for(const profile of near)if((synced||profile.statSha256===stat)&&await immutableImageHash(outputBlob,rawMasks(candidate),
-  {signal,onProgress,readInSlices,shipped:{sha256:profile.baseTargetSha256,hash:profile.immutableDiscSha256}})===profile.immutableDiscSha256)return {profile,restorations};
+  {signal,onProgress,readInSlices,file,shipped:{sha256:profile.baseTargetSha256,hash:profile.immutableDiscSha256}})===profile.immutableDiscSha256)return {profile,restorations};
  return null;
 }

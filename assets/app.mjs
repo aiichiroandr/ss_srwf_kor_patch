@@ -1,10 +1,10 @@
 import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=635f74e8';
 import {NIGHTLY_SRW4_ROWS,nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
-import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=6a9d240e';
+import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=18e42f8c';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=6e7b6ffc';
-import {buildGameZip,buildSaveZip} from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
+import {buildGameZip,buildSaveZip,publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=181e188c';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
 import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
@@ -921,7 +921,10 @@ function getOptionalFWorker(){
    return;
   }
   if(m.type==='error'){
-   const message=m.code==='DONOR_SIZE_MISMATCH'||m.code==='DONOR_HASH_MISMATCH'?(nightlyVideoOnlyDonor?'F 원본이나 연동 BIN을 확인하지 못했습니다.'
+   // The Final original is proven here, so this is where a changed one shows.
+   const wrongFinal=!job.exporting&&NIGHTLY_SOURCE_CODES.has(m.code);
+   if(wrongFinal)optionalFOriginal=null;
+   const message=wrongFinal?'완결편 원본과 일치하지 않습니다. 정품 원본을 다시 골라 주세요. 편집 내용은 그대로 유지됩니다.':m.code==='DONOR_SIZE_MISMATCH'||m.code==='DONOR_HASH_MISMATCH'?(nightlyVideoOnlyDonor?'F 원본이나 연동 BIN을 확인하지 못했습니다.'
     :m.code==='DONOR_SIZE_MISMATCH'?nightlyDonorRejectMessage(job.donorSize??0):NIGHTLY_DONOR_HASH_MESSAGE)+' 기존 편집 내용은 유지됩니다.'
     :/^EDITOR_/.test(m.code)?editorErrorCopy({error:m}).message:koreanMessage(m,friendlyEditorError(m.code).message);
    if(job.exporting)showEditorError('F 연동판을 저장하지 못했습니다',message);
@@ -1048,6 +1051,20 @@ function finishOptionalFRead(reader){
  if(optionalFReader!==reader)return;
  optionalFReader=null;state.editorBusy=false;updateControls();
 }
+// Linking reads and proves all of the Final original, so a wrong file is only
+// turned away early here: by a few of the pinned blocks, the first one included.
+async function looksLikeFinalStock(blob,signal,onPercent){
+ const step=SOLO_INTEGRITY.sourceBlockBytes,pins=SOLO_INTEGRITY.source,last=pins.length-1,samples=8;
+ if(blob.size!==SOLO.source.size)return false;
+ for(let i=0;i<samples;i++){
+  const block=Math.round(last*i/(samples-1));
+  const bytes=new Uint8Array(await blob.slice(block*step,(block+1)*step).arrayBuffer());
+  if(signal.aborted)return false;
+  if(sha256Hex(bytes)!==pins[block])return false;
+  onPercent(Math.floor(100*(i+1)/samples));
+ }
+ return true;
+}
 async function acceptOptionalFStock(selection,folder=false){
  if(!selection||(!folder&&!selection.length)||!mountedSoloEditor()||optionalFLinked()||anyJobBusy())return;
  const reader=beginOptionalFRead();
@@ -1055,13 +1072,9 @@ async function acceptOptionalFStock(selection,folder=false){
  try{
   const {blob}=await normalizeOptionalFStock(selection,folder);
   reader.signal.throwIfAborted();
-  // An empty mask hashes every byte. Use bounded slices for Android document
-  // providers, which can interrupt a stream that crosses a track boundary.
-  const hash=await immutableImageHash(blob,[],{signal:reader.signal,readInSlices:true,onProgress:({processed,total})=>{
-   if(!reader.signal.aborted)optionalFProgress('source-verify',Math.floor(100*processed/total));
-  }});
+  const matches=await looksLikeFinalStock(blob,reader.signal,percent=>optionalFProgress('source-verify',percent));
   if(reader.signal.aborted)return;
-  if(hash!==SOLO.descriptor.sourceSha256){optionalFStatus('완결편 원본과 일치하지 않습니다. 편집 내용은 그대로 유지됩니다.');return;}
+  if(!matches){optionalFStatus('완결편 원본과 일치하지 않습니다. 편집 내용은 그대로 유지됩니다.');return;}
   optionalFOriginal=blob;
   optionalFStatus('완결편 원본 확인 완료. ‘② F 본편 고르기’를 눌러 F 본편 원본을 선택하세요.');
  }catch(error){
@@ -1812,7 +1825,7 @@ function openUpgradedRom(candidate,image){
   if(anyJobBusy()){editorUpgradeRomStatus.textContent="그 사이 다른 작업을 시작해서 v0.4로 옮기지 않았습니다. 그 작업이 끝난 뒤 다시 눌러 주세요.";return;}
   if(!confirmReplaceEditorSession())return;
   state.workflowDestination="editor";
-  beginEditorInspection(image,{origin:"patched",localImage:true,release:nightlyRelease(candidate.linked?NIGHTLY:SOLO),upgradeFromStable:candidate.saveCatalog,
+  beginEditorInspection(image,{origin:"patched",localImage:true,builtHere:true,release:nightlyRelease(candidate.linked?NIGHTLY:SOLO),upgradeFromStable:candidate.saveCatalog,
     carry:candidate.numbers?{numbers:candidate.numbers}:{view:candidate.view}});
 }
 // Building reads and hashes two whole discs. Slow storage can take minutes, so
@@ -5937,7 +5950,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=7f94d02c`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=467893d1`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -6074,6 +6087,7 @@ function beginEditorInspection(imageBlob, {
   tailReferenceBlob = null,
   upgradeFromStable = null,
   carry = null,
+  builtHere = false,
 } = {}) {
   if (!release || !(imageBlob instanceof Blob) || state.editorBusy) return;
   const defaultId = state.games.get(release.gameId)?.defaultReleaseId;
@@ -6111,6 +6125,8 @@ function beginEditorInspection(imageBlob, {
         targetSha256: release.target.sha256,
         ...(localImage ? { imageKind: "local", customOutputReceipts: readEditorOutputReceipts() } : {}),
         ...(canReusePatchVerification ? { verifiedPatchTargetSha256: verifiedTargetSha256 } : {}),
+        // Made and proven on this page a moment ago, though it opens like a picked file.
+        ...(builtHere ? { builtTargetSha256: release.target.sha256 } : {}),
       }),
       tailReferenceBlob,
     });
@@ -11036,7 +11052,7 @@ async function prepareNightlyZip(output) {
     const companions = output.companion ? [output.companion] : [];
     const archive = await (companions.length ? buildSaveZip : buildGameZip)(
       [{ name: output.imageName, blob: output.bin }, { name: output.cueName, blob: output.cue }, ...companions],
-      { signal, verifiedBinCrc32: output.verifiedBinCrc32, onProgress: (processed, total) => {
+      { signal, verifiedBinCrc32: output.verifiedBinCrc32 ?? publishedBinCrc32(output.sha256), onProgress: (processed, total) => {
         const percent = Math.floor(100 * processed / total);
         if (percent !== lastPercent) {
           lastPercent = percent;

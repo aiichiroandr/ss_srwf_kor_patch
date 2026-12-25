@@ -105,22 +105,46 @@ async function readWhole(blob, signal, readInSlices, use) {
   }
 }
 
-// `shipped` names an exact image and what it hashes to under these ranges.
-export async function immutableImageHash(blob, ranges, { signal, onProgress, shipped = null, readInSlices = false } = {}) {
+// The sectors in which an image differs from the one it was made from, as it holds them, in order.
+async function ownSectors(blob, sectors, signal) {
+  const runs = [], list = [...sectors].sort((a, b) => a - b);
+  for (let at = 0, next; at < list.length; at = next) {
+    for (next = at + 1; next < list.length && list[next] === list[next - 1] + 1;) next += 1;
+    signal?.throwIfAborted();
+    const start = list[at] * SECTOR, bytes = new Uint8Array(await blob.slice(start, start + (next - at) * SECTOR).arrayBuffer());
+    runs.push({ start, bytes });
+  }
+  return runs;
+}
+function putRuns(bytes, offset, runs) {
+  for (const run of runs) {
+    const from = Math.max(offset, run.start), to = Math.min(offset + bytes.length, run.start + run.bytes.length);
+    if (to > from) bytes.set(run.bytes.subarray(from - run.start, to - run.start), from - offset);
+  }
+}
+
+// `shipped` names an exact image and what it hashes to under these ranges. `file`, `{blob, sha256: null}`, is the picked file
+// that `blob` was made from, not hashed yet: both hashes are taken from one reading of it.
+export async function immutableImageHash(blob, ranges, { signal, onProgress, shipped = null, readInSlices = false, file = null } = {}) {
   validateMaskRanges(ranges, blob.size);
   const { root, sectors } = lineOf(blob), key = new Sha256().update(new TextEncoder().encode(JSON.stringify(ranges))).hex();
   if (root !== blob) {
     const relatives = [hashed.get(root)?.get(key), shipped && digests.get(root) === shipped.sha256 ? { blob: root, sectors: [], hash: shipped.hash } : null];
     for (const known of relatives) if (known && await sameUnderMask(blob, known.blob, new Set([...sectors, ...known.sectors]), ranges, signal)) return known.hash;
   }
+  const both = file && file.sha256 === null && file.blob === root, whole = both ? new Sha256() : null, runs = both ? await ownSectors(blob, sectors, signal) : [];
   const hash = new Sha256();
-  let rangeIndex = 0;
-  await readWhole(blob, signal, readInSlices === true, (bytes, offset) => {
+  let rangeIndex = 0, read = 0;
+  await readWhole(both ? root : blob, signal, readInSlices === true, (bytes, offset) => {
+    whole?.update(bytes);
+    read = offset + bytes.length;
+    putRuns(bytes, offset, runs);
     while (rangeIndex < ranges.length && ranges[rangeIndex][0] + ranges[rangeIndex][1] <= offset) rangeIndex += 1;
     hash.update(maskWindow(bytes, offset, ranges, rangeIndex));
     onProgress?.({ phase: "custom-provenance", processed: offset + bytes.length, total: blob.size });
   });
   const result = hash.hex();
+  if (both && read === root.size) { file.sha256 = whole.hex(); noteImageDigest(root, file.sha256); }
   if (!hashed.has(root)) hashed.set(root, new Map());
   hashed.get(root).set(key, { blob, sectors, hash: result });
   return result;

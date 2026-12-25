@@ -3,6 +3,15 @@ import {Crc32} from './crc32.mjs?v=20261113-alicecopies1&h=00000000';
 // Blob references without copying the disc into RAM or recompressing it.
 const ZIP32_LIMIT=0xffffffff,CHUNK=2*1024*1024,UTF8=0x0800;
 function zipError(){return Error('ZIP에 담을 파일 이름 또는 크기를 확인하지 못했습니다.');}
+// The checksums of the published v0.4 BINs, by their SHA-256. A result that has
+// just been proven to be one of them need not be read again for its ZIP.
+const PUBLISHED_BIN_CRC32=new Map([
+ ['668ea93e92c84bf8e9c6a0a3426ced273bd441e0256138f9c4826aca954146f0',0xc4372ab6],
+ ['712bc8d4a5d12952c311f4e621d62366b30ac3805e60221227fdb1ad16f5680e',0xa9fe25a0],
+ ['2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004',0x2496d9d8],
+ ['a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91',0xa7aa5f82],
+]);
+export const publishedBinCrc32=sha256=>PUBLISHED_BIN_CRC32.get(sha256);
 const bytes=(length)=>{const a=new Uint8Array(length);return [a,new DataView(a.buffer)];};
 const put16=(v,o,n)=>v.setUint16(o,n,true),put32=(v,o,n)=>v.setUint32(o,n,true);
 async function crc32(blob,{signal,onRead}){

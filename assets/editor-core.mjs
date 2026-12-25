@@ -3737,7 +3737,10 @@ function normalizeStoredTsrLayout(storedDecoded,{gameId,profiles,glyphBaseSha256
  return {decoded,fExpanded,finalExpanded,glyphState,weaponNames:names.entries,recordedNames:names.recorded,cloneState};
 }
 
-async function inspectWithTrust(trust, blob, descriptor, { signal, onProgress, tailReferenceBlob, readInSlices } = {}) {
+// `pickedFile`, `{blob, sha256: null}`, says that the caller takes the image for an edited one and has not hashed it. Its own
+// profile has to be proven by reading all of it anyway, and that reading gives its SHA-256 as well.
+async function inspectWithTrust(trust, blob, descriptor, options = {}) {
+  const { signal, onProgress, tailReferenceBlob, readInSlices, pickedFile = null } = options;
   requireBlob(blob);
   if (!descriptor || !Number.isSafeInteger(descriptor.targetSize) || descriptor.targetSize <= 0) {
     fail("EDITOR_RELEASE_INVALID", "The selected accepted release has an invalid target size.");
@@ -3758,10 +3761,11 @@ async function inspectWithTrust(trust, blob, descriptor, { signal, onProgress, t
   const producedHash = produced?.gameId === descriptor.gameId &&
     (produced.baseSha256 === descriptor.targetSha256 || produced.sha256 === descriptor.targetSha256)
     ? produced.sha256 : null;
-  const actualHash = producedHash ?? (patchResultHashAlreadyVerified
+  const unread = pickedFile?.blob === blob && pickedFile.sha256 === null && descriptor.imageKind === "local";
+  let actualHash = unread ? UNHASHED_IMAGE : producedHash ?? (patchResultHashAlreadyVerified
     ? descriptor.targetSha256
     : await hashBlob(blob, { signal, onProgress, phase: "target-hash", readInSlices }));
-  noteImageDigest(blob, actualHash);
+  if (!unread) noteImageDigest(blob, actualHash);
   if (ownEntry(trust.targets, actualHash)?.gameId === descriptor.gameId) {
     requireLatestEditorBase(trust, descriptor.gameId, actualHash);
   }
@@ -3915,8 +3919,14 @@ async function inspectWithTrust(trust, blob, descriptor, { signal, onProgress, t
   const criticalFix=linked?Object.freeze({...switchedFix,enabled:linkedSettings.critical}):switchedFix;
   // The v0.4 discs start with the title correction on, in their own frame colour.
   const finalOutputSwitches=await inspectFinalOutputSwitches(blob,{gameId:descriptor.gameId,signal,nightly});
-  const provenance = linked?await establishLinkedProvenance(trust,{sourceBlob:blob,file,compressedTsr,storedDecoded,decoded,root,scenario,statTables,linked,weaponClones:cloneState.entries,weaponNames,glyphEntries:glyphState.entries,linkedForm:linkedTsr.linkedForm,linkedSettings},actualHash,descriptor.gameId,{units,pilots,weapons},streamEnd,{signal,onProgress,readInSlices})
-    :await establishEditorProvenance(trust, blob, actualHash, descriptor, receipts, file, decoded, root, streamEnd, scenario, { signal, onProgress, tailReferenceBlob, readInSlices }, pilots, weapons,cloneState.entries,componentState,aliceState,criticalFix,fv2Physical,statTables);
+  const provenance = linked?await establishLinkedProvenance(trust,{sourceBlob:blob,file,compressedTsr,storedDecoded,decoded,root,scenario,statTables,linked,weaponClones:cloneState.entries,weaponNames,glyphEntries:glyphState.entries,linkedForm:linkedTsr.linkedForm,linkedSettings},actualHash,descriptor.gameId,{units,pilots,weapons},streamEnd,{signal,onProgress,readInSlices,file:pickedFile})
+    :await establishEditorProvenance(trust, blob, actualHash, descriptor, receipts, file, decoded, root, streamEnd, scenario, { signal, onProgress, tailReferenceBlob, readInSlices, file: pickedFile }, pilots, weapons,cloneState.entries,componentState,aliceState,criticalFix,fv2Physical,statTables);
+  if (unread) {
+    actualHash = pickedFile.sha256 ??= await hashBlob(blob, { signal, onProgress, phase: "target-hash", readInSlices });
+    // Not an edited image after all: a published one is opened as what it is.
+    if (ownEntry(trust.targets, actualHash)) return inspectWithTrust(trust, blob,
+      { ...descriptor, targetSha256: actualHash, verifiedPatchTargetSha256: actualHash }, { ...options, pickedFile: null });
+  }
   if (ownEntry(trust.targets, descriptor.targetSha256)?.kind === 'private-candidate'
     && provenance.baseTargetSha256 !== descriptor.targetSha256) fail('EDITOR_PRIVATE_VARIANT_MISMATCH', '선택한 v0.4 검수 글꼴과 BIN의 기반이 다릅니다.');
   if(fv2Physical){

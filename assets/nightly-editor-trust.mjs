@@ -5,6 +5,7 @@
 // and never learns about them. A personal image is accepted when everything
 // outside the editable ranges still matches the generated profile of its base.
 import {PRODUCTION_TRUST,createEditorInspector} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
+import {UNHASHED_IMAGE} from './editor-provenance.mjs?v=20261113-alicecopies1&h=6a9d240e';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
@@ -34,12 +35,14 @@ async function profilesFor(sha256){
  loaded??=import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=8b1bdd2b').then(module=>module.NIGHTLY_EDITOR_PROFILES);
  return loaded;
 }
-// `sha256` is the hash the caller has just computed over this exact Blob.
-export async function inspectNightlyEditorImage(blob,{sha256,signal,onProgress}={}){
+// `sha256` is the hash the caller has just computed over this exact Blob. Without one, `file` is `{blob,sha256:null}` and
+// gets it from the reading that proves the image.
+export async function inspectNightlyEditorImage(blob,{sha256,signal,onProgress,readInSlices,file=null}={}){
  if(!nightlyEditorTargetFor(blob))throw Object.assign(Error('지원하는 최신 v0.4 BIN 크기가 아닙니다.'),{code:'EDITOR_REVISION_OUTDATED'});
+ sha256??=UNHASHED_IMAGE;
  const trust=nightlyEditorTrust(await profilesFor(sha256));
  const descriptor={gameId,imageKind:'local',targetSize:blob.size,targetSha256:sha256,verifiedPatchTargetSha256:sha256};
- try{return await createEditorInspector(trust).inspectPatchedImage(blob,descriptor,{signal,onProgress});}
+ try{return await createEditorInspector(trust).inspectPatchedImage(blob,descriptor,{signal,onProgress,readInSlices,pickedFile:sha256===UNHASHED_IMAGE?file:null});}
  catch(error){
   // Older linked builds have the same size and other tables. That they cannot
   // be read here only means that this is not an image of the current build.
