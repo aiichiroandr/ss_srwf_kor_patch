@@ -1912,8 +1912,8 @@ function buildUpgradeBase(release, sourceFile, donorFile, onProgress = () => {})
       if(!(m.result?.outputBlob instanceof Blob)||m.result.targetSha256!==release.target.sha256||m.result.outputBlob.size!==release.target.size){
         finish(null,Error("Nightly 기준 ROM 검증에 실패했습니다."));return;
       }
-      if(m.proven?.source===release.descriptor.sourceSha256)provenFiles.noteProven(sourceFile,m.proven.source);
-      if(donorFile&&m.proven?.donor===release.descriptor.donorSha256)provenFiles.noteProven(donorFile,m.proven.donor);
+      if(m.proven?.source&&m.proven.source===release.descriptor.sourceSha256)provenFiles.noteProven(sourceFile,m.proven.source);
+      if(donorFile&&m.proven?.donor&&m.proven.donor===release.descriptor.donorSha256)provenFiles.noteProven(donorFile,m.proven.donor);
       finish(m.result.outputBlob);
     });
     alive();
@@ -4757,8 +4757,9 @@ function handleEditorBuildMessage(event) {
   }
   if (release.solo) freshlyVerifiedSoloImages.add(result.outputBlob);
   // The worker read the originals whole for this. Whatever needs them again need not prove them again.
-  if (message.proven?.source === release.descriptor.sourceSha256 && build.selection?.blob) provenFiles.noteProven(build.selection.blob, message.proven.source);
-  if (build.donor && message.proven?.donor === release.descriptor.donorSha256) provenFiles.noteProven(build.donor, message.proven.donor);
+  const proven = message.proven ?? {};
+  if (proven.source && proven.source === release.descriptor?.sourceSha256 && build.selection?.blob) provenFiles.noteProven(build.selection.blob, proven.source);
+  if (proven.donor && proven.donor === release.descriptor?.donorSha256 && build.donor) provenFiles.noteProven(build.donor, proven.donor);
   if (state.workflowDestination === "save" && (release.nightly || !selectedReleaseEditable())) {
     try {
       const cue = new Blob([buildPatchedImageCue(release.target.filename, release.target.sha256)], {type:"application/x-cue;charset=utf-8"});
@@ -11322,7 +11323,7 @@ function handleOperationComplete(message) {
   const operation = state.operation;
   finishBusyState();
   // The worker read the original whole. Whatever needs it again need not prove it again.
-  if (state.sourceFile instanceof Blob && message.proven?.source === state.release?.descriptor.sourceSha256) {
+  if (state.sourceFile instanceof Blob && message.proven?.source && message.proven.source === state.release?.descriptor?.sourceSha256) {
     provenFiles.noteProven(state.sourceFile, message.proven.source);
   }
   elements.progressBar.value = 100;

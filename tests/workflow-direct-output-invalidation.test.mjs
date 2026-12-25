@@ -273,6 +273,16 @@ async function selectFinalRelease(groupId, fontId) {
   }
 }
 
+// A build runs in a worker that has built nothing before: a new one, or the one that was started beforehand only to
+// fetch this release's patch.
+const buildWorkers = () => createdWorkers.filter((worker) => worker.posted.some((msg) => msg.type === "PREPARE_SOURCE"));
+function assertFreshBuildWorker(usedBefore) {
+  const worker = createdWorkers.at(-1);
+  assert.equal(worker.terminated, false);
+  assert.equal(usedBefore.includes(worker), false);
+  assert.deepEqual(buildWorkers(), [...usedBefore, worker]);
+}
+
 function finishDirectBuild(expectedReleaseId, expectedTargetSha) {
   const worker = createdWorkers.at(-1);
   assert.ok(worker, "direct build must create a build worker");
@@ -364,9 +374,9 @@ test("direct v0.2-c output is invalidated when switching font to a, preserving s
   assert.equal(byId("workflowSkipEditor").disabled, false);
 
   // Starting save again rebuilds v0.2-a cleanly instead of reusing cleared v0.2-c.
-  const workerCountBefore = createdWorkers.length;
+  const workersBefore = buildWorkers();
   await hooks.prepareWorkflow("save");
-  assert.equal(createdWorkers.length, workerCountBefore + 1);
+  assertFreshBuildWorker(workersBefore);
   finishDirectBuild(FINAL_V02_A_ID, FINAL_V02_A_SHA);
   assert.equal(state.workflowDirectOutput, true);
   assert.equal(state.workflowStage, "save");
@@ -385,9 +395,9 @@ test("direct v0.2-c output is invalidated when switching font to a, preserving s
   assert.equal(byId("editorSourceRegion").hidden, false);
 
   // Returning to v0.2-c after invalidation must rebuild rather than resume a cleared output.
-  const workersBeforeReturn = createdWorkers.length;
+  const workersBeforeReturn = buildWorkers();
   await hooks.prepareWorkflow("save");
-  assert.equal(createdWorkers.length, workersBeforeReturn + 1);
+  assertFreshBuildWorker(workersBeforeReturn);
   const returnWorker = createdWorkers.at(-1);
   const returnPrepare = returnWorker.posted.find((msg) => msg.type === "PREPARE_SOURCE");
   assert.ok(returnPrepare?.releaseKey.startsWith(`${FINAL_V02_C_ID}:`));
@@ -470,9 +480,9 @@ test("direct v0.2-c output is invalidated when switching release to v0.3-c, rest
   assert.equal(state.workflowStage, "setup");
   assert.equal(state.workflowStockSelection, nativeStock);
 
-  const workerCountBefore = createdWorkers.length;
+  const workersBefore = buildWorkers();
   await hooks.prepareWorkflow("save");
-  assert.equal(createdWorkers.length, workerCountBefore + 1);
+  assertFreshBuildWorker(workersBefore);
   const rebuildWorker = createdWorkers.at(-1);
   const prepareMsg = rebuildWorker.posted.find((msg) => msg.type === "PREPARE_SOURCE");
   assert.ok(prepareMsg, "switching from native direct v0.2-c to v0.3-c must start a v0.3-c rebuild");

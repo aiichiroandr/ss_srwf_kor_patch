@@ -99,6 +99,9 @@ class FakeWorker {
   last(type) { return this.messages.filter((message) => message.type === type).at(-1); }
 }
 const workerNamed = (name) => workers.filter((worker) => worker.options?.name === name).at(-1);
+// The patch may be fetched as soon as an original and a release are known. No disc is patched by that.
+const patchingMessages = () => workers.filter((worker) => worker.options?.name === "srwf-local-editor-build")
+  .flatMap((worker) => worker.messages).filter((message) => message.type !== "LOAD_PATCH_AHEAD");
 
 const picks = [];
 globalThis.Worker = FakeWorker;
@@ -225,7 +228,9 @@ test("stock inspection does not patch or open the editing screen automatically",
  const editor=workerNamed("srwf-local-data-editor");
  assert.equal(editor.last("INSPECT").descriptor.imageKind,"local");
  assert.equal(editor.last("INSPECT").imageBlob.size,FINAL_STOCK);
- assert.equal(workerNamed("srwf-local-editor-build"),undefined);
+ assert.deepEqual(patchingMessages(),[]);
+ // Korean is the choice shown, so its patch is already on its way; the original itself is not handed over.
+ assert.deepEqual(workerNamed("srwf-local-editor-build").messages.map(message=>[message.type,"sourceFile" in message]),[["LOAD_PATCH_AHEAD",false]]);
  assert.equal(state.workflowBaseKind,"stock");
  assert.equal(state.workflowStage,"setup");
  assert.equal(byId("editorRegion").hidden,true);
@@ -234,7 +239,8 @@ test("stock inspection does not patch or open the editing screen automatically",
  chooseOriginal(); await hooks.prepareWorkflow("editor");
  assert.equal(state.workflowStage,"editor");
  assert.equal(byId("editorRegion").hidden,false);
- assert.equal(workerNamed("srwf-local-editor-build"),undefined);
+ assert.deepEqual(patchingMessages(),[]);
+ assert.equal(workerNamed("srwf-local-editor-build").terminated,true);
 });
 
 test("a raw Final original cannot take the place of a selected Nightly BIN", async () => {
@@ -683,7 +689,9 @@ test("an older accepted version stays patch-only and uses the common verified BI
 test("stock can skip editing and export unchanged without adding Korean patch bytes",async()=>{
  reset(); await openSession("stock",nativeView()); chooseOriginal(); hooks.prepareWorkflow("save");
  assert.equal(state.workflowStage,"save");
- assert.equal(workerNamed("srwf-local-editor-build"),undefined);
+ assert.deepEqual(patchingMessages(),[]);
+ // Whoever keeps the original language needs no patch: the worker that was fetching it is gone.
+ assert.equal(workerNamed("srwf-local-editor-build").terminated,true);
  await hooks.exportEditorImage();
  const editor=workerNamed("srwf-local-data-editor");
  assert.equal(editor.last("EXPORT").request.sessionToken,nativeView().sessionToken);
@@ -1702,7 +1710,8 @@ test("F link: reopened solo accepts split Final sets from mobile folders, files 
     input.files = files;
     input.dispatchEvent({type:"change",target:input});
    }
-   await settle();
+   // The block table for this check is loaded when it is first needed.
+   for (let turn = 0; turn < 200 && (!reads.length || state.editorBusy); turn += 1) await settle();
    const [size, start, end] = reads.shift() ?? [];
    assert.equal(size, FINAL_STOCK, mode+" "+byId("nightlyFChoiceStatus").textContent);
    assert.equal(start, 0);
