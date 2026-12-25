@@ -6825,7 +6825,7 @@ function syncCriticalFixControls() {
   const editable=Boolean(state.editorSessionToken)&&!anyJobBusy()&&row?.editable===true&&['srwf-f','srwf-final'].includes(state.editorGameId);
   byId('criticalFixSettings').hidden=nightly&&!row;
   byId('criticalFixHelp').textContent='표시된 보정값을 실제 판정에 적용합니다. 아군·적군 공통.'
-    +(nightly&&row?' 게임을 시작할 때의 기본값입니다. 전투 맵에서 Y+START로 여는 설정에서도 바꿀 수 있습니다.':'');
+    +(nightly&&row?' 설정이 담긴 세이브를 불러오기 전까지의 기본값이며, 불러온 뒤에는 세이브의 설정을 따릅니다. 전투 맵에서 Y+START로 여는 설정에서도 바꿀 수 있습니다.':'');
   byId('criticalFixToggle').checked=criticalFixEnabled()===true;
   byId('criticalFixToggle').disabled=!editable;
   byId('criticalFixReset').disabled=!editable;
