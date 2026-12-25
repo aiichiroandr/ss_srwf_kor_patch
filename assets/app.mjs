@@ -7642,7 +7642,7 @@ function fitRecordNote(item) {
   if (shift < 0) body.style.setProperty("--notice-shift", `${shift}px`);
 }
 window.addEventListener("resize", () => {
-  for (const item of elements.editorRecordNotice.querySelectorAll("details[open]")) fitRecordNote(item);
+  for (const item of elements.editorRecordNotice?.querySelectorAll("details[open]") ?? []) fitRecordNote(item);
 });
 
 // ---- 레코드 목록: 검색, 선택, 이전·다음, 방향키 -----------------------------------------------------

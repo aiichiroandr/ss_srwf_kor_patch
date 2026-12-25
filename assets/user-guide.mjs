@@ -111,8 +111,14 @@ export function createUserGuide(doc) {
     }
     catalogFilter();
   }
+  // Where the tutorial scrolls as a whole, a new step, topic or view starts at its top: the heading is there.
+  function scrollToTop() {
+    const shell = dialog.querySelector(".user-guide-shell");
+    if (shell) shell.scrollTop = 0;
+  }
   function showCatalog(enabled) {
     if (!catalog) return;
+    scrollToTop();
     dialog.dataset.guideMode = enabled ? "catalog" : "examples";
     dialog.style.height = "";
     catalog.hidden = !enabled;
@@ -146,6 +152,7 @@ export function createUserGuide(doc) {
 
   function render() {
     const { key, group } = pages()[step];
+    scrollToTop();
     dialog.dataset.guideGroup = String(group);
     const [title, description] = PAGES[key];
     byId("userGuideHeading").textContent = title;

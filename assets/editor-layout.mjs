@@ -282,7 +282,7 @@ export function createEditorLayout(type, panel, form, onSelect) {
     // (six core fields, four abilities and up to sixteen weapons). Measure
     // them at every width, rather than letting the image/list collapse to 0.
     const narrow = type === 'unit' || type === 'pilot' && form.dataset.alice === 'true' || type === 'weapon' && !form.querySelector('.weapon-animation-panel')?.hidden
-      || matchMedia('(max-width: 1099px), (max-height: 719px)').matches;
+      || matchMedia(PAGED_WINDOW).matches;
     if (!narrow) {
       refreshGroups();
       active = false; delete panel.dataset.autoPages;
