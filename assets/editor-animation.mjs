@@ -1,4 +1,4 @@
-import {unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=0a5be636';
+import {unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=c19c109e';
 import { PHONE_LAYOUT_QUERY } from './editor-layout.mjs?v=20261113-alicecopies1&h=59ab2f03';
 
 // A per-launch channel transfers browser-owned Blobs; no ROM URL or persistence.

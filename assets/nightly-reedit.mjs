@@ -1,10 +1,10 @@
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=8b5be59a';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=2d9ee1a2';
-import {fieldSpecs,hashNightlyBlob,inspectNightlyReplayBase,nightlyTables,proveNightlyBase,readNightlyScalar,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3a3dac0e';
-import {decompressTsr,locateIsoFiles,previewEditorRecord,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=bb4a95a6';
-import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=3e32c26a';
-import {BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=228cda44';
-import {relocateNightlySrw4Dispatch} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=ae4a9b72';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=75a3d58f';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=1ee0514f';
+import {fieldSpecs,hashNightlyBlob,inspectNightlyReplayBase,nightlyTables,proveNightlyBase,readNightlyScalar,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=06153887';
+import {decompressTsr,locateIsoFiles,previewEditorRecord,readCdUserExtent,readFinalNumericEditorName,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=749798b6';
+import {inspectLinkedNightlyBase} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=a095a9c4';
+import {BROKEN_SRW4_HASH,REPAIRED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
+import {relocateNightlySrw4Dispatch} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=f7ca3335';
 
 const kinds=['unit','pilot','weapon'];
 async function decoded(blob,file,signal){

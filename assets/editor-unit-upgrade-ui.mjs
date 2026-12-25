@@ -1,5 +1,5 @@
-import {planUnitConceptUpgrade,applyUnitConceptUpgrade} from './editor-unit-upgrade.mjs?v=20261113-alicecopies1&h=b7424e5e';
-import {CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=0a5be636';
+import {planUnitConceptUpgrade,applyUnitConceptUpgrade} from './editor-unit-upgrade.mjs?v=20261113-alicecopies1&h=7892e50f';
+import {CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=c19c109e';
 import {GRADE_CHOICES} from './editor-grades.mjs?v=20261113-alicecopies1&h=25031ff9';
 
 export function createUnitUpgradeUI(host){

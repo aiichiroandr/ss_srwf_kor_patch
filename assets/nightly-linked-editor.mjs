@@ -4,33 +4,33 @@
 // tables of ZZFSTAT.BIN, the hand points of BTSR.BIN when a unit was added, and
 // the Final half of the scenario and map archives. What the disc ships switched on
 // (nightly-linked-settings.mjs) can be switched off and on again.
-import {buildEditorRows,dataRecordOffsets,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent,splitRootSegments,updatePilotRecords,updateUnitRecords,updateWeaponRecords} from './editor-core.mjs?v=20261113-alicecopies1&h=bb4a95a6';
+import {buildEditorRows,dataRecordOffsets,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent,splitRootSegments,updatePilotRecords,updateUnitRecords,updateWeaponRecords} from './editor-core.mjs?v=20261113-alicecopies1&h=749798b6';
 import {ownData,readDenseList} from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {aliceCrewConfig} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 import {setDebugEntry} from './editor-debug-entry.mjs?v=20261113-alicecopies1&h=ddbe58f0';
 import {updateUpgradeCosts} from './editor-costs.mjs?v=20261113-alicecopies1&h=77dd3ab4';
 import {updateRewardRecords} from './editor-rewards.mjs?v=20261113-alicecopies1&h=2d9efdf8';
 import {updateTerrainRecords} from './editor-terrain.mjs?v=20261113-alicecopies1&h=debf0f56';
-import {applyWeaponCloneRecords,requireWeaponCloneScreenFields} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=a489341d';
+import {applyWeaponCloneRecords,requireWeaponCloneScreenFields} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=6f437009';
 import {requireSingleByteFontPreserved} from './editor-battle-scene-labels.mjs?v=20261113-alicecopies1&h=9e243d2b';
 import {snapshotPilotObjectiveContext} from './editor-scenario-pilot-context.mjs?v=20261113-alicecopies1&h=32a3b066';
-import {EVENT_PHASE_FIELDS} from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=3555fbdf';
-import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=f47f202a';
-import {repackScenarioDeployments} from './editor-deployments.mjs?v=20261113-alicecopies1&h=25258f1c';
-import {repackMapTiles} from './editor-map-archive.mjs?v=20261113-alicecopies1&h=458ea654';
-import {inspectScenarioScopes} from './editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=0d210cae';
-import {inspectFinalOutputSwitches,requestedFinalOutputSwitch,writeDictionaryOutputSwitch} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=1cfe179d';
-import {planFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=d0b3929b';
-import {editorStorageBudget} from './editor-storage-budget.mjs?v=20261113-alicecopies1&h=396ccd23';
-import {repackUnitAdditions} from './editor-unit-storage.mjs?v=20261113-alicecopies1&h=e9a08d53';
-import {repackUnitRestorations} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=7a7e6d94';
+import {EVENT_PHASE_FIELDS} from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=b6488e34';
+import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=e4f6e230';
+import {repackScenarioDeployments} from './editor-deployments.mjs?v=20261113-alicecopies1&h=64a14de7';
+import {repackMapTiles} from './editor-map-archive.mjs?v=20261113-alicecopies1&h=c7bee67a';
+import {inspectScenarioScopes} from './editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=0674cdd3';
+import {inspectFinalOutputSwitches,requestedFinalOutputSwitch,writeDictionaryOutputSwitch} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=b8d22d08';
+import {planFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=19a54c03';
+import {editorStorageBudget} from './editor-storage-budget.mjs?v=20261113-alicecopies1&h=1b837679';
+import {repackUnitAdditions} from './editor-unit-storage.mjs?v=20261113-alicecopies1&h=a78235ee';
+import {repackUnitRestorations} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=cfab0dd3';
 import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=635f74e8';
 import {STAT_FILE_NAME} from './nightly-stat-tables.mjs?v=20261113-alicecopies1&h=3ac35100';
 import {inspectLinkedStatFile} from './nightly-stat-window.mjs?v=20261113-alicecopies1&h=dcd27a5e';
-import {writePointLists} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=87597c11';
-import {LINKED_FIXED_UNITS,LINKED_SHIPPED_ALICE,isShippedUnit,readLinkedTsr,storeLinkedTsr,withLinkedAlice} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=ceaf5772';
-import {readLinkedSettings,setIntermissionGrant,shippedGrantBodies,writeLinkedSettings,writeRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=fca2b6e3';
-import {linkedMapDigest,linkedScenarioDigest,projectLinkedMaps,projectLinkedScenario,storeLinkedMaps,storeLinkedScenario} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=54550aad';
+import {writePointLists} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=2be3a7a3';
+import {LINKED_FIXED_UNITS,LINKED_SHIPPED_ALICE,isShippedUnit,readLinkedTsr,storeLinkedTsr,withLinkedAlice} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=a91fa316';
+import {readLinkedSettings,setIntermissionGrant,shippedGrantBodies,writeLinkedSettings,writeRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=25e98467';
+import {linkedMapDigest,linkedScenarioDigest,projectLinkedMaps,projectLinkedScenario,storeLinkedMaps,storeLinkedScenario} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=63659a29';
 import {bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 
 const gameId='srwf-final',PRESETS=new Set(LINKED_FIXED_UNITS.map(entry=>entry.preset));

@@ -1,6 +1,6 @@
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=8b5be59a';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=2d9ee1a2';
-import {parsePatchV3Native,buildV3Download,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=c92d235b';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=75a3d58f';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=1ee0514f';
+import {parsePatchV3Native,buildV3Download,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=7a46732a';
 let prepared=null,active=null,early=null;
 const tell=(jobId,type,info={})=>postMessage({jobId,type,...info});
 const releaseOf=key=>key===SOLO.id+':'+SOLO.patch.sha256?SOLO:NIGHTLY;

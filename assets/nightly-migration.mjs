@@ -1,6 +1,6 @@
-import {NIGHTLY_SRW4_ROWS,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=228cda44';
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=db3263b4';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=8b5be59a';
+import {NIGHTLY_SRW4_ROWS,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=ee63d0bc';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=75a3d58f';
 import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&h=2aef48d3';
 export async function inspectSoloBase(blob,{signal}={}){
  if(!(blob instanceof Blob)||blob.size!==SOLO.target.size)throw Error('완결편 단독 검수본 크기가 맞지 않습니다.');
@@ -10,18 +10,18 @@ export async function inspectSoloBase(blob,{signal}={}){
  if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=2d9ee1a2';
-import {inspectLinkedNightlyBase,hashNightlyBlob,hashPickedNightly,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=3e32c26a';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=1ee0514f';
+import {inspectLinkedNightlyBase,hashNightlyBlob,hashPickedNightly,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=a095a9c4';
 export {hashNightlyBlob};
-import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=2fc65580';
-import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=ed5408f2';
+import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=a17fa58d';
+import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=15067ce1';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&h=41ea33b4';
-import {compressTsr,decodeFramedLz,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=bb4a95a6';
-import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=f3d26bf1';
-import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=bf3ae983';
-import {isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=a522980e';
+import {compressTsr,decodeFramedLz,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=749798b6';
+import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=41202a69';
+import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=4d1073f6';
+import {isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=b82eae1c';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&h=13c56c98';
 import {WEAPON_POST_MOVE_OFFSET,WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&h=e54f966a';
 
@@ -108,7 +108,7 @@ export async function readNightlyBuildDigests(blob,{signal}={}){
 // worker accepts as the base of further edits.
 export async function proveNightlyBase(blob,{signal,onProgress}={}){
  const {solo,packed,data,tables}=await readNightlyData(blob,signal);
- const {NIGHTLY_BUILDS,NIGHTLY_BUILD_DATA}=await import('./nightly-build-digests.mjs?v=20261113-alicecopies1&h=1121eae2');
+ const {NIGHTLY_BUILDS,NIGHTLY_BUILD_DATA}=await import('./nightly-build-digests.mjs?v=20261113-alicecopies1&h=ce5821ee');
  let near=[],shipped=null;
  for(const table of tables){
   shipped=shippedTables(data,table);

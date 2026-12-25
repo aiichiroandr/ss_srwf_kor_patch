@@ -1,7 +1,7 @@
 // Proves that a file is one of the originals or published BINs, 4 MB at a time, against pinned SHA-256 values.
 // The browser's own digest does this several times faster than a hash of the whole disc in JavaScript, and a file that
 // is something else is known after its first blocks. All blocks together say exactly what the hash of the whole says.
-import {PINNED_BLOCK_BYTES as BLOCK,PINNED_IMAGES} from './pinned-images.mjs?v=20261113-alicecopies1&h=43e2cd1d';
+import {PINNED_BLOCK_BYTES as BLOCK,PINNED_IMAGES} from './pinned-images.mjs?v=20261113-alicecopies1&h=97c0c601';
 import {Sha256} from './patch-core.mjs?v=20261113-alicecopies1&h=9e965855';
 import {noteProven,provenAs} from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
 export {noteProven,provenAs};

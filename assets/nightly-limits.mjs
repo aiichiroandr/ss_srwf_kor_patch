@@ -2,7 +2,7 @@
 // what a session has added. The panel, the check right after a move and every
 // refusal for lack of room take their numbers from here; whether a mix of
 // additions fits is decided by the writer itself, before a file is asked for.
-import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=228cda44';
+import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
 
 // Measured with one kind of thing at a time, the names made of the game's own
 // words. nightly-room.test.mjs saves each number and has one more unit or weapon

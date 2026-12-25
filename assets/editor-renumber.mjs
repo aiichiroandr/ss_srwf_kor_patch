@@ -4,9 +4,9 @@
 // one ships the seven Fourth units with their three weapons. What is the same
 // thing there is matched, the rest gets a free number, and what finds none is
 // reported. JSON files, the move of a v0.3 image and the F link share this.
-import {CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=0a5be636';
+import {CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=c19c109e';
 import {UNIT_WEAPON_FIELDS,isUnitWeaponField} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
-import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=228cda44';
+import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
 
 // The form a Gundam changes into always has the number after its own.
 const FORMS=Object.freeze({'s-gundam':'s-g-cruiser','ex-s-gundam':'g-cruiser'});

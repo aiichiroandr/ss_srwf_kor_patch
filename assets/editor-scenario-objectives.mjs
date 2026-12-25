@@ -4,9 +4,9 @@
 // destinations, callback references, RAM bounds and exact reversible template.
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import { encodePilotObjectiveRule, snapshotPilotObjectiveContext } from './editor-scenario-pilot-context.mjs?v=20261113-alicecopies1&h=32a3b066';
-import { objectiveUnitIdLimit } from './editor-fields.mjs?v=20261113-alicecopies1&h=a522980e';
+import { objectiveUnitIdLimit } from './editor-fields.mjs?v=20261113-alicecopies1&h=b82eae1c';
 
-import {encodeRegionRule,decodeRegionRule,regionContextOf} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=b67954c2';
+import {encodeRegionRule,decodeRegionRule,regionContextOf} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=fdba1d93';
 const QUERIES = Object.freeze(['enemyCount', 'allyCount', 'turn']);
 const COMPARISONS = Object.freeze({ eq: 0xf2, ne: 0xf3, le: 0xf4, ge: 0xf5 });
 function fail(message) {

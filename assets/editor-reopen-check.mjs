@@ -4,10 +4,10 @@
 // decided by the reader, and by the profiles it compares the file with. So the
 // worker opens what it has just written the way a later visit does and looks up
 // every requested value in it. An image that fails is never handed to the page.
-import {carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=6c369eb9';
-import {buildSessionRequest} from './editor-session-rows.mjs?v=20261113-alicecopies1&h=18d513f6';
-import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=f47f202a';
-import {EVENT_PHASE_FIELDS} from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=3555fbdf';
+import {carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=6b082557';
+import {buildSessionRequest} from './editor-session-rows.mjs?v=20261113-alicecopies1&h=0069ef68';
+import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=e4f6e230';
+import {EVENT_PHASE_FIELDS} from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=b6488e34';
 import {ALLY_REINFORCEMENT_FIELDS} from './editor-scenario-reinforcement-data.mjs?v=20261113-alicecopies1&h=a81e39dd';
 import {REWARD_FIELDS} from './editor-rewards.mjs?v=20261113-alicecopies1&h=2d9efdf8';
 import {TERRAIN_FIELDS} from './editor-terrain.mjs?v=20261113-alicecopies1&h=debf0f56';

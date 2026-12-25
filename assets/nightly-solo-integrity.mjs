@@ -1,12 +1,12 @@
 // Generated review fingerprints only. No game image bytes are included.
 export const SOLO_INTEGRITY = Object.freeze({
   image: Object.freeze({
-  "patchSha256": "1f1c3439d715c12ed8a1a0f6f6a68470a5b28cb66be835e7469c643674fe456f",
+  "patchSha256": "ebf7b1fece165e70ee43bfd8dff5a7db594013c2330ce87421b6980d4d8fd018",
   "sourceSize": 520408224,
   "targetSize": 522435648,
   "sourceSha256": "ff7192abc112d5c969a0e236f5061fc6853234eedc350525c46c0548c57dfbdb",
-  "maskedSha256": "ab9dbcd973e8ca179a7ab1676af0e19bc976eb2bc6b797921ab9e5d2b47df6d9",
-  "targetSha256": "c481e8ecab57981affd0926003dc599edd25b3b5453c2b5955eb67c5e1cc1b3e"
+  "maskedSha256": "2e495fc8b55a44bcbe053b1c826866a0f9470c5c0b6ce8b26ee1bc86d19ea540",
+  "targetSha256": "7d0039493aced8ccde582b31d66215091224cd42f8543af582367937debe64a8"
 }),
   sourceBlockBytes: 4194304, targetBlockBytes: 2097152,
   source: Object.freeze([
@@ -385,12 +385,12 @@ export const SOLO_INTEGRITY = Object.freeze({
   "2417fdeb766ef6b0a691b9b5e71ce71bb2d633b3eb7e3e8dbf11ceda2c403ee8",
   "bf941f9391688b0948694e406aec282632cbc43d4afd3ebab224efc390603c2d",
   "db51cd5514dd6da4aa7fde7334cc3f4f4480f35518cab9e26caa9985c2db9f4a",
-  "e2b2de1bc2b5f8bfa5af242f59eb1282f413f1d2a0679d3153d3115dc301ba96",
-  "4f6d42aec290c544f5e6105ed1db6959dce825c0596ab4b9288ff58f1086d46c"
+  "e62e42ca4276748c5dd2705612d0978402f64f89ad2c0d3655dc37c6d8d904aa",
+  "18b8cd2bd4fd6f60f4b23b8751b7712cd59353c74ae3bf4015d266f213ac3cae"
 ]),
   maskedDifferences: Object.freeze({
   "247": "5647f05ec18958947d32874eeb788fa396a05d0bab7c1b71f112ceb7e9b31eee",
-  "248": "abbad603c7b09c1f0515a815c473283771ff9c8515b8ab97da1a5e4cf0dc08b4",
-  "249": "a28bdd32a973930aea5aaafffb44fa824d9f54ab3ef9096b7087ce28703bacd5"
+  "248": "e3884bb08b90878831961317b846afe65f06d1b4592e67d0b541e279a7f3cbde",
+  "249": "f227ac9b259e4f01140a7f63833be7908b8971b4b915a8b3f321c24370bd8b96"
 }),
 });

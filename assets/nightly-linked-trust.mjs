@@ -1,14 +1,14 @@
 import {Crc32,noteBlobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=228cda44';
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=db3263b4';
-import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=bb4a95a6';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=ee63d0bc';
+import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=749798b6';
 import {Sha256,pauseForMessages} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=2fc65580';
+import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=a17fa58d';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
- [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261226-r9-save-settings-srw4',
+ [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261226-r10-parry-sound-srw4',
  ...PREVIOUS_LINKED_SRW4_TARGETS,
  'd410df9bc9f268b671d83af54bc0cb1ccbd2bfea21172d6c1a3109f876f6b69c':'SRWFIN-KOR-v0.4-nightly-20261128',
  '4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a':'SRWFIN-KOR-v0.4-nightly-20261128',
@@ -39,6 +39,7 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  '96d839d27af1fda6ab231ede49eb0afe2d83b5590ef3f9846aeec6208e0c3f03':'SRWFIN-KOR-v0.4-nightly-20261222-r6-lsong-hitfix',
  '2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004':'SRWFIN-KOR-v0.4-nightly-20261223-r7-parry-gfx',
  '876304efaa1bb882f99ac31c3abb5e289fa6a5bcea0c7ec121f310bb252f8d9e':'SRWFIN-KOR-v0.4-nightly-20261226-r9-save-settings',
+ '1f9fb6bf51eec2bbf65f6a9b138d7ca8bc4057d1d80fcb658fff327f95dcf0fa':'SRWFIN-KOR-v0.4-nightly-20261226-r10-parry-sound',
 });
 // The first three builds, from before v0.4 had an editor. The update patches do
 // not cover them: they move to the newest build from the original discs only.

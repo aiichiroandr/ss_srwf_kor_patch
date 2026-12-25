@@ -1,15 +1,15 @@
 // Bounded decoded changes accompany the compressed carrier masks. A carrier
 // mask alone never authorizes scenario code, map headers or graphic-bank edits.
-import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=4d08231f';
-import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=458ea654';
-import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=25258f1c';
-import { immutableBytesHash } from './editor-provenance.mjs?v=20261113-alicecopies1&h=2fc65580';
+import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=c45d5709';
+import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=c7bee67a';
+import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=64a14de7';
+import { immutableBytesHash } from './editor-provenance.mjs?v=20261113-alicecopies1&h=a17fa58d';
 import { Sha256 } from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=07c3633a';
-import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=c8d329d7';
+import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=3f45cac3';
+import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=e40f4bc7';
 
-import { reinforcementTableEvidence } from './editor-scenario-reinforcement-profile.mjs?v=20261113-alicecopies1&h=d164fb6c';
-import {buildRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=b67954c2';
+import { reinforcementTableEvidence } from './editor-scenario-reinforcement-profile.mjs?v=20261113-alicecopies1&h=c71f1a26';
+import {buildRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=fdba1d93';
 const digestJson = value => new Sha256().update(new TextEncoder().encode(JSON.stringify(value))).hex();
 export function mergeFullByteMasks(ranges) {
   const output = [];
