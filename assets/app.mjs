@@ -923,7 +923,7 @@ function getOptionalFWorker(){
   if(m.type==='error'){
    // The Final original is proven here, so this is where a changed one shows.
    const wrongFinal=!job.exporting&&NIGHTLY_SOURCE_CODES.has(m.code);
-   if(wrongFinal)optionalFOriginal=null;
+   if(wrongFinal){optionalFOriginal=null;updateControls();}
    const message=wrongFinal?'완결편 원본과 일치하지 않습니다. 정품 원본을 다시 골라 주세요. 편집 내용은 그대로 유지됩니다.':m.code==='DONOR_SIZE_MISMATCH'||m.code==='DONOR_HASH_MISMATCH'?(nightlyVideoOnlyDonor?'F 원본이나 연동 BIN을 확인하지 못했습니다.'
     :m.code==='DONOR_SIZE_MISMATCH'?nightlyDonorRejectMessage(job.donorSize??0):NIGHTLY_DONOR_HASH_MESSAGE)+' 기존 편집 내용은 유지됩니다.'
     :/^EDITOR_/.test(m.code)?editorErrorCopy({error:m}).message:koreanMessage(m,friendlyEditorError(m.code).message);

@@ -44,9 +44,14 @@ export function createScenarioModel(view = {}) {
     for(const item of group)item.afterDialogueJson=value;
   }
   // Asked once for every tile of every map when a whole disc is compared.
-  const slotMaps = new Map();
-  for (const map of maps) for (const id of map.mapSlots) if (!slotMaps.has(id)) slotMaps.set(id, map);
-  const mapFor = id => slotMaps.get(id);
+  let slotMaps = null;
+  const mapFor = id => {
+    if (!slotMaps) {
+      slotMaps = new Map();
+      for (const map of maps) for (const slot of map.mapSlots) if (!slotMaps.has(slot)) slotMaps.set(slot, map);
+    }
+    return slotMaps.get(id);
+  };
   const scenarioMaps=new Map((view.scenarios??[]).map(s=>[s.physicalIndex,new Set([s.mapIndex,...(s.waves??[]).map(w=>w.mapIndex)].filter(Number.isInteger).map(id=>mapFor(id)?.mapIndex??id))]));
   for(const row of view.deployments??[])if(Number.isInteger(row.mapIndex)){
     const canonical=mapFor(row.mapIndex)?.mapIndex??row.mapIndex;scenarioMaps.get(row.physicalIndex)?.add(canonical);
