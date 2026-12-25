@@ -70,10 +70,10 @@ const EDITS=[
  ['bank literal 0x260e4fd8 settings_divider',0xb0ac,'25c63f12'],
  ['bank literal 0x260e5168 settings_row_count',0xb23c,'25c63ed8'],
  ['bank 0x260e4cec per-row renderer load from 0x260e50b8',0xadc0,'ddf2'],
- ['page-1 second help line',0xaeec,'d11f50115219202b20088b00d62650f6880189054c0b64830009000900090009'],
- ['page-1 fixed two-line geometry',0x15e50,'d104501920088d01e102e103d002402b1f160009260e3abc260e4b42acae2e00245c0000ad5d5b000504010502020000af767cb200000000000000000000000000000000'],
+ ['page-1 second help line',0xaeec,'50f68801890e4c0b6483d11d521922288b085011d62420088900d62065b37504'],
+ ['page-1 fixed three-line geometry',0x15e50,'d104501920088d01e103e103d002402b1f160009260e3abc260e4b42acae2e00245c0000ad5d5b000504010502020000af767cb200000000000000000000000000000000'],
  ['parent highlight restore',0x15f28,'e0808011e523634466444318666c236b0235634466444318666c236b223145108ff17202000b0009'],
- ['per-map help selection',0x15e0c,'d60720088904d104300c061dd103361c'],
+ ['per-map help selection',0x15e0c,'d60720080009d104300c061dd103361c'],
 ];
 // Unused zero padding after the labels: the encoder may COPY it from a disc, so only the golden run checks it.
 const PADDING=[['retired third voice label',0x1a93,'00'.repeat(11)],['labels padding 0x25c68b1d',0x17b1d,'000000'],['session gap tail 0x25c65f78',0x11f78,'00'.repeat(16)]];
