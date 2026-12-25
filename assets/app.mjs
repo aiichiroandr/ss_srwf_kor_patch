@@ -4620,6 +4620,11 @@ function loadEditorBuildPatchAhead() {
   state.editorBuildAheadTried.set(stock, tried.add(key));
   try {
     const worker = createEditorBuildWorker(release);
+    // A worker that fails to load reports it once, possibly long before a build listens. Such a worker is given up
+    // without a word, so that the build starts a fresh one instead of waiting for an answer that never comes.
+    const lost = () => { if (state.editorBuildAhead?.worker === worker) dropEditorBuildAhead(); };
+    worker.addEventListener("error", lost);
+    worker.addEventListener("messageerror", lost);
     worker.postMessage({ type: "LOAD_PATCH_AHEAD", releaseKey: key, patchUrl: release.patch.url, descriptor: release.descriptor });
     state.editorBuildAhead = { key, worker };
   } catch {

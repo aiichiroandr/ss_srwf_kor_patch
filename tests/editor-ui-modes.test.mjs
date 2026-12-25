@@ -565,6 +565,49 @@ test("only explicit Korean selection runs the accepted patch engine; then the re
  assert.equal(byId("editor-entry-heading").textContent,"3. 게임 데이터 편집");
 });
 
+test("a patch worker that fails while it is started early is given up silently, and the build starts its own",async()=>{
+ const fail=(worker,type="error")=>{ for(const listener of worker.listeners.get(type)??[]) listener({type}); };
+ for(const type of ["error","messageerror"]){
+  reset(); await openSession("stock",nativeView());
+  const early=workerNamed("srwf-local-editor-build");
+  assert.deepEqual(early.messages.map(message=>message.type),["LOAD_PATCH_AHEAD"]);
+  const logged=[],consoleError=console.error; console.error=(...args)=>logged.push(args);
+  try{
+   fail(early,type);
+   // Nobody asked for a build yet: nothing is said, and the dead worker is not kept for the build to wait on.
+   assert.equal(early.terminated,true);
+   assert.equal(state.editorBuildAhead,null);
+   assert.equal(cardText().error,null);
+   assert.equal(byId("editorError").hidden,true);
+   assert.deepEqual(logged,[]);
+   hooks.syncModeUi();
+   assert.equal(workerNamed("srwf-local-editor-build"),early,"the early load is not started again behind the user's back");
+   await hooks.prepareWorkflow("editor");
+   const build=workerNamed("srwf-local-editor-build");
+   assert.notEqual(build,early);
+   assert.equal(early.last("PREPARE_SOURCE"),undefined);
+   assert.equal(build.last("PREPARE_SOURCE").sourceFile.size,FINAL_STOCK);
+   // The build's own worker is listened to from the start: its failure ends the build at once.
+   fail(build,type);
+   assert.equal(state.editorBuild,null);
+   assert.match(cardText().error??"",/로컬 패치 작업이 중단되었습니다/);
+   assert.equal(logged.length,1);
+  }finally{console.error=consoleError;}
+ }
+});
+
+test("an early patch worker that fails after the build took it over ends the build at once",async()=>{
+ reset(); await openSession("stock",nativeView());
+ const early=workerNamed("srwf-local-editor-build");
+ await hooks.prepareWorkflow("editor");
+ assert.equal(workerNamed("srwf-local-editor-build"),early);
+ assert.ok(early.last("PREPARE_SOURCE"));
+ const consoleError=console.error; console.error=()=>{};
+ try{ for(const listener of early.listeners.get("error")??[]) listener({type:"error"}); }finally{console.error=consoleError;}
+ assert.equal(state.editorBuild,null);
+ assert.equal(early.terminated,true);
+});
+
 test('main-page return reuses the prepared worker, imports and edits even when its base label differs',async()=>{
  reset();await openSession('stock',nativeView());await hooks.prepareWorkflow('editor');
  const build=workerNamed('srwf-local-editor-build'),prepare=build.last('PREPARE_SOURCE');
