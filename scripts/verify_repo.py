@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 import hashlib
 from html.parser import HTMLParser
@@ -1111,6 +1112,59 @@ def inspect_srwfp_v2_cached(data: bytes) -> dict[str, int | str]:
            MAX_DOWNLOAD_CAPTURE_BYTES, DOWNLOAD_CAPTURE_CHUNK_BYTES,
            V2_GROWTH_MAX, V2_COPY_RECORD_MAX, V2_COPY_LENGTH_MIN)
     return _cached_descriptor(_PATCH_V2_DESCRIPTOR_CACHE, key, inspect_srwfp_v2, data)
+
+
+# Below this size one inspection is quicker than starting a process for it.
+PARALLEL_INSPECTION_MIN = 1024 * 1024
+
+
+def _inspect_payload_file(path: str) -> tuple[bool, tuple, dict[str, int | str]] | None:
+    """Inspect one payload in a process of its own; None leaves it to the caller."""
+    try:
+        with open(path, "rb") as handle:
+            data = handle.read(PATCH_MAX + 1)
+        growth_format = data[:8] == PATCH_V2_MAGIC
+        cache = _PATCH_V2_DESCRIPTOR_CACHE if growth_format else _PATCH_DESCRIPTOR_CACHE
+        cache.clear()
+        (inspect_srwfp_v2_cached if growth_format else inspect_srwfp_cached)(data)
+    except (OSError, SrwfpFormatError):
+        return None
+    [(key, descriptor)] = cache.items()
+    return growth_format, key, descriptor
+
+
+def inspect_large_payloads_in_parallel(files: list[Path]) -> None:
+    """Fill the descriptor caches for the large payloads, several at a time.
+
+    Only the waiting time changes. The keys carry the digest of the inspected
+    bytes and every limit, and the checks below still read and hash each file
+    themselves; a payload that fails here is inspected again there, where the
+    failure is reported.
+    """
+    known = {key[0] for cache in (_PATCH_DESCRIPTOR_CACHE, _PATCH_V2_DESCRIPTOR_CACHE) for key in cache}
+    large: list[tuple[int, str]] = []
+    for path in files:
+        if path.suffix != ".srwfp" or path.is_symlink() or not path.is_file():
+            continue
+        size = path.stat().st_size
+        if not PARALLEL_INSPECTION_MIN <= size <= PATCH_MAX:
+            continue
+        with path.open("rb") as handle:
+            if handle.read(8) not in (PATCH_MAGIC, PATCH_V2_MAGIC):
+                continue
+        if bytes.fromhex(sha256_file(path)) not in known:
+            large.append((size, str(path)))
+    if len(large) < 2:
+        return
+    try:
+        with ProcessPoolExecutor(max_workers=min(4, len(large), os.cpu_count() or 1)) as pool:
+            for found in pool.map(_inspect_payload_file, [path for _, path in sorted(large, reverse=True)]):
+                if found is not None:
+                    growth_format, key, descriptor = found
+                    (_PATCH_V2_DESCRIPTOR_CACHE if growth_format else _PATCH_DESCRIPTOR_CACHE)[key] = descriptor
+    except (OSError, RuntimeError):
+        # No processes here (BrokenProcessPool is a RuntimeError): the checks inspect one after another.
+        return
 
 
 def is_v2_growth_target_size(size: Any, source_profile: dict[str, Any] | None) -> bool:
@@ -3088,6 +3142,7 @@ def validate_pre_commit_hook() -> None:
 def main() -> int:
     errors.clear()
     files = repository_files()
+    inspect_large_payloads_in_parallel(files)
     validate_required_files(files)
     validate_forbidden_artifacts(files)
     validate_srw4_auxiliary_source(files)
@@ -3111,7 +3166,7 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--test"]:
         import unittest
         # Tests import this same module, so their validated patch descriptors
-        # remain available to main(). No results are trusted across processes.
+        # remain available to main(). Nothing is kept from an earlier run.
         sys.modules["scripts.verify_repo"] = sys.modules[__name__]
         suite = unittest.defaultTestLoader.loadTestsFromName("tests.test_verify_repo")
         result = unittest.TextTestRunner(verbosity=1).run(suite)

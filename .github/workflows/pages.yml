@@ -21,7 +21,49 @@ concurrency:
   group: pages
   cancel-in-progress: false
 
+# The checks and the payload run side by side; nothing is deployed unless all of them pass.
 jobs:
+  tests:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Check out the reviewed workflow commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Require the accepted source commit
+        env:
+          EXPECTED_SOURCE_COMMIT: ${{ inputs.expectedSourceCommit }}
+        run: python3 scripts/pages_approval.py source
+      - name: Set up Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Run one of the six parts of the public tests
+        run: node scripts/run-node-tests.cjs --shard=${{ matrix.part }}/6
+
+  repository:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the reviewed workflow commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Require the accepted source commit
+        env:
+          EXPECTED_SOURCE_COMMIT: ${{ inputs.expectedSourceCommit }}
+        run: python3 scripts/pages_approval.py source
+      - name: Test the repository verifier and verify the repository
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m scripts.verify_repo --test
+
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -38,14 +80,6 @@ jobs:
         env:
           EXPECTED_SOURCE_COMMIT: ${{ inputs.expectedSourceCommit }}
         run: python3 scripts/pages_approval.py source
-      - name: Set up Node
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '24'
-      - name: Check repository and tests
-        run: |
-          npm test
-          python3 scripts/verify_repo.py
       - name: Read Pages configuration
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Lock only the reviewed public files
@@ -81,7 +115,7 @@ jobs:
 
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [tests, repository, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

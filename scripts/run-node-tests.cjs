@@ -6,8 +6,12 @@ const {spawn}=require('node:child_process');
 const {resolve}=require('node:path');
 const root=resolve(__dirname,'..');
 // Optional arguments name single test files; without them every public test runs.
-const files=process.argv.length>2?process.argv.slice(2):readdirSync(resolve(root,'tests'))
-  .filter(name=>/\.test\.(?:mjs|cjs|js)$/.test(name)).sort().map(name=>`tests/${name}`);
+// --shard=2/4 runs the second of four parts, so that several machines can share the suite.
+const args=process.argv.slice(2),shards=args.filter(arg=>arg.startsWith('--shard=')),named=args.filter(arg=>!arg.startsWith('--shard='));
+const [part,parts]=shards.length?shards[0].slice(8).split('/').map(Number):[1,1];
+if(shards.length>1||!(Number.isInteger(part)&&Number.isInteger(parts)&&part>=1&&part<=parts))throw Error('Use one --shard=part/parts.');
+const files=(named.length?named:readdirSync(resolve(root,'tests'))
+  .filter(name=>/\.test\.(?:mjs|cjs|js)$/.test(name)).sort().map(name=>`tests/${name}`)).filter((_,index)=>index%parts===part-1);
 if(!files.length)throw Error('No public Node tests found.');
 const jitFlags=Number(process.versions.node.split('.')[0])===23?['--no-maglev']:[];
 const child=spawn(process.execPath,[...jitFlags,'--test','--test-concurrency=4',...files],{cwd:root,stdio:'inherit'});

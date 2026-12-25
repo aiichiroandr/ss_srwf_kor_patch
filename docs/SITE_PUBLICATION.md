@@ -110,7 +110,10 @@ The caller must provide `expectedSourceCommit` and `expectedSiteLockSha256` from
 an accepted review. The source must equal both the workflow event SHA and actual
 checkout HEAD. A freshly generated lock must match the accepted SHA before the
 payload is built or uploaded. Inputs are environment values, never interpolated
-as executable shell text. Full repository tests and verification still run.
+as executable shell text. Full repository tests and verification still run:
+the public tests in six parts and the repository verification run beside the
+payload job on machines of their own, each on the same reviewed commit, and the
+deployment job needs every one of them.
 
 The exact uploaded tar is also checked. The pinned official upload action leaves
 `$RUNNER_TEMP/artifact.tar`; `pages_archive.py verify` checks its regular-file
