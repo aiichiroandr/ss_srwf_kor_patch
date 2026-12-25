@@ -434,6 +434,7 @@ const elements = {
   editorStorageCheck:byId('editorStorageCheck'),
   workflowFolderSave: byId("workflowFolderSave"),
   workflowFolderStatus: byId("workflowFolderStatus"),
+  workflowSaveStopped: byId("workflowSaveStopped"),
   workflowBackEditor: byId("workflowBackEditor"),
   workflowBackSetup: byId("workflowBackSetup"),
   languageKorean: byId("languageKorean"),
@@ -917,6 +918,7 @@ function getOptionalFWorker(){
   finishOptionalF();
   if(job.cancelRequested||m.type==='cancelled'){
    setEditorStatus('에디터 작업을 중단했습니다.');
+   if(job.exporting)showSaveStopped(SAVE_STOPPED.build);
    announce('BIN/CUE 생성을 중단했습니다.');
    return;
   }
@@ -1667,20 +1669,36 @@ for (const radio of [elements.languageKorean, elements.languageOriginal]) radio.
   updateControls();
 });
 byId("workflowSaveFeedback").append(elements.editorProgressPanel, elements.editorDownloadActions, elements.editorError);
-// The save card is taller than a phone screen, so the progress, the downloads and an error can appear below the fold.
-// Each is brought into view once, when it appears; later updates leave the reader's scroll position alone.
+// The save card can be taller than the screen, so the progress, the downloads or an error can appear outside it.
+// A block is brought into view once, when it appears; later updates leave the reader's scroll position alone.
+// Not an appearance: a block that was shown when the changes began (the second phase of a build hides the progress
+// and shows it again in one go), the progress of the capacity check (it is gone in a moment and the reader has just
+// pressed the button beside the list), and a block that is gone again a moment later. The moment is a set time, not a
+// count of frames: two frames can follow each other within a millisecond.
+const FEEDBACK_REVEAL_DELAY_MS = 150;
+function feedbackToReveal(records, host) {
+  const hiddenBefore = new Map();
+  for (const record of records) {
+    if (record.type === "childList") {
+      for (const node of record.addedNodes) if (!hiddenBefore.has(node)) hiddenBefore.set(node, true);
+    } else if (!hiddenBefore.has(record.target)) hiddenBefore.set(record.target, record.oldValue !== null);
+  }
+  return [...hiddenBefore].filter(([node, wasHidden]) => wasHidden && node.nodeType === 1 && node.parentNode === host && !node.hidden)
+    .map(([node]) => node).at(-1) ?? null;
+}
 if (typeof globalThis.MutationObserver === "function") {
   const feedback = byId("workflowSaveFeedback");
   new globalThis.MutationObserver((records) => {
-    if (state.workflowStage !== "save") return;
-    const appeared = records.flatMap((record) => record.type === "childList"
-      ? [...record.addedNodes].filter((node) => node.parentNode === feedback)
-      : record.oldValue !== null && record.target.parentNode === feedback ? [record.target] : []);
-    const node = appeared.filter((entry) => entry.nodeType === 1 && !entry.hidden).at(-1);
-    const rect = node?.getBoundingClientRect();
-    if (!rect || rect.height === 0 || (rect.top >= 0 && rect.bottom <= globalThis.innerHeight)) return;
-    const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    node.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    if (state.workflowStage !== "save" || state.editorOperation === "PREFLIGHT") return;
+    const node = feedbackToReveal(records, feedback);
+    if (!node) return;
+    globalThis.setTimeout(() => {
+      if (state.workflowStage !== "save" || node.hidden || node.parentNode !== feedback) return;
+      const rect = node.getBoundingClientRect();
+      if (rect.height === 0 || (rect.top >= 0 && rect.bottom <= globalThis.innerHeight)) return;
+      const still = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      node.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+    }, FEEDBACK_REVEAL_DELAY_MS);
   }).observe(feedback, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
 }
 // 아래줄의 변경 수 단추는 바뀐 값 목록을 열고, 편집값 저장·불러오기는 바로 실행한다. 판단은 editor-preset.mjs가 한다.
@@ -3321,7 +3339,11 @@ function navigateWorkflow(stage, { setupReturnTarget = null, restoreSetupReturn 
   if (stage === 'editor') rememberEditorNavigationSession();
   updateControls();
   if (stage === "editor") editorLayouts.get(state.editorTab)?.schedule();
-  if (stage === "save") elements.workflowSaveRegion.scrollIntoView?.({block: "start", behavior: "smooth"});
+  // The card goes to the top at once: an animated scroll here would still be running when the build that starts on
+  // entry shows its progress, and the scroll towards that block would cut it short.
+  if (stage === "save") elements.workflowSaveRegion.scrollIntoView?.({block: "start", behavior: "instant"});
+  // The setup step would otherwise open wherever the save step had been scrolled to.
+  if (stage === "setup" && previousStage === "save") globalThis.scrollTo?.({top: 0, behavior: "instant"});
   focusWorkflowStage(stage, { returnTarget });
 }
 
@@ -3602,6 +3624,7 @@ function syncModeUi() {
   const creatingOutput = state.editorBusy && (state.editorOperation === "EXPORT" || optionalFJob?.exporting)
     || preparingNightly && state.workflowDestination === "save" && state.editorActive || state.workflowZipController;
   elements.workflowSaveButton.hidden = state.editorDownloadUrls.length > 0 || Boolean(creatingOutput);
+  if (creatingOutput || stage !== "save" || !loaded) elements.workflowSaveStopped.hidden = true;
   elements.workflowSaveButton.textContent = state.workflowOutput?.zip ? "BIN/CUE ZIP 다시 만들기" : "BIN/CUE 만들기";
   // A numbers-only session cannot run out of room; its capacity check would
   // build and hash a whole BIN only to discard it.
@@ -3699,6 +3722,17 @@ function editorDiscDescription(disc = state.editorDisc) {
     checkClass: "file-check",
     meta: `정품 원본 전체 SHA-256 일치 · 한글패치 ${tag} 적용 · 원본 보존`,
   };
+}
+
+// After a stop the progress is gone and only the make button is left. The save card says what happened until the next
+// build starts, a notice takes its place or the reader leaves the step.
+const SAVE_STOPPED = Object.freeze({
+  build: "BIN/CUE 생성을 중단했습니다. 다시 만들 수 있습니다.",
+  zip: "ZIP 묶기를 중단했습니다. 다시 만들 수 있습니다.",
+});
+function showSaveStopped(text) {
+  elements.workflowSaveStopped.textContent = text;
+  elements.workflowSaveStopped.hidden = state.workflowStage !== "save";
 }
 
 function setEditorStatus(text) {
@@ -6285,6 +6319,7 @@ function handleEditorWorkerMessage(event) {
       return;
     }
     setEditorStatus("에디터 작업을 중단했습니다.");
+    if (operation === "EXPORT") showSaveStopped(SAVE_STOPPED.build);
     updateControls();
     return;
   }
@@ -7318,6 +7353,8 @@ function showEditorError(title, message, action = null) {
     elements.editorError.replaceChildren(text, button, close);
   } else elements.editorError.replaceChildren(text, close);
   elements.editorError.hidden = false;
+  // A notice is the news now; the line about an earlier stop would only sit beside it.
+  elements.workflowSaveStopped.hidden = true;
   setEditorStatus(title);
 }
 
@@ -11077,6 +11114,8 @@ async function prepareNightlyZip(output) {
     if (state.workflowZipController === controller) {
       state.workflowZipController = null;
       hideWorkflowZipProgress();
+      // Only the stop button leaves this controller in place when it is aborted; a new output or a reset drops it first.
+      if (signal.aborted) showSaveStopped(SAVE_STOPPED.zip);
       updateControls();
     }
   }
@@ -12723,6 +12762,7 @@ class PatcherError extends Error {
 
 export const __testHooks = Object.freeze({
   failEditorBuild,
+  feedbackToReveal,
   requestAnimationSource,
   prepareSaveMigrationTarget,
   prepareMigrationNameGlyphs,

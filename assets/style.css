@@ -2783,10 +2783,11 @@ main {
     grid-template-rows: auto minmax(0, 1fr);
   }
 
+  /* The title is the first line of the header: with no room above it the tops of its letters were cut off. */
   .site-header {
     height: auto;
     min-height: 48px;
-    padding-top: 0;
+    padding-top: 4px;
     padding-bottom: 0;
   }
 

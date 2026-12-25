@@ -102,3 +102,72 @@ test("the v0.3 upgrade reuses the existing skip/save action without adding a but
   hooks.syncModeUi();
   assert.equal(byId('workflowSkipEditor').textContent,"편집 없이 저장");
 });
+
+// The save and setup steps scroll with the page; the editor has a fixed height and no page scroll of its own.
+test("the save step opens at its heading at once, and the setup step opens at its top after the save step", () => {
+  installLoadedSession();
+  const card = byId("workflowSaveRegion");
+  const cardScrolls = [];
+  const pageScrolls = [];
+  const originalScrollTo = globalThis.scrollTo;
+  card.scrollIntoView = (options) => { cardScrolls.push(options); };
+  globalThis.scrollTo = (...args) => { pageScrolls.push(args); };
+  try {
+    state.workflowStage = "editor";
+    hooks.syncModeUi();
+    hooks.navigateWorkflow("save");
+    assert.equal(state.workflowStage, "save");
+    assert.equal(cardScrolls.length, 1);
+    assert.equal(cardScrolls[0].block, "start");
+    // An animated scroll would still be running when a build that starts on entry shows its progress.
+    assert.equal(cardScrolls[0].behavior, "instant");
+    assert.equal(pageScrolls.length, 0);
+
+    byId("workflowBackSetup").click();
+    assert.equal(state.workflowStage, "setup");
+    assert.deepEqual(pageScrolls, [[{ top: 0, behavior: "instant" }]], "the save step's scroll offset is not carried over");
+    assert.equal(cardScrolls.length, 1);
+
+    pageScrolls.length = 0;
+    hooks.navigateWorkflow("editor");
+    assert.equal(state.workflowStage, "editor");
+    byId("setupToggle").click();
+    assert.equal(state.workflowStage, "setup");
+    assert.equal(pageScrolls.length, 0, "nothing to undo after the editor");
+  } finally {
+    delete card.scrollIntoView;
+    globalThis.scrollTo = originalScrollTo;
+  }
+});
+
+// Which block of the save card's feedback is brought into view after a batch of changes. A record is what a mutation
+// observer reports: a node added to the host, or a "hidden" attribute that changed, with the value it had before.
+test("only a feedback block that was hidden before a batch of changes and is shown after it counts as newly shown", () => {
+  const reveal = hooks.feedbackToReveal;
+  const host = {};
+  const block = (hidden, parentNode = host) => ({ nodeType: 1, hidden, parentNode });
+  const unhid = (target) => ({ type: "attributes", target, oldValue: "" });
+  const hid = (target) => ({ type: "attributes", target, oldValue: null });
+  const added = (...addedNodes) => ({ type: "childList", addedNodes });
+
+  const progress = block(false);
+  assert.equal(reveal([unhid(progress)], host), progress, "shown for the first time");
+  assert.equal(reveal([hid(progress), unhid(progress)], host), null, "hidden and shown again in one go: it was on show already");
+  assert.equal(reveal([unhid(progress), hid(progress), unhid(progress)], host), progress, "it was hidden when the changes began");
+
+  const gone = block(true);
+  assert.equal(reveal([unhid(gone), hid(gone)], host), null, "shown and hidden again in one go");
+  assert.equal(reveal([hid(gone)], host), null);
+
+  const finished = block(true);
+  const downloads = block(false);
+  assert.equal(reveal([hid(finished), unhid(downloads)], host), downloads, "the block that takes the place of another");
+
+  const notice = block(false);
+  assert.equal(reveal([added(notice)], host), notice, "a block put into the host");
+  assert.equal(reveal([added({ nodeType: 3, parentNode: host })], host), null, "text is not a block");
+  const inside = block(false, progress);
+  assert.equal(reveal([unhid(inside)], host), null, "a part of a block is not a block");
+  assert.equal(reveal([added(inside)], host), null);
+  assert.equal(reveal([], host), null);
+});

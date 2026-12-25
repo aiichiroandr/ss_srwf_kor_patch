@@ -336,6 +336,8 @@ html[data-srwf-theme="graphite"] body[data-view="save"] .workflow-save .primary-
 html[data-srwf-theme="graphite"] body[data-view="editor"] .editor-region .editor-primary-button { color: #fff; }
 html[data-srwf-theme="graphite"] body .editor-error-close { background: #fff; }
 html[data-srwf-theme="graphite"] body[data-view="save"] .workflow-save :is(.workflow-folder-save,.download-link.is-cue) { color: var(--ink); }
+/* The progress block keeps a light ground of its own; under the light text of this theme it needs a dark one. */
+html[data-srwf-theme="graphite"] body[data-view="save"] .workflow-save .editor-progress { background: #3a4553; }
 html[data-srwf-theme="graphite"] body[data-view="setup"] .patch-console::after { color: #dae2ee; text-shadow: none; }
 .nightly-notice{display:grid;gap:.25rem;margin:12px 0 0;padding:.65rem .85rem;border:1px solid #a4773a;border-inline-start:3px solid #a4773a;border-radius:6px;color:inherit;font-size:.84rem;background:color-mix(in srgb,#b98943 12%,transparent)}
 .nightly-notice[hidden]{display:none}

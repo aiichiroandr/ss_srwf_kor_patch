@@ -139,7 +139,7 @@ test('save dialog tracks loaded state, keeps utility panels mutually exclusive, 
 
 // The save card grows with the capacity list, the progress and the downloads. On a phone it is taller than the
 // screen, so the step has to scroll with the page: a height limit on the card only cut its lower half off.
-test('save step scrolls with the page and keeps the action above the capacity list on a phone', async () => {
+test('save step scrolls with the page and no card of a scrolling step keeps a gesture to itself', async () => {
   const css = await readFile(new URL('../assets/editor-runtime.css', import.meta.url), 'utf8');
   const rule = (selector) => {
     const at = css.indexOf(`${selector} {`);
@@ -153,8 +153,50 @@ test('save step scrolls with the page and keeps the action above the capacity li
   assert.match(rule('body[data-view="save"] :is(.patch-console, .patch-workspace, .workflow-save)'), /max-height:\s*none/);
   // The card itself must not scroll or hold the gesture back, or a swipe that starts on it never moves the page.
   assert.match(rule('body[data-view="save"] .workflow-save'), /overflow:\s*visible;\s*overscroll-behavior:\s*auto/);
-  const phone = css.slice(css.indexOf('@media (max-width: 760px) and (min-height: 481px), (max-width: 519px)'));
-  const block = phone.slice(0, phone.indexOf('\n}\n'));
-  assert.match(block, /\.workflow-save > \.editor-storage-budget\s*\{\s*order:\s*1;/);
-  assert.match(block, /\.workflow-save > :is\(\.workflow-save-navigation, #workflowSaveIntro\)\s*\{\s*order:\s*2;/);
+  // The same holds for the cards of the setup step, which scrolls with the page too.
+  const setup = rule('body[data-view="setup"] .workflow-zone');
+  assert.doesNotMatch(setup, /overflow(?:-y)?:\s*(?:auto|scroll)/);
+  assert.match(setup, /overscroll-behavior:\s*auto/);
+});
+
+// What the reader acts on comes first on the save card: the progress, the downloads or a notice, then the make button
+// and the buttons that save or lead back, and only then the capacity list. The order is the order of the markup, so
+// the keyboard walks the card the way it reads on every screen.
+test('save card puts its feedback and buttons before the capacity list, in the markup and on screen', async () => {
+  const [html, css] = await Promise.all([
+    readFile(new URL('../index.html', import.meta.url), 'utf8'),
+    readFile(new URL('../assets/editor-runtime.css', import.meta.url), 'utf8'),
+  ]);
+  const doc = installFakeDom();
+  loadHtml(doc, html);
+  const card = doc.getElementById('workflowSaveRegion');
+  const parts = card.children.filter((node) => node instanceof FakeElement);
+  const place = (node) => {
+    const at = parts.indexOf(node);
+    assert.notEqual(at, -1, 'a direct part of the save card');
+    return at;
+  };
+  const budget = place(doc.getElementById('editorStorageBudget'));
+  const navigation = card.querySelector('.workflow-save-navigation');
+  for (const id of ['workflowSaveFeedback', 'workflowFolderStatus', 'workflowSaveStopped', 'workflowSaveButton']) {
+    assert.ok(place(doc.getElementById(id)) < budget, `${id} comes before the capacity list`);
+  }
+  assert.ok(place(navigation) < budget, 'the buttons that save or lead back come before the capacity list');
+  assert.ok(place(doc.getElementById('workflowSaveFeedback')) < place(doc.getElementById('workflowSaveButton')));
+  assert.ok(place(doc.getElementById('workflowSaveStopped')) < place(doc.getElementById('workflowSaveButton')));
+  assert.ok(place(doc.getElementById('workflowSaveButton')) < place(navigation));
+  // The button the download note speaks of is one of those buttons.
+  assert.ok(navigation.querySelector('#workflowFolderSave'));
+  // No style sheet moves a part of the card out of that order, at any size.
+  const part = /(?:\.workflow-save\s*>\s*(?::is\([^)]*\)|\S+)|\.workflow-save\s+h3|#workflowSave(?:Feedback|Stopped|Button|Intro|Summary)|#workflowFolderStatus|#editorStorageBudget|\.editor-storage-budget|\.workflow-save-navigation)\s*$/;
+  for (const name of ['editor-runtime.css', 'style.css', 'saturn-theme.css']) {
+    const sheet = name === 'editor-runtime.css' ? css : await readFile(new URL(`../assets/${name}`, import.meta.url), 'utf8');
+    for (const [, selectors, body] of sheet.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      // one selector of a list at a time; a comma inside :is() does not end a selector
+      for (const selector of selectors.split(/,(?![^()]*\))/)) {
+        if (!part.test(selector.trim())) continue;
+        assert.doesNotMatch(body, /(?:^|[;\s])order\s*:/, `${name}: ${selector.trim()}`);
+      }
+    }
+  }
 });

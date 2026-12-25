@@ -1952,3 +1952,73 @@ test("a Nightly session hides the capacity check that would build a whole BIN", 
   assert.equal(byId("editorStorageBudget").hidden, true);
  } finally { reset(); }
 });
+
+// After a stop the progress is gone and only the make button is left, so the save card says what happened.
+test("the save card says a build was stopped until a new build starts, a notice appears or the step is left", async () => {
+ reset(); await openSession("patched", viewFor());
+ try {
+  hooks.navigateWorkflow("editor"); hooks.selectEditorTab("unit");
+  const hp = hooks.EDITOR_UI.unit.form.querySelector('[data-editor-field="hp"]');
+  const line = byId("workflowSaveStopped"), make = byId("workflowSaveButton");
+  const editor = workerNamed("srwf-local-data-editor");
+  const stop = (type) => editor.emit({type:"CANCELLED", jobId:editor.last(type).jobId});
+  hooks.navigateWorkflow("save");
+  assert.equal(line.hidden, true, "nothing has been stopped yet");
+
+  make.click();
+  assert.equal(state.editorOperation, "EXPORT");
+  assert.equal(line.hidden, true);
+  stop("EXPORT");
+  assert.equal(line.hidden, false, "the stop is stated on the card");
+  assert.notEqual(line.textContent.trim(), "");
+  assert.equal(line.getAttribute("role"), "status");
+  assert.equal(make.hidden, false);
+  assert.equal(byId("editorProgressPanel").hidden, true);
+
+  make.click();
+  assert.equal(line.hidden, true, "a new build takes the line away");
+  stop("EXPORT");
+  assert.equal(line.hidden, false);
+
+  byId("workflowBackEditor").click();
+  assert.equal(state.workflowStage, "editor");
+  assert.equal(line.hidden, true, "the line does not leave the step with the reader");
+  hooks.navigateWorkflow("save");
+  assert.equal(line.hidden, true, "and is not there on the way back");
+
+  byId("editorStorageCheck").click();
+  assert.equal(state.editorOperation, "PREFLIGHT");
+  stop("PREFLIGHT");
+  assert.equal(line.hidden, true, "a stopped capacity check is not a stopped build");
+
+  make.click();
+  stop("EXPORT");
+  assert.equal(line.hidden, false);
+  hp.value = "";
+  make.click();
+  assert.equal(byId("editorError").hidden, false);
+  assert.equal(line.hidden, true, "a notice takes the line's place");
+ } finally { reset(); }
+});
+
+test("a stopped F-linked build is stated on the save card as well", async () => {
+ reset();
+ try {
+  const view = nativeView();
+  Object.assign(view.units[0], {hp:2999, nightlyEditableFields:["hp"], nightlyStock:{hp:1000}});
+  const {NIGHTLY} = await openSoloNightlySession(view);
+  const {worker, job} = beginFLink(NIGHTLY);
+  worker.emit({type:"connected", job, sha256:NIGHTLY.target.sha256});
+  const line = byId("workflowSaveStopped");
+  assert.equal(line.hidden, true, "connecting the F disc is not a build");
+  byId("editorExportButton").click();
+  assert.equal(state.workflowStage, "save");
+  assert.equal(line.hidden, true);
+  worker.emit({type:"cancelled", job:worker.last("export").job});
+  assert.equal(line.hidden, false);
+  assert.equal(byId("workflowSaveButton").hidden, false);
+  byId("workflowSaveButton").click();
+  assert.equal(line.hidden, true, "the next build takes the line away");
+  worker.emit({type:"cancelled", job:worker.last("export").job});
+ } finally { reset(); }
+});
