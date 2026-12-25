@@ -234,7 +234,7 @@
 .carryover-download { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 40px; padding: 0 16px; text-decoration: none; border-color: #6bbd58; background: #28612f; color: #fff6b0; font-weight: 700; }
 
 /* Desktop save workspace: compact identity, full-width stage rows, one working viewport. */
-@media (min-width: 901px) {
+@media (min-width: 901px) and (min-height: 480.05px), (min-width: 1100px) {
   .save-editor-dialog { width: min(1440px,calc(100vw - 24px)); height: calc(100dvh - 24px); }
   .save-editor-header > div:first-child { display: flex; align-items: baseline; gap: 12px; }
   .save-editor-header h2 { margin: 0; }
@@ -265,13 +265,13 @@
   .save-upgrade-box { min-height: 28px; }
   .save-diff ul { position: absolute; z-index: 8; bottom: 100%; left: 0; width: min(720px,70vw); max-height: 180px; box-sizing: border-box; margin: 0 0 12px; padding: 14px 18px 14px 32px; background: #061823; border: 1px solid var(--ed-rail); box-shadow: 0 -6px 20px #000b; }
 }
-@media (min-width: 901px) and (max-height: 850px) {
+@media (min-width: 901px) and (max-height: 850px) and (min-height: 480.05px), (min-width: 1100px) and (max-height: 850px) {
   .save-selected-panel.game-panel { --save-identity-height: 104px; grid-template-rows: var(--save-identity-height) minmax(0,1fr) 36px; gap: 10px 16px; padding: 12px; }
   .save-unit-art canvas { height: 80px; }
   .save-upgrade-body { min-height: 32px; }
   .save-upgrade-box { min-height: 22px; }
 }
-@media (min-width: 901px) and (max-height: 680px) {
+@media (min-width: 901px) and (max-height: 680px) and (min-height: 480.05px), (min-width: 1100px) and (max-height: 680px) {
   .save-selected-panel.game-panel { --save-identity-height: 72px; grid-template-columns: 176px minmax(0,1fr); gap: 8px 12px; padding: 10px; }
   .save-unit-art { flex-basis: 94px; }
   .save-unit-art canvas { height: 56px; max-width: 94px; }
@@ -288,7 +288,7 @@
   #savePilotFields .save-help { margin: 0; font-size: 10px; }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px), (max-width: 1099.95px) and (max-height: 480px) {
   .save-editor-dialog { width: calc(100vw - 16px); height: calc(100dvh - 16px); }
   .save-editor-header { flex-wrap: wrap; gap: 6px 8px; }
   .save-editor-header-actions { gap: 6px; margin-left: auto; }
@@ -362,7 +362,7 @@
   .carryover-shell { height: 100%; }
   .save-add-unit-fields, .carryover-slot-row { grid-template-columns: 1fr; }
 }
-@media (max-width: 900px) and (max-height: 740px) {
+@media (max-width: 900px) and (max-height: 740px), (max-width: 1099.95px) and (max-height: 480px) {
   .save-editor-header { padding: 5px 10px; }
   .save-editor-header .record-tool { min-height: 30px; }
   .save-file-info { display: none; }
@@ -531,7 +531,7 @@
 
 /* Side by side (every desktop width): the three cards of the row are equally wide in both modes (they are already as
    tall as the row). */
-@media (min-width: 761px) and (min-height: 481px), (min-width: 961px) {
+@media (min-width: 761px) and (min-height: 480.05px), (min-width: 1100px) {
   .patch-workspace {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -599,14 +599,14 @@ summary:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .release-card[data-patch-choices="false"] :is(.selector-grid, .font-preview-row, .patch-note-toggle, .release-facts) { display: none; }
 .release-card .card-heading h3 { display: block; }
 #release-heading { white-space: nowrap; }
-@media (min-width: 761px) and (max-width: 1100px) and (min-height: 481px), (min-width: 961px) and (max-width: 1100px) {
+@media (min-width: 761px) and (max-width: 1100px) and (min-height: 480.05px), (min-width: 1100px) and (max-width: 1100px) {
   .card-heading h3, .zone-heading h3 { font-size: var(--fs-primary); }
   .release-card .card-heading { min-height: calc(1.6 * var(--fs-label) + 10px); }
 }
-@media (min-width: 761px) and (max-width: 1100px) and (min-height: 481px), (min-width: 961px) and (max-width: 1100px), (max-width: 960px) and (max-height: 480px) and (min-width: 520px) {
+@media (min-width: 761px) and (max-width: 1100px) and (min-height: 480.05px), (min-width: 1100px) and (max-width: 1100px), (max-width: 1099.95px) and (max-height: 480px) and (min-width: 520px) {
   #workflowPatchState { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); }
 }
-@media (max-width: 960px) and (max-height: 480px) and (min-width: 520px) {
+@media (max-width: 1099.95px) and (max-height: 480px) and (min-width: 520px) {
   .release-card .card-heading { min-height: calc(1.6 * var(--fs-label) + 8px); }
 }
 .workflow-language { border: 0; padding: 0; margin: 8px 0; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
@@ -906,13 +906,13 @@ body[data-view="setup"] #patchWorkspace .zone-state:is(.is-working, .is-ready, .
 body[data-view="setup"] #patchWorkspace :is(.zone-state.is-complete, .state-chip.is-ready) { color: #2c6045; background: #c5dfcc; }
 body[data-view="setup"] #patchWorkspace .zone-state.is-error { color: #873a37; background: #efd4ce; }
 body[data-view="setup"] #patchWorkspace .zone-state.is-personal { color: #4f5b6b; background: #d4dae2; }
-@media (max-width: 1000px) and (min-width: 761px) and (min-height: 481px), (max-width: 1000px) and (min-width: 961px) {
+@media (max-width: 1000px) and (min-width: 761px) and (min-height: 480.05px) {
   body[data-view="setup"] .workflow-zone { padding: 16px 12px; }
   body[data-view="setup"] .patch-workspace { gap: 10px; padding-inline: 16px; }
   body[data-view="setup"] :is(.card-heading, .zone-heading) h3 { font-size: 13px; }
   body[data-view="setup"] :is(.zone-state, .state-chip) { font-size: 10px; padding-inline: 4px; }
 }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   body[data-view="setup"] .site-header { padding: 12px 15px; }
   body[data-view="setup"] .patch-section { padding: 22px 12px 30px; }
   body[data-view="setup"] .patch-console { border-radius: 18px 18px 25px 25px; padding-bottom: 25px; }
@@ -959,16 +959,16 @@ body[data-mode="editor"] .release-card .release-facts { display: none; }
 .workflow-link:disabled { opacity: .5; cursor: default; }
 .source-zone .file-button { min-height: 44px; margin-top: 8px; padding-block: 8px; border-radius: 8px; line-height: 1.25; }
 body[data-view="save"] .patch-workspace { display: grid; grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr); }
-@media (max-width: 760px) and (min-height: 481px), (max-width: 519px) {
+@media (max-width: 760px) and (min-height: 480.05px), (max-width: 519px) {
   body[data-view="setup"] #editorSourceRegion { order: 1; grid-column: 1 / -1; }
   body[data-view="setup"] #releaseRegion { order: 2; grid-column: 1 / -1; }
   body[data-view="setup"] #editorEntryRegion { order: 3; grid-column: 1 / -1; }
 }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   .workflow-save { padding: 12px; gap: 8px; }
   .workflow-language { margin-block: 8px; gap: 6px; }
 }
-@media (max-width: 960px) and (max-height: 480px) and (min-width: 520px) {
+@media (max-width: 1099.95px) and (max-height: 480px) and (min-width: 520px) {
   #editorSourceSelection:not([hidden]) { display: flex !important; }
   #editorSourceSelection .file-type, #editorSourceSelection .file-check { display: none; }
   /* Two columns on a low screen: the progress, the downloads or a notice on the right, everything else in its own
@@ -1124,7 +1124,7 @@ body[data-mode="editor"] #patchRegion {
    top rows out of the card: the centring gives way. On the setup step, the only place the card is shown, it grows
    with its content instead of scrolling (body[data-view="setup"] .workflow-zone above), so this is what holds before
    the step is known. */
-@media (min-width: 761px) and (min-height: 481px), (min-width: 961px) {
+@media (min-width: 761px) and (min-height: 480.05px), (min-width: 1100px) {
   .source-zone.workflow-zone {
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -1171,7 +1171,7 @@ body[data-mode="editor"] #patchRegion {
 }
 
 /* The file chip of a chosen folder keeps its place before and after a folder is chosen, so that choosing one moves nothing. */
-@media (min-width: 761px) and (min-height: 481px), (min-width: 961px) {
+@media (min-width: 761px) and (min-height: 480.05px), (min-width: 1100px) {
   .source-zone .file-selection[hidden] {
     display: grid !important;
     visibility: hidden;
@@ -1640,7 +1640,7 @@ body[data-view="editor"] .editor-region {
 }
 
 /* The complete phone footer uses two compact rows, including migration. */
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   body[data-view="editor"] .editor-footer {
     grid-template-columns: minmax(0,1fr) auto;
     grid-template-areas: "presets presets" "status export";
@@ -1713,7 +1713,7 @@ body[data-view="editor"] .editor-region {
 
 /* Narrow screens ---------------------------------------------------------------------------------- */
 
-@media (max-width: 980px) {
+@media (max-width: 980px), (max-width: 1099.95px) and (max-height: 480px) {
   .mode-setup-toggle .toggle-long {
     display: none;
   }
@@ -1723,7 +1723,7 @@ body[data-view="editor"] .editor-region {
   }
 }
 
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   /* The tabs share their row only with the record notice's badge. The unused-records switch only matters for the list,
      so it shows (on a line of its own) only while the list is on screen. */
   .editor-tab-row {
@@ -1942,14 +1942,14 @@ body[data-view="editor"] .editor-region {
 
 /* The smallest phones: the entry card's general hint gives way while no file is open (the folder card above says the
    same in its heading); once a file is open the card names it. */
-@media (max-width: 760px) and (max-height: 640px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px) and (max-height: 640px), (max-width: 1099.95px) and (max-height: 480px) {
   .editor-entry .editor-entry-note {
     display: none;
   }
 }
 
 /* A phone lower than 700px keeps the origin line and drops the line under it (the save button says what saving makes). */
-@media (max-width: 760px) and (max-height: 700px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px) and (max-height: 700px), (max-width: 1099.95px) and (max-height: 480px) {
   body[data-view="editor"] .origin-note {
     display: none;
   }
@@ -2153,7 +2153,7 @@ body[data-view="editor"] .editor-region {
 
 /* A phone held upright can get more pages than its row holds (with the weapon preview open, one field a page). The buttons
    keep a width a finger can hit and the row scrolls sideways; the script keeps the chosen page's button on screen. */
-@media (max-width: 760px) and (min-height: 481px), (max-width: 519px) {
+@media (max-width: 760px) and (min-height: 480.05px), (max-width: 519px) {
   .editor-page-switch { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
   .editor-page-button { min-width: 44px; }
 }
@@ -3732,7 +3732,7 @@ body[data-view="editor"] .editor-region {
 }
 
 /* Medium: the list stays beside the record; the page switch shares the record bar's row. */
-@media (min-width: 761px) and (max-width: 1099px) and (min-height: 481px), (min-width: 961px) and (max-width: 1099px), (min-width: 761px) and (max-height: 719px) and (min-height: 481px), (min-width: 961px) and (max-height: 719px) {
+@media (min-width: 761px) and (max-width: 1099px) and (min-height: 480.05px), (min-width: 761px) and (max-height: 719px) and (min-height: 480.05px), (min-width: 1100px) and (max-height: 719px) {
   .editor-data-panel {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -3766,7 +3766,7 @@ body[data-view="editor"] .editor-region {
 
 /* Narrow: one thing at a time ------------------------------------------------------------------------ */
 
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   .editor-data-panel {
     gap: 4px;
     --edge: 3px;
@@ -3888,7 +3888,7 @@ body[data-view="editor"] .editor-region {
 }
 
 /* A phone held sideways: the tabs make a rail on the left and the page switch joins the record bar. */
-@media (max-width: 960px) and (max-height: 480px) and (min-width: 520px) {
+@media (max-width: 1099.95px) and (max-height: 480px) and (min-width: 520px) {
   body[data-view="editor"] { height: 100dvh; min-height: 0; overflow: hidden; }
   body[data-view="editor"] .editor-workspace {
     display: grid;
@@ -3994,6 +3994,22 @@ body[data-view="editor"] .editor-region {
     flex: 0 0 auto;
   }
 
+  /* The side on which more page buttons wait fades out, so a cut row does not read as the whole row. */
+  .editor-page-switch[data-more="end"] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
+  }
+
+  .editor-page-switch[data-more="start"] {
+    -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to left, #000 calc(100% - 32px), transparent);
+  }
+
+  .editor-page-switch[data-more="start end"] {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  }
+
   /* The list page: the search and the list's tools share one row, so the list itself keeps the height. */
   .record-pane {
     display: grid;
@@ -4007,6 +4023,13 @@ body[data-view="editor"] .editor-region {
   .record-pane > .record-filter-chips { grid-column: 1 / -1; grid-row: 2; margin-top: 4px; }
   .record-pane > .record-bulk-note { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
   .record-pane > .record-list { grid-column: 1 / -1; grid-row: 4; margin-top: 6px; }
+
+  /* The count stands on two lines there and leaves its width to the search. */
+  .record-actions .record-count {
+    max-width: 5em;
+    white-space: normal;
+    line-height: 1.15;
+  }
 
   /* The status and the save button stand under the tabs, so the record keeps the window's height. */
   .editor-footer {
@@ -4072,7 +4095,7 @@ body[data-view="editor"] .editor-region {
 }
 
 /* A phone held sideways: the three cards stand side by side as on a desktop (the window is wide but low). */
-@media (max-width: 960px) and (max-height: 480px) and (min-width: 520px) {
+@media (max-width: 1099.95px) and (max-height: 480px) and (min-width: 520px) {
   .patch-workspace {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -4109,7 +4132,7 @@ body[data-view="editor"] .editor-region {
 }
 
 /* A phone held sideways: the header and the bar above the editor keep to one line each. */
-@media (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 1099.95px) and (max-height: 480px) {
   body[data-view="editor"] .mode-bar {
     flex-wrap: nowrap;
   }
@@ -4120,9 +4143,15 @@ body[data-view="editor"] .editor-region {
   }
 }
 
-@media (max-width: 960px) and (max-height: 480px) and (min-width: 520px) {
+@media (max-width: 1099.95px) and (max-height: 480px) and (min-width: 520px) {
   .editor-footer { flex-direction: row; }
   .editor-footer .editor-status { flex: 1 1 0; min-width: 0; }
+}
+
+/* A wide phone on its side has room for four weapon fields in a row, so a page holds more of them. */
+@media (max-width: 1099.95px) and (max-height: 480px) and (min-width: 800px) {
+  #weaponEditorPanel .editor-game-screen .weapon-detail-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #weaponEditorPanel .editor-game-screen .weapon-detail-grid > label:not(.weapon-critical-field):has(select) { grid-column: span 2; }
 }
 
 /* Help popover (top layer) ----------------------------------------------------------------------- */
@@ -5133,7 +5162,7 @@ html:has(#editorAiDialog[open]) { overflow: hidden; }
   .editor-data-panel[data-auto-pages] .unit-core-panel h4 { display: flex; }
 }
 /* On a phone the heading text beside this button is hidden, so the gap that kept them apart would push it under the list. */
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   #unitEditorPanel[data-auto-pages] #unitFlagToggle { margin-left: 0; }
 }
 .editor-data-panel[data-auto-pages] .unit-runtime-gauge { display: none; }
@@ -5199,7 +5228,7 @@ html:has(#editorAiDialog[open]) { overflow: hidden; }
   #unitEditorPanel[data-auto-pages] #unitStatsForm:not([data-unit-preview="stacked"]):has(#unitAnimationPanel:not([hidden])):has(.unit-special-list.has-flags) .unit-core-grid input { --ed-pad:2px; font-size:11px; }
   #unitEditorPanel[data-auto-pages] #unitStatsForm:not([data-unit-preview="stacked"]):has(#unitAnimationPanel:not([hidden])) .unit-terrain-panel { grid-template-columns:minmax(0,1fr); }
 }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   .editor-data-panel[data-auto-pages] .unit-image-panel { min-height: 72px; }
   .editor-data-panel[data-auto-pages] .unit-image-panel canvas { max-height: 72px; }
   .editor-data-panel[data-auto-pages] .unit-flag-grid .editor-diff-reset.is-empty,
@@ -5279,7 +5308,7 @@ html:has(#editorAiDialog[open]) { overflow: hidden; }
 .scenario-entity-choice > span:empty { display: none; }
 .weapon-game-screen:not(:has(.weapon-animation-panel:not([hidden]))) { grid-template-columns: minmax(0,1fr); grid-template-rows: max-content max-content max-content minmax(0,1fr); grid-template-areas: "note" "detail" "terrain" "owners"; }
 .weapon-scope-note { padding: 3px 6px; font-size: 11px; }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   .editor-data-panel[data-editor-type] .editor-game-screen { --ed-primary: 13px; --ed-pad: 2px; }
   /* Keep related unit and weapon fields in readable rows on narrow screens. */
   .editor-data-panel .editor-game-screen .unit-vitals-grid { flex-wrap: nowrap; align-items: center; padding-block: 4px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-color: #41785a #06101a; gap: 6px; }
@@ -5491,7 +5520,7 @@ html:has(#editorAiDialog[open]) { overflow: hidden; }
 .user-guide-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .user-guide-footer > span { font-size: 13px; font-variant-numeric: tabular-nums; }
 .user-guide-footer button:disabled { opacity: .4; cursor: default; }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   .site-header .brand-copy strong { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .site-header .compatibility:not(.is-unsupported) {
     position: absolute;
@@ -5579,7 +5608,7 @@ html:has(#editorAiDialog[open]) { overflow: hidden; }
 .reward-pager span { font-size: 12px; }
 .reward-details summary { height: 32px; display: grid; align-items: center; box-sizing: border-box; padding: 0 7px; border: 1px solid #3c8193; font-size: 12px; cursor: pointer; white-space: nowrap; }
 .reward-explanation { position: absolute; z-index: 20; top: calc(100% + 4px); right: 0; width: min(400px,90vw); max-height: var(--reward-help-max-height,max(80px,calc(100dvh - 220px))); box-sizing: border-box; padding: 10px; border: 1px solid #3c8193; background: #061425; overflow-y: auto; box-shadow: 0 4px 16px #0008; }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   .editor-reward-panel, .editor-terrain-panel { grid-template-columns: minmax(100px,30%) minmax(0,1fr); }
   .reward-toolbar { padding: 4px; gap: 4px; }
   .effect-record-rail { padding: 4px; gap: 4px; }
@@ -5593,7 +5622,7 @@ html:has(#editorAiDialog[open]) { overflow: hidden; }
 .editor-reward-panel[data-compact="true"] .reward-pair label { font-size: 11px; gap: 2px; }
 .editor-reward-panel[data-compact="true"] #rewardSummary { margin: 4px 0 0; font-size: 12px; }
 /* A short reward view reserves a single footer row before deciding whether a second pair fits. */
-@media (min-width: 761px) and (min-height: 481px), (min-width: 961px) {
+@media (min-width: 761px) and (min-height: 480.05px), (min-width: 1100px) {
 body[data-view="editor"]:has(.editor-effect-panel[data-compact="true"]:not([hidden])) .editor-footer {
   display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1.2fr);
   grid-template-areas: "status save load export"; gap: 4px;
@@ -5629,11 +5658,15 @@ body[data-view="editor"]:has(.editor-effect-panel[data-compact="true"]:not([hidd
 .scenario-explanation-content { display: grid; gap: 8px; }
 .scenario-toolbar .scenario-explanation-content p { margin: 0; }
 .scenario-explanation-pager { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+/* A paragraph longer than the popup scrolls under the page and close buttons instead of pushing them off its end. */
+.reward-explanation > .scenario-explanation-pager { position: sticky; bottom: -10px; padding-block: 6px 10px; margin-block: 2px -10px; background: inherit; }
+/* A closed explanation keeps no box: one pinned under the header would still be measured below the screen. */
+#scenarioEditorPanel details:not([open]) > .reward-explanation { display: none; }
 .scenario-explanation-pager[hidden], .scenario-explanation-content > [hidden], .scenario-explanation-pager > [hidden] { display: none; }
 .scenario-explanation-pager button { min-width: 36px; min-height: 36px; padding: 0 8px; border: 1px solid #3c8193; background: #061425; color: #effcf8; font-size: var(--fs-help); }
 .scenario-explanation-pager button:last-child { margin-left: auto; }
 .scenario-explanation-pager span { font-size: var(--fs-help); white-space: nowrap; }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   .terrain-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 8px; }
   .terrain-toolbar > label { grid-column: 1 / -1; }
   .terrain-card { padding: 8px; }
@@ -5816,7 +5849,7 @@ body[data-view="editor"]:has(.editor-effect-panel[data-compact="true"]:not([hidd
 .scenario-inspector [aria-invalid="true"] { border-color: #ff8d8d; }
 .scenario-view-pager { display: flex; gap: 3px; }
 .scenario-view-pager[hidden] { display: none; }
-@media (max-width: 759px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 759px), (max-width: 1099.95px) and (max-height: 480px) {
   .scenario-toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 3px; padding: 3px; }
   #scenarioSelector,.scenario-mode-row { grid-column:1/-1; }
   .scenario-dialogue-panel { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(72px,28%) minmax(0,1fr); }
@@ -5876,7 +5909,7 @@ body[data-view="editor"]:has(.editor-effect-panel[data-compact="true"]:not([hidd
 .scenario-palette-grid span { font-size: 11px; line-height: 14px; }
 .scenario-palette-grid button[aria-pressed="true"] { color: #04120d; border-color: #a3e56b; background: #a3e56b; }
 .scenario-palette-note { margin: 0; font-size: 11px; line-height: 1.4; }
-@media (max-width: 759px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 759px), (max-width: 1099.95px) and (max-height: 480px) {
   .scenario-tile-picker { padding: 8px; }
   .scenario-palette-grid { gap: 4px; }
   .scenario-palette-grid button { min-height: 56px; }
@@ -6014,7 +6047,7 @@ body[data-view="setup"] #editorSourceRegion .message-panel.is-error p{color:#596
 .save-name-panel label[hidden] { display:none; }
 .save-name-panel small { font-size:10px; }
 .save-name-panel .save-field-message { grid-column:2/-1; color:#ffb5a5; }
-@media (min-width:901px) {
+@media (min-width:901px) and (min-height:480.05px), (min-width:1100px) {
  .save-name-panel { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px; }
  .save-name-panel .save-help { grid-column:1/-1; }
 }
@@ -6027,7 +6060,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 .editor-misc-panel > #fCampaignSourcePanel { grid-column:1/-1; grid-template-columns:minmax(0,1fr) auto; gap:3px 6px; }
 #fCampaignSourcePanel > h3 { align-self:center; }
 #fCampaignSourcePanel > p,#fCampaignSourcePanel > progress { grid-column:1/-1; }
-@media (min-width:761px) and (min-height:481px), (min-width:961px) {
+@media (min-width:761px) and (min-height:480.05px), (min-width:1100px) {
  .editor-misc-panel > #fCampaignSourcePanel { grid-column:auto; }
  .editor-misc-panel:has(> #fCampaignSourcePanel:not([hidden])) > .srw4-source-panel { grid-column:span 2; }
 }
@@ -6061,7 +6094,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 .editor-data-panel .unit-weapon-number-grid > .unit-weapon-critical-field { white-space: normal; }
 .editor-data-panel .unit-weapon-number-grid > .unit-weapon-critical-field .unit-weapon-value select { inline-size:100%; min-inline-size:0; width:100%; padding-inline:4px; }
 .editor-data-panel .unit-weapon-number-grid > .unit-weapon-critical-field .critical-applied-value { grid-column: 1 / -1; }
-@media (max-width:760px), (max-width:960px) and (max-height:480px) {
+@media (max-width:760px), (max-width:1099.95px) and (max-height:480px) {
  .editor-data-panel #weaponStatsForm .weapon-critical-field > .editor-field-name { font-size:11px; }
 }
 
@@ -6096,7 +6129,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 .battle-timeline-inspect output { font-size:10px; line-height:13px; max-height:40px; overflow:auto; }
 /* Desktop weapon workspace: one screen, with space reclaimed when preview is OFF.
    The measured packer remains responsible for phones and narrow windows. */
-@media (min-width:900px) and (min-height:481px), (min-width:961px) {
+@media (min-width:900px) and (min-height:480.05px), (min-width:1100px) {
  body[data-view="editor"] .patch-section { padding-inline:12px; }
  body[data-view="editor"] .editor-workspace { position:relative; }
  body[data-view="editor"] .editor-footer { grid-template-columns:minmax(160px,1fr) auto minmax(150px,210px); grid-template-areas:"status presets export"; }
@@ -6439,7 +6472,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 .scenario-placement-rail #scenarioDeploymentSelector[size] { flex:1; height:0; min-height:120px; background:#061425; color:#effcf8; border:1px solid #3c8193; font-size:12px; }
 #scenarioEntityArt .entity-art { display:flex; align-items:center; gap:10px; }
 #scenarioEntityArt :is(canvas,img) { display:block; width:48px; height:48px; object-fit:contain; image-rendering:pixelated; }
-@media(max-width:1000px) {
+@media(max-width:1000px), (max-width:1099.95px) and (max-height:480px) {
  .editor-scenario-panel[data-mode="placement"] .scenario-workarea { grid-template-columns:minmax(0,1fr) 260px; }
  .editor-scenario-panel[data-mode="placement"] .scenario-placement-rail { display:grid; grid-column:1/-1; grid-template-columns:106px minmax(0,1fr); grid-template-rows:auto 76px; gap:6px; height:112px; max-height:none; box-sizing:border-box; }
  .scenario-placement-rail > strong { grid-column:1/-1; }
@@ -6447,7 +6480,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
  .scenario-placement-rail #scenarioEntityArt { grid-column:1; grid-row:2; }
  .scenario-placement-rail #scenarioDeploymentSelector[size] { grid-column:2; grid-row:2; height:76px; min-height:0; }
 }
-@media(max-width:759px), (max-width:960px) and (max-height:480px) {
+@media(max-width:759px), (max-width:1099.95px) and (max-height:480px) {
  .editor-scenario-panel[data-mode="placement"] .scenario-workarea { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr) auto; }
  .editor-scenario-panel[data-mode="placement"] .scenario-placement-rail { display:grid; flex:0 0 120px; height:120px; grid-template-columns:minmax(0,1fr) auto; grid-template-rows:22px minmax(0,1fr); padding:4px; gap:4px; border-right:0; border-bottom:1px solid #26778a; }
  .scenario-placement-rail > strong { grid-column:1; grid-row:1; align-self:center; font-size:11px; }
@@ -6505,7 +6538,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 .srw4-source-previews{display:flex;gap:8px;align-items:center}.srw4-source-previews figure{margin:0;text-align:center}.srw4-source-icon{width:32px;height:32px;image-rendering:pixelated;background:#151c2a}.srw4-source-previews figcaption{font-size:.68rem;white-space:nowrap}
 
 /* Keep desktop map rows compact while showing unit and pilot separately. */
-@media (min-width: 760px) and (min-height: 481px), (min-width: 961px) {
+@media (min-width: 760px) and (min-height: 480.05px), (min-width: 1100px) {
  #scenarioEditorPanel[data-mode="placement"] .scenario-placement-rail #scenarioDeploymentSelector[size] { display:none; }
  #scenarioEditorPanel[data-mode="placement"] .scenario-placement-list { display:block; flex:1; min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; border:1px solid #3c8193; }
  #scenarioEditorPanel[data-mode="placement"] .scenario-placement-list button { display:grid; grid-template-columns:36px minmax(0,1fr) minmax(0,1fr); align-items:center; gap:4px; box-sizing:border-box; width:100%; height:24px; min-height:24px; padding:1px 4px; border:0; border-bottom:1px solid #245363; background:#061425; color:#d5ebe7; text-align:left; font:inherit; font-size:11px; line-height:1.2; cursor:pointer; }
@@ -6516,15 +6549,15 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
  #scenarioEditorPanel[data-mode="placement"] .scenario-placement-art { display:flex; width:36px; align-items:center; justify-content:center; overflow:hidden; }
  #scenarioEditorPanel[data-mode="placement"] .scenario-placement-art :is(canvas,img) { display:block; max-width:18px; max-height:20px; object-fit:contain; image-rendering:pixelated; }
 }
-@media (min-width: 1001px) {
+@media (min-width: 1001px) and (min-height: 480.05px), (min-width: 1100px) {
  #scenarioEditorPanel[data-mode="placement"] .scenario-workarea { grid-template-columns:clamp(270px,22vw,340px) minmax(0,1fr) clamp(330px,27vw,460px); }
 }
-@media (min-width: 760px) and (max-width: 1000px) and (min-height: 481px), (min-width: 961px) and (max-width: 1000px) {
+@media (min-width: 760px) and (max-width: 1000px) and (min-height: 480.05px) {
  #scenarioEditorPanel[data-mode="placement"] .scenario-placement-list { grid-column:2; grid-row:2; }
 }
 
 /* Shape-aware map layout keeps the whole map visible and leaves the sides usable. */
-@media (min-width:760px) and (min-height:481px), (min-width:961px) {
+@media (min-width:760px) and (min-height:480.05px), (min-width:1100px) {
  #scenarioEditorPanel .scenario-toolbar { padding:5px 6px; gap:4px; }
  #scenarioEditorPanel .scenario-mode-row { gap:4px; }
  #scenarioEditorPanel .scenario-context-row { gap:4px; }
@@ -6535,12 +6568,12 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
  #scenarioEditorPanel[data-mode="placement"][data-map-shape="wide"] .scenario-map-area { grid-column:2; grid-row:1 / 3; }
  #scenarioEditorPanel[data-mode="placement"][data-map-shape="wide"] .scenario-inspector { grid-column:1; grid-row:2; min-height:0; overflow:auto; padding:5px; gap:5px; border-left:0; border-top:1px solid #26778a; }
 }
-@media (max-width:759px), (max-width:960px) and (max-height:480px) {
+@media (max-width:759px), (max-width:1099.95px) and (max-height:480px) {
  #scenarioEditorPanel[data-mode="placement"] .scenario-placement-rail { flex-basis:92px; height:92px; }
 }
 
 /* Mobile placement: map first, compact icon strip, editable selection below. */
-@media (max-width:759px), (max-width:960px) and (max-height:480px) {
+@media (max-width:759px), (max-width:1099.95px) and (max-height:480px) {
  #scenarioEditorPanel[data-mobile-split="true"][data-mode="placement"] .scenario-workarea { display:grid; grid-template-columns:minmax(0,1fr) 43px; grid-template-rows:minmax(0,1fr) auto; }
  #scenarioEditorPanel[data-mobile-split="true"][data-mode="placement"] .scenario-map-area { grid-column:1; grid-row:1; padding:3px; gap:2px; }
  #scenarioEditorPanel[data-mobile-split="true"][data-mode="placement"] .scenario-placement-rail { display:flex; grid-column:2; grid-row:1; width:43px; height:auto; min-height:0; padding:3px 1px; gap:0; border-left:1px solid #26778a; border-bottom:0; }
@@ -6570,7 +6603,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 /* A phone held sideways is too low for the toolbar, the placement list and the map one above the other. The scenario
    and the map tools share a row, the list stands beside the map, and the work area is as tall as the panel (176px at
    least): the panel scrolls it into view, and the lists inside hand a swipe on to the panel once they reach their end. */
-@media (max-width:960px) and (max-height:480px) and (min-width:520px) {
+@media (max-width:1099.95px) and (max-height:480px) and (min-width:520px) {
  #scenarioEditorPanel { overflow-y:auto; overscroll-behavior:contain; }
  #scenarioEditorPanel .scenario-toolbar { flex:0 0 auto; }
  #scenarioEditorPanel :is(#scenarioSelector,.scenario-mode-row) { grid-column:auto; }
@@ -6586,7 +6619,7 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
  #scenarioEditorPanel[data-mode="placement"][data-paged="true"][data-page="fields"] .scenario-inspector { grid-row:1 / -1; }
 }
 
-@media (min-width:760px) and (min-height:481px), (min-width:961px) {
+@media (min-width:760px) and (min-height:480.05px), (min-width:1100px) {
  #scenarioEditorPanel[data-mode="placement"][data-map-shape="wide"] .scenario-inspector :is(input,select,button) { min-height:26px; height:26px; font-size:11px; padding:2px 4px; }
  #scenarioEditorPanel[data-mode="placement"][data-map-shape="wide"] #scenarioDeploymentFields { gap:3px; }
  #scenarioEditorPanel[data-mode="placement"][data-map-shape="wide"] .scenario-combat-rewards { gap:2px; padding-top:2px; }
@@ -6600,8 +6633,8 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
 .srw4-source-asset strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }
 .misc-help > summary { cursor:pointer; font-size:12px; color:var(--ed-cyan,#9cdce5); }
 .misc-help p { margin:4px 0; }
-@media (max-width:1000px) { .editor-misc-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-@media (max-width:760px), (max-width:960px) and (max-height:480px) { .editor-misc-panel { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:1000px), (max-width:1099.95px) and (max-height:480px) { .editor-misc-panel { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:760px), (max-width:1099.95px) and (max-height:480px) { .editor-misc-panel { grid-template-columns:minmax(0,1fr); } }
 @media (max-width:600px) { .srw4-source-known { grid-template-columns:repeat(4,minmax(0,1fr)); } .srw4-source-panel { grid-template-columns:minmax(0,1fr); } .srw4-source-tools { grid-column:1; } }
 .misc-example-button { display:inline-flex; align-items:center; gap:3px; min-height:24px; padding:1px 3px; font-size:10px; white-space:nowrap; }
 .misc-example-button[hidden] { display:none; }
@@ -6663,13 +6696,13 @@ body[data-view="editor"]:has(#miscEditorPanel:not([hidden])) { height:100dvh; mi
  #unitEditorPanel[data-editor-desktop] #unitStatsForm:has(#unitAnimationPanel:not([hidden])) { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr); grid-template-rows:minmax(150px,1fr) auto auto auto auto; grid-template-areas:"preview weapons weapons" "vitals weapons weapons" "core weapons weapons" "abilities weapons weapons" "terrain weapons weapons"; }
 }
 
-@media (min-width:760px) and (min-height:481px), (min-width:961px) {
+@media (min-width:760px) and (min-height:480.05px), (min-width:1100px) {
  #unitStatsForm:is([data-unit-preview="stacked"],[data-unit-preview="desktop"],[data-unit-preview="mobile-stack"]) .unit-weapon-workarea[data-weapon-detail="open"] { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(80px,.8fr) minmax(120px,1fr); }
  #unitStatsForm:is([data-unit-preview="stacked"],[data-unit-preview="desktop"],[data-unit-preview="mobile-stack"]) .unit-weapon-workarea[data-weapon-detail="open"] > .unit-weapon-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
  #unitStatsForm:is([data-unit-preview="stacked"],[data-unit-preview="desktop"],[data-unit-preview="mobile-stack"]) .unit-weapon-detail button.unit-weapon-detail-back { display:none; }
 }
 
-@media (max-width:759px), (max-width:960px) and (max-height:480px) {
+@media (max-width:759px), (max-width:1099.95px) and (max-height:480px) {
  #unitStatsForm[data-unit-preview="mobile-stack"] .unit-vitals-panel { min-height:0; height:auto; }
  #unitStatsForm[data-unit-preview="mobile-stack"] .unit-weapon-workarea[data-weapon-detail="open"] { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(60px,.7fr) minmax(120px,1fr); }
  #unitStatsForm[data-unit-preview="mobile-stack"] .unit-weapon-workarea[data-weapon-detail="open"] > .unit-weapon-list { display:grid; grid-template-columns:minmax(0,1fr); }
@@ -6685,7 +6718,7 @@ body[data-view="editor"] .patch-workspace { gap:3px; padding-block:3px; }
 body[data-view="editor"] .mode-setup-toggle { min-height:30px; padding-block:0; }
 body[data-view="editor"] .editor-workspace { gap:3px; }
 body[data-view="editor"] .editor-tab-row > .editor-tab { min-height:32px; padding-block:2px; }
-@media (max-width:760px), (max-width:960px) and (max-height:480px) {
+@media (max-width:760px), (max-width:1099.95px) and (max-height:480px) {
  body[data-view="editor"] .mode-setup-toggle { min-height:32px; }
  body[data-view="editor"] .editor-tab-row > .editor-tab { min-height:34px; }
 }
@@ -6715,11 +6748,11 @@ body[data-view="editor"] .editor-tab-row > .editor-tab { min-height:32px; paddin
 
 /* Compact setup & save vertical budget (isolated block to avoid conflicts with landscape media edits). */
 .site-header .brand-copy span { white-space: nowrap; font-size: 11px; }
-@media (min-width: 761px) and (max-width: 1120px) and (min-height: 481px) {
+@media (min-width: 761px) and (max-width: 1120px) and (min-height: 480.05px) {
   .site-header { gap: 16px; }
   .site-header .local-pill { display: none; }
 }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   .site-header { min-height: 48px; padding: 8px 12px; gap: 8px; }
   .site-header .brand-copy strong { font-size: 13.5px; }
   .site-header .header-status { gap: 5px; }
@@ -6771,7 +6804,7 @@ body[data-view="setup"] #editorEntryRegion .workflow-action-item.is-skip { paddi
 body[data-view="setup"] #editorEntryRegion .workflow-action-desc { font-size: 11px; line-height: 1.3; }
 body[data-view="setup"] .saturn-mini-frame { transform: scale(0.84); transform-origin: top center; margin-top: 4px; margin-bottom: -18px; }
 
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   body[data-view="setup"] .patch-section { padding: 8px 10px 14px; }
   body[data-view="setup"] .patch-console { padding-bottom: 10px; border-radius: 14px 14px 18px 18px; }
   body[data-view="setup"] .patch-console::after { margin-inline: 14px; padding-top: 6px; font-size: 8px; }
@@ -6867,7 +6900,7 @@ body[data-view="save"] .editor-budget-row[data-state="error"] progress::-webkit-
 body[data-view="save"] .editor-budget-row[data-state="error"] progress::-moz-progress-bar { background: #ff7b6b; }
 body[data-view="save"] .editor-budget-details #editorStorageNote { margin: 6px 0 0; font-size: 11px; color: #9eb6c3; line-height: 1.35; }
 body[data-view="save"] .editor-budget-details #editorStorageNote:empty { display: none; }
-@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+@media (max-width: 760px), (max-width: 1099.95px) and (max-height: 480px) {
   body[data-view="save"] .editor-budget-grid { grid-template-columns: minmax(0, 1fr); gap: 3px; }
   body[data-view="save"] .editor-budget-details > summary { min-height: 44px; }
   body[data-view="save"] .save-auto-carryover summary { min-height: 44px; display: flex; align-items: center; gap: 6px; list-style: none; }

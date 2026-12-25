@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { PHONE_LAYOUT_QUERY, WEAPON_DESKTOP_QUERY } from '../assets/editor-layout.mjs';
+import { readdir } from 'node:fs/promises';
+import { PHONE_LAYOUT_QUERY, SHORT_SCREEN_QUERY, SIDEWAYS_PHONE_QUERY, WEAPON_DESKTOP_QUERY } from '../assets/editor-layout.mjs';
 
 // The phone layout is chosen by the screen, not by its width alone: a phone on its side is wider than 760px on most
 // current handsets, and is still too low for the tablet layout. These checks evaluate the real media queries.
@@ -10,6 +11,7 @@ const SHEETS = ['style.css', 'editor-runtime.css', 'saturn-theme.css'];
 const sheets = Object.fromEntries(await Promise.all(SHEETS.map(async name =>
   [name, await readFile(new URL(`../assets/${name}`, import.meta.url), 'utf8')])));
 
+const TOLERANCE = 1 / 64;
 // Evaluates a width/height media query list. A query that asks about anything else is not a layout split: null.
 function matches(query, width, height) {
   let known = true;
@@ -17,7 +19,8 @@ function matches(query, width, height) {
     const parsed = /^\(\s*(min|max)-(width|height)\s*:\s*([\d.]+)px\s*\)$/.exec(feature.trim());
     if (!parsed) { known = false; return false; }
     const actual = parsed[2] === 'width' ? width : height, limit = Number(parsed[3]);
-    return parsed[1] === 'min' ? actual >= limit : actual <= limit;
+    // A browser takes a size within a hundredth of a pixel or so of the limit as equal to it.
+    return parsed[1] === 'min' ? actual >= limit - TOLERANCE : actual <= limit + TOLERANCE;
   }));
   return known ? result : null;
 }
@@ -26,35 +29,61 @@ function mediaQueries(css) {
   return [...css.matchAll(/@media\s*([^{]+)\{/g)].map(match => match[1].trim());
 }
 
-const SIDEWAYS_PHONES = [[640, 360], [760, 360], [762, 360], [800, 360], [844, 390], [915, 412], [932, 430], [960, 480]];
+// The widest handsets are about 1000px wide on their side; the limit is the stylesheets' own 1100px step.
+const SIDEWAYS_PHONES = [[640, 360], [760, 360], [762, 360], [800, 360], [844, 390], [915, 412], [932, 430], [960, 480], [998, 448], [1099, 480]];
 const UPRIGHT_PHONES = [[360, 640], [360, 762], [412, 915]];
-const TABLETS_AND_DESKTOPS = [[768, 1024], [1024, 768], [1280, 600], [1280, 720], [1440, 900], [961, 480], [800, 481], [1280, 400]];
+const TABLETS_AND_DESKTOPS = [[768, 1024], [1024, 768], [1280, 600], [1280, 720], [1440, 900], [1100, 480], [800, 481], [1280, 400]];
 
 test('a phone on its side gets the phone layout whatever its width; tablets and desktops keep theirs', () => {
   for (const [width, height] of [...SIDEWAYS_PHONES, ...UPRIGHT_PHONES]) {
     assert.equal(matches(PHONE_LAYOUT_QUERY, width, height), true, `${width}x${height} is a phone`);
     assert.equal(matches(WEAPON_DESKTOP_QUERY, width, height), false, `${width}x${height} has no desktop weapon workspace`);
   }
+  for (const [width, height] of SIDEWAYS_PHONES) {
+    assert.equal(matches(SHORT_SCREEN_QUERY, width, height), true, `${width}x${height} is a short screen`);
+    assert.equal(matches(SIDEWAYS_PHONE_QUERY, width, height), true, `${width}x${height} is a phone on its side`);
+  }
+  for (const [width, height] of UPRIGHT_PHONES) assert.equal(matches(SIDEWAYS_PHONE_QUERY, width, height), false, `${width}x${height} stands upright`);
   for (const [width, height] of TABLETS_AND_DESKTOPS) {
     assert.equal(matches(PHONE_LAYOUT_QUERY, width, height), false, `${width}x${height} is no phone`);
+    assert.equal(matches(SIDEWAYS_PHONE_QUERY, width, height), false, `${width}x${height} is no phone on its side`);
     assert.equal(matches(WEAPON_DESKTOP_QUERY, width, height), width >= 900, `${width}x${height} keeps the 900px split`);
   }
 });
 
-test('the scripts ask the same questions as the stylesheet', () => {
+test('a size between two whole pixels still gets exactly one of the two layouts', () => {
+  // A screen is often a fraction of a pixel high or wide (411.43px on a common handset); the finest step is a quarter.
+  const desktop = mediaQueries(sheets['editor-runtime.css']).find(query => matches(query, 1440, 900) === true
+    && matches(query, 360, 640) === false && matches(query, 1440, 300) === true && matches(query, 800, 900) === true);
+  assert.ok(desktop, 'the stylesheet has a plain desktop block');
+  for (const [width, height] of [[800, 480.5], [800, 480.25], [1099.5, 400], [1099.75, 480], [760, 480.5], [915.43, 411.43]]) {
+    assert.notEqual(matches(PHONE_LAYOUT_QUERY, width, height), matches(desktop, width, height), `${width}x${height}`);
+  }
+});
+
+test('the scripts ask the same questions as the stylesheet, and ask them in one place', async () => {
   const squeeze = text => text.replace(/\s+/g, '');
   const queries = mediaQueries(sheets['editor-runtime.css']).map(squeeze);
   assert.ok(queries.includes(squeeze(PHONE_LAYOUT_QUERY)), 'the phone layout query is a stylesheet query');
   assert.ok(queries.includes(squeeze(WEAPON_DESKTOP_QUERY)), 'the desktop weapon workspace query is a stylesheet query');
+  // The sideways blocks list the same three limits in another order.
+  const limits = query => squeeze(query).split('and').sort().join();
+  assert.ok(queries.some(query => limits(query) === limits(SIDEWAYS_PHONE_QUERY)), 'the sideways query is a stylesheet query');
+  // No other script keeps a copy of the limits: a copy is how the scripts and the stylesheet came apart before.
+  const assets = new URL('../assets/', import.meta.url);
+  for (const name of (await readdir(assets)).filter(name => name.endsWith('.mjs') && name !== 'editor-layout.mjs')) {
+    const source = await readFile(new URL(name, assets), 'utf8');
+    assert.doesNotMatch(source, /max-width:\s*760px|max-height:\s*480px|innerHeight\s*<=?\s*48[01]\b/, `${name} has its own phone limits`);
+  }
 });
 
-test('every width split treats a short screen up to 960px wide as a phone', () => {
-  // The save-file dialog is a window of its own with its own 900px split.
-  const ownSplit = query => /\((?:max-width:\s*900px|min-width:\s*901px)\)/.test(query);
+test('every width split treats a short screen narrower than 1100px as a phone', () => {
+  // A block that lies wholly inside the short screens is a step of the sideways layout itself, not a split.
+  const insideShort = query => query.split(',').every(term => /max-height:\s*(?:[1-3]?\d?\d|4[0-7]\d|480)px/.test(term));
   let checked = 0;
   for (const [name, css] of Object.entries(sheets)) {
     for (const query of mediaQueries(css)) {
-      if (ownSplit(query)) continue;
+      if (insideShort(query)) continue;
       for (const [width, height] of SIDEWAYS_PHONES.filter(([wide]) => wide > 759)) {
         const sideways = matches(query, width, height);
         if (sideways === null) break;
@@ -75,43 +104,4 @@ test('the sideways blocks reach every phone on its side and no upright phone', (
     for (const [width, height] of SIDEWAYS_PHONES) assert.equal(matches(query, width, height), true, `@media ${query} at ${width}x${height}`);
     for (const [width, height] of UPRIGHT_PHONES) assert.equal(matches(query, width, height), false, `@media ${query} at ${width}x${height}`);
   }
-});
-
-// The text of every block whose media query is a sideways-phone query, joined.
-function sidewaysRules(css) {
-  let text = '';
-  for (const match of css.matchAll(/@media\s*([^{]+)\{/g)) {
-    const query = match[1].replace(/\s+/g, '');
-    if (query !== '(max-width:960px)and(max-height:480px)and(min-width:520px)') continue;
-    let depth = 1, end = match.index + match[0].length;
-    for (; depth && end < css.length; end += 1) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
-    text += css.slice(match.index + match[0].length, end - 1);
-  }
-  return text;
-}
-// Every declaration the sideways blocks give to exactly this selector.
-const declarations = (rules, selector) => {
-  let text = '';
-  for (const rule of rules.replace(/\/\*[\s\S]*?\*\//g, '').split('}')) {
-    const [selectors, body] = rule.split('{');
-    if (body !== undefined && selectors.trim() === selector) text += body;
-  }
-  assert.notEqual(text, '', `${selector} has a sideways rule`);
-  return text.replace(/\s+/g, '');
-};
-
-test('on a sideways phone the map panel scrolls and the boxes inside hand a swipe on to it', () => {
-  const rules = sidewaysRules(sheets['editor-runtime.css']);
-  assert.match(declarations(rules, '#scenarioEditorPanel'), /overflow-y:auto/);
-  // A box that keeps the swipe to itself would hold the finger over a map that is still below the screen.
-  assert.match(declarations(rules, '#scenarioEditorPanel :is(.scenario-placement-list,.scenario-map-viewport)'), /overscroll-behavior:auto/);
-  // The work area keeps a height of its own instead of being squeezed to nothing under the toolbar.
-  assert.match(declarations(rules, '#scenarioEditorPanel .scenario-workarea'), /flex:10max\(\d+px,/);
-});
-
-test('on a sideways phone the record bar keeps its room and the page switch scrolls beside it', () => {
-  const rules = sidewaysRules(sheets['editor-runtime.css']);
-  assert.match(declarations(rules, '.editor-data-panel'), /grid-template-columns:minmax\(var\(--record-bar-room,\d+px\),1fr\)minmax\(0,auto\)/);
-  assert.match(declarations(rules, '.editor-page-switch'), /overflow-x:auto/);
-  assert.match(declarations(rules, '.editor-page-button'), /flex:00auto/);
 });

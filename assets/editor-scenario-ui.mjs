@@ -1,4 +1,4 @@
-import { packMeasuredGroups } from './editor-layout.mjs?v=20261113-alicecopies1&h=364cc95a';
+import { packMeasuredGroups, SHORT_SCREEN_QUERY, SIDEWAYS_PHONE_QUERY } from './editor-layout.mjs?v=20261113-alicecopies1&h=fd4d1ccf';
 import {createScenarioPlacementList} from './editor-scenario-placement-list.mjs?v=20261113-alicecopies1&h=2ac76a23';
 import { createScenarioTilePicker } from './editor-scenario-tile-picker.mjs?v=20261113-alicecopies1&h=7567af04';
 import { paintTilePreview } from './editor-map-graphics.mjs?v=20261113-alicecopies1&h=a58980b1';
@@ -26,10 +26,10 @@ const option = (value, text) => { const el = document.createElement('option'); e
 const modified = (row, fields) => row && fields.some(field => row[field] !== row.original[field]);
 const aliasText = ids => ids.length > 2 ? `${ids[0]} 외 ${ids.length - 1}개` : ids.join('·');
 const containsElement=(container,target)=>{for(let node=target;node;node=node.parentNode)if(node===container)return true;return false;};
-// The same splits as the stylesheet. The phone layout is for screens narrower than 760px and for short ones up to
-// 960px wide (a phone on its side). On its side, the placement list stands beside the map and the panel scrolls.
-const phoneLayout=()=>window.innerWidth<760||window.innerWidth<=960&&window.innerHeight<=480;
-const sidewaysLayout=()=>window.innerWidth>=520&&window.innerWidth<=960&&window.innerHeight<=480;
+// The same splits as the stylesheet. The phone layout is for screens narrower than 760px and for a phone on its side
+// (a short screen narrower than 1100px). On its side, the placement list stands beside the map and the panel scrolls.
+const phoneLayout=()=>window.innerWidth<760||window.matchMedia(SHORT_SCREEN_QUERY).matches;
+const sidewaysLayout=()=>window.matchMedia(SIDEWAYS_PHONE_QUERY).matches;
 
 export function createScenarioEditor(host) {
   const ui = Object.fromEntries(['scenarioEditorPanel', 'scenarioSelector', 'scenarioMapSelector', 'scenarioPlaneSelector',

@@ -1,4 +1,5 @@
 import { GUIDE_SECTIONS } from "./user-guide-catalog.mjs?v=20261113-alicecopies1&h=241c3d5a";
+import { PHONE_LAYOUT_QUERY } from "./editor-layout.mjs?v=20261113-alicecopies1&h=fd4d1ccf";
 
 // Read the visible workflow only. The manual never changes the user's editor session or file selection.
 const CASES = new Set(["stock", "native", "patched", "personal"]);
@@ -143,8 +144,8 @@ export function createUserGuide(doc) {
     const frame = parseFloat(figureStyle.paddingTop) + parseFloat(figureStyle.paddingBottom) + 2
       + figure.querySelector("figcaption").getBoundingClientRect().height + parseFloat(figureStyle.rowGap);
     const width = figure.clientWidth - parseFloat(figureStyle.paddingLeft) - parseFloat(figureStyle.paddingRight);
-    // The dialog's margin follows the stylesheet's phone layout (narrow, or short and up to 960px wide).
-    const phone = window.innerWidth <= 760 || (window.innerWidth <= 960 && window.innerHeight <= 480);
+    // The dialog's margin follows the stylesheet's phone layout (narrow, or a phone on its side).
+    const phone = window.matchMedia ? window.matchMedia(PHONE_LAYOUT_QUERY).matches : window.innerWidth <= 760;
     const available = Math.max(0, window.innerHeight - (phone ? 16 : 32));
     const height = Math.min(available, Math.ceil(chrome + frame + width * image.naturalHeight / image.naturalWidth + 2));
     dialog.style.height = `${height}px`;

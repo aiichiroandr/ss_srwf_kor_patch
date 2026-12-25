@@ -19,10 +19,15 @@ export function desktopRecordWindow(matches) {
   return matches('(min-width: 1100px)') && !matches(PAGED_WINDOW);
 }
 
-// The same two splits as the stylesheets. A short screen up to 960px wide is a phone on its side: it gets the phone
-// layout whatever its width, and never the desktop weapon workspace.
-export const PHONE_LAYOUT_QUERY = '(max-width: 760px), (max-width: 960px) and (max-height: 480px)';
-export const WEAPON_DESKTOP_QUERY = '(min-width: 900px) and (min-height: 481px), (min-width: 961px)';
+// The same splits as the stylesheets, asked in one place by every script. A screen at most 480px high and narrower
+// than 1100px is a phone on its side (the widest handsets are about 1000px wide that way): it gets the phone layout
+// whatever its width, and never the desktop weapon workspace. The two sides of a limit stand 0.05px apart: a browser
+// takes a size within about 0.01px of a limit as equal to it, and a closer pair would both match there.
+export const SHORT_SCREEN_QUERY = '(max-width: 1099.95px) and (max-height: 480px)';
+export const PHONE_LAYOUT_QUERY = `(max-width: 760px), ${SHORT_SCREEN_QUERY}`;
+// Wide enough for the tab rail and for the placement list beside the map.
+export const SIDEWAYS_PHONE_QUERY = `${SHORT_SCREEN_QUERY} and (min-width: 520px)`;
+export const WEAPON_DESKTOP_QUERY = '(min-width: 900px) and (min-height: 480.05px), (min-width: 1100px)';
 
 // Telemetry changes inside a fixed-size timeline are not changes to the
 // editor's geometry. Repacking them measures every field on every paint.
@@ -339,5 +344,22 @@ export function createEditorLayout(type, panel, form, onSelect) {
   if(typeof ResizeObserver==='function'){
     let lastSize='';new ResizeObserver(()=>{if(!matchMedia(WEAPON_DESKTOP_QUERY).matches)return;const size=`${form.clientWidth}:${form.clientHeight}`;if(size!==lastSize){lastSize=size;schedule();}}).observe(form);
   }
+  // A page switch too narrow for its buttons (a phone on its side) scrolls sideways: the pressed button is brought
+  // into view, and the switch says on which sides more buttons wait so the stylesheet can fade those ends.
+  function syncSwitch(bringPressed) {
+    const room = nav.scrollWidth - nav.clientWidth;
+    if (room <= 1) { delete nav.dataset.more; return; }
+    const pressed = bringPressed ? nav.querySelector('[aria-pressed="true"]') : null;
+    if (pressed?.getClientRects().length) {
+      const box = nav.getBoundingClientRect(), own = pressed.getBoundingClientRect();
+      // 40px more than needed: a piece of the neighbour shows as well.
+      if (own.left < box.left) nav.scrollLeft -= box.left - own.left + 40;
+      else if (own.right > box.right) nav.scrollLeft += own.right - box.right + 40;
+    }
+    nav.dataset.more = [nav.scrollLeft > 1 ? 'start' : '', nav.scrollLeft < room - 1 ? 'end' : ''].filter(Boolean).join(' ');
+  }
+  nav.addEventListener('scroll', () => syncSwitch(false), {passive: true});
+  new MutationObserver(() => syncSwitch(true)).observe(nav, {subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed']});
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => syncSwitch(true)).observe(nav);
   return { schedule, select, reveal };
 }
