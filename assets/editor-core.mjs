@@ -40,7 +40,8 @@ import { ACCEPTED_EDITOR_TARGETS, EDITOR_PROVENANCE_PROFILES } from "./editor-pr
 // Review overlay seam (scripts/editor-review-overlay.json). The public module is
 // empty; only the isolated local review workspace overrides it with its own
 // review candidates. They are never accepted releases or release approval.
-import { immutableBytesHash, immutableImageHash, noteImageDigest, noteImageOrigin } from "./editor-provenance.mjs?v=20261113-alicecopies1&h=6a9d240e";
+import { Crc32, noteBlobCrc32 } from "./crc32.mjs?v=20261113-alicecopies1&h=00000000";
+import { UNHASHED_IMAGE, immutableBytesHash, immutableImageHash, noteImageDigest, noteImageOrigin } from "./editor-provenance.mjs?v=20261113-alicecopies1&h=6a9d240e";
 import { Sha256, pauseForMessages } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
 import { FINAL_PILOT_NAME_MAP, F_NAME_SUPPLEMENT } from "./editor-pilot-name-map.mjs?v=20261113-alicecopies1&h=d4edfa29";
 import { F_NAME_MAP, FINAL_NAME_MAP } from "./editor-name-map.mjs?v=20261113-alicecopies1&h=a28dce75";
@@ -328,14 +329,16 @@ export function isBrowserBlobReadError(error) {
   return ["NotReadableError", "NotFoundError", "InvalidStateError", "SecurityError"].includes(error?.name);
 }
 
-async function hashBlob(blob, { signal, onProgress, phase = "hash", readInSlices = false } = {}) {
-  const hasher = new Sha256();
+// `withCrc` also takes the checksum the ZIP needs, so that a finished image is read once and not twice.
+async function hashBlob(blob, { signal, onProgress, phase = "hash", readInSlices = false, withCrc = false } = {}) {
+  const hasher = new Sha256(), crc = withCrc ? new Crc32() : null;
   let processed = 0;
   const append = (bytes) => {
     if (!(bytes instanceof Uint8Array) || bytes.byteLength === 0 || bytes.byteLength > blob.size - processed) {
       fail("EDITOR_IMAGE_READ_FAILED", "The selected patched image could not be read reliably.");
     }
     hasher.update(bytes);
+    crc?.update(bytes);
     processed += bytes.byteLength;
     onProgress?.({ phase, processed, total: blob.size });
   };
@@ -380,6 +383,7 @@ async function hashBlob(blob, { signal, onProgress, phase = "hash", readInSlices
   if (processed !== blob.size) {
     fail("EDITOR_IMAGE_READ_FAILED", "The selected patched image ended before its declared size.");
   }
+  if (crc) noteBlobCrc32(blob, crc.value());
   return hasher.hex();
 }
 
@@ -953,15 +957,15 @@ export async function compressTsr(bytes, { signal, onProgress, completeNearMatch
       while (candidate >= 0 && depth < maxMatchCandidates) {
         const distance = i - candidate;
         if (distance > SHORT_WINDOW) break;
+        // Candidates run nearest first, so only a longer match than the best one so far says anything new: it has to
+        // agree in the byte behind that one, and most candidates are out at this first look.
+        const best = shortLength[i];
         let length = 0;
-        while (length < maximum && bytes[candidate + length] === bytes[i + length]) length += 1;
-        if (length >= 2) {
-          if (length > shortLength[i] || (length === shortLength[i] && distance < shortDistance[i])) {
-            shortLength[i] = length;
-            shortDistance[i] = distance;
-          }
-          if (distance <= LONG_WINDOW && (length > longLength[i]
-            || (length === longLength[i] && distance < longDistance[i]))) {
+        if (bytes[candidate + best] === bytes[i + best]) while (length < maximum && bytes[candidate + length] === bytes[i + length]) length += 1;
+        if (length >= 2 && length > best) {
+          shortLength[i] = length;
+          shortDistance[i] = distance;
+          if (distance <= LONG_WINDOW) {
             longLength[i] = length;
             longDistance[i] = distance;
           }
@@ -4704,7 +4708,7 @@ async function writeEditedTsrImage(session, decoded, { signal, onProgress, testS
   });
 }
 
-async function finishEditedImage(session, written, { signal, onProgress, [DEFER_OUTPUT_HASH]: deferHash=false } = {}) {
+async function finishEditedImage(session, written, { signal, onProgress, unhashed = false, [DEFER_OUTPUT_HASH]: deferHash=false } = {}) {
   const { outputBlob } = written;
   if(deferHash){
     // Raw, decompression, allocation, and logical read-backs still run at
@@ -4712,11 +4716,13 @@ async function finishEditedImage(session, written, { signal, onProgress, [DEFER_
     const {sha256,receipt,...stage}=written;
     return Object.freeze({...stage,outputBlob,size:outputBlob.size});
   }
-  onProgress?.({ phase: "output-hash", processed: 0, total: outputBlob.size });
-  const outputSha256 = await hashBlob(outputBlob, {
+  // The caller moves the edits of this image into another one and offers that: nothing would use this hash.
+  if (!unhashed) onProgress?.({ phase: "output-hash", processed: 0, total: outputBlob.size });
+  const outputSha256 = unhashed ? UNHASHED_IMAGE : await hashBlob(outputBlob, {
     signal,
     onProgress: (progress) => onProgress?.(progress),
     phase: "output-hash",
+    withCrc: true,
   });
   return Object.freeze({
     ...written,

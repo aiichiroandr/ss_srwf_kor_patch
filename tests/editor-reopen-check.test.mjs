@@ -85,6 +85,19 @@ test('the worker opens what it wrote the way a later visit does, once per file',
  assert.equal((await worker.send(exporting(request),...ENDS)).end.result.outputBlob,first.end.result.outputBlob);
  assert.equal((await worker.send(exporting(requestOf(worker.view)),...ENDS)).end.result.outputBlob,worker.disc.blob);assert.equal(worker.opens.length,2);
 });
+// The linked disc takes the edits from what the reopened file shows; that file itself is only a step on the way.
+test('a file made for the linked disc is checked, never hashed, and never mistaken for one to offer',async()=>{
+ const worker=await openWorker(),request=worker.edit(),linked=await worker.send({...exporting(request),forLinkedDisc:true},...ENDS),{result}=linked.end;
+ assert.equal(linked.end.type,'EXPORT_COMPLETE');assert.ok(!PROGRESS(linked).includes('output-hash'));assert.equal(PROGRESS(linked).at(-1),'output-check');
+ assert.deepEqual([result.sha256,result.receipt,result.verifiedBinCrc32],[null,null,undefined]);
+ assert.equal(at(result.view.units,worker.unit).hp,at(worker.view.units,worker.unit).hp+1);
+ // The same edits without the F link are written and hashed for themselves, and that file serves both.
+ const plain=(await worker.send(exporting(request),...ENDS)).end.result;assert.match(plain.sha256,/^[0-9a-f]{64}$/);assert.equal(plain.receipt.sha256,plain.sha256);assert.equal(plain.view,undefined);
+ const bytes=async blob=>new Uint8Array(await blob.arrayBuffer());assert.deepEqual(await bytes(plain.outputBlob),await bytes(result.outputBlob));
+ const again=(await worker.send({...exporting(request),forLinkedDisc:true},...ENDS)).end.result;assert.equal(again.outputBlob,plain.outputBlob);assert.equal(again.sha256,plain.sha256);assert.ok(again.view);
+ // Without an edit it is the open file, with the hash it was opened by.
+ const open=(await worker.send({...exporting(requestOf(worker.view)),forLinkedDisc:true},...ENDS)).end.result;assert.equal(open.outputBlob,worker.disc.blob);assert.equal(open.sha256,worker.disc.sha256);assert.equal(open.view.targetHash,worker.disc.sha256);
+});
 test('a file that does not hold the edits is never offered, and the session goes on',async()=>{
  let spoil=true;
  const worker=await openWorker({exportEditedImage:(session,request,options)=>exportEditedImage(session,spoil?{...request,unitEdits:request.unitEdits.map(edit=>edit.recordIndex===worker.unit?{...edit,fields:{...edit.fields,hp:edit.fields.hp+7}}:edit)}:request,options)});

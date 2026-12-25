@@ -152,7 +152,7 @@ async function composeLinkedRoster(session,srw4,request,options){
 async function exportLinkedRoster(session,{view,srw4},request,options){
  const {signal,onProgress}=options,{result}=await composeLinkedRoster(session,srw4,request,options),{outputBlob}=result,{size}=outputBlob;
  onProgress?.({phase:'output-hash',indeterminate:true});
- const sha256=await hashNightlyBlob(outputBlob,signal,{onProgress});
+ const sha256=await hashNightlyBlob(outputBlob,signal,{onProgress,withCrc:true});
  return {...result,size,sha256,receipt:{schema:'srwf.editor-output-receipt.v1',gameId:'srwf-final',baseTargetSha256:view.baseTargetSha256,sha256,size}};
 }
 async function exportFullNightly(session,full,request,options){

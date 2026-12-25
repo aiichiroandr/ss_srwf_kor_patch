@@ -360,5 +360,5 @@ export async function writeNightlyPreset(verifiedBase,preset,{signal,kept}={}){
  const result=await rewriteCdUserExtent(verifiedBase,files.tsr,payload,{signal});
  const stored=decompressTsr(await readCdUserExtent(result.outputBlob,files.tsr.extentLba,files.tsr.byteLength,{signal}));
  if(!equal(stored,copy))throw error('다시 읽은 게임 데이터가 다릅니다.');
- return {outputBlob:result.outputBlob,targetSha256:await hashNightlyBlob(result.outputBlob,signal),changeCount:applied,alreadyCount:already,bytesChanged:result.changedSectors.length*2352};
+ return {outputBlob:result.outputBlob,targetSha256:await hashNightlyBlob(result.outputBlob,signal,{withCrc:true}),changeCount:applied,alreadyCount:already,bytesChanged:result.changedSectors.length*2352};
 }

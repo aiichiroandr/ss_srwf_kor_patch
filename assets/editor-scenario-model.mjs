@@ -43,7 +43,10 @@ export function createScenarioModel(view = {}) {
     for(const item of group){if(entries.length&&!item.afterDialogueEditable)throw new Error(item.afterDialogueReadOnlyReason||'이 위치에는 새 발화를 넣을 수 없습니다.');for(const entry of entries){const result=validateScenarioDialogueSpeaker(item,entry.speakerId,{speakerOptions:dialogueSpeakerOptions});if(!result.valid)throw new Error(result.message);}}
     for(const item of group)item.afterDialogueJson=value;
   }
-  const mapFor = id => maps.find(map => map.mapSlots.includes(id));
+  // Asked once for every tile of every map when a whole disc is compared.
+  const slotMaps = new Map();
+  for (const map of maps) for (const id of map.mapSlots) if (!slotMaps.has(id)) slotMaps.set(id, map);
+  const mapFor = id => slotMaps.get(id);
   const scenarioMaps=new Map((view.scenarios??[]).map(s=>[s.physicalIndex,new Set([s.mapIndex,...(s.waves??[]).map(w=>w.mapIndex)].filter(Number.isInteger).map(id=>mapFor(id)?.mapIndex??id))]));
   for(const row of view.deployments??[])if(Number.isInteger(row.mapIndex)){
     const canonical=mapFor(row.mapIndex)?.mapIndex??row.mapIndex;scenarioMaps.get(row.physicalIndex)?.add(canonical);

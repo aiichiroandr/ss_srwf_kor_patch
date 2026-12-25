@@ -42,6 +42,9 @@ const origins = new WeakMap(), hashed = new WeakMap(), digests = new WeakMap();
 export function noteImageOrigin(blob, source, sectors) { origins.set(blob, { source, sectors }); }
 // The SHA-256 of a whole image, as its reader has just established it.
 export function noteImageDigest(blob, sha256) { digests.set(blob, sha256); }
+// Stands in the place of a SHA-256 for an image that only passes from one step to the next and is never offered. It is the
+// hash of no published image, so such an image has to prove itself through its profile like every other personal one.
+export const UNHASHED_IMAGE = "0".repeat(64);
 function lineOf(blob) {
   const sectors = new Set();
   let root = blob;

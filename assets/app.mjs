@@ -986,8 +986,14 @@ function runOptionalF(type,payload){
   else optionalFStatus(koreanMessage(error,'F 연동 작업을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'));
  }
 }
+// The F-link worker opens the clean linked disc while the editor's worker is
+// still writing the standalone one. Nothing is reported from there: whatever
+// goes wrong is met again when the disc is really written.
+function openLinkedAhead(){
+ if(optionalFWorker&&!optionalFState?.needsRecovery)optionalFWorker.postMessage({type:'open-ahead',srw4:Boolean(state.editorSrw4Connected||state.editorNightlySrw4)});
+}
 // A current build is saved as the standalone disc first; the F-link worker
-// reads that verified file and moves its edits into the linked disc.
+// takes what the editor's worker read back from that file into the linked disc.
 function exportLinkedFromSolo(edited,allowPartial=false){
  runOptionalF('export',{edited,allowPartial});
 }
@@ -5931,7 +5937,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=e5278c07`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=7f94d02c`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -6252,7 +6258,7 @@ function handleEditorWorkerMessage(event) {
   }
   if (message.type === "CANCELLED" || (cancellingExport && message.type === "EXPORT_COMPLETE")) {
     const operation = state.editorOperation;
-    if(operation==="EXPORT")upgradeSaveJob=null;
+    if(operation==="EXPORT"){upgradeSaveJob=null;optionalFWorker?.postMessage({type:'drop-ahead'});}
     if(operation==='PREFLIGHT')editorStorageUI.cancelled();
     finishEditorOperation();
     elements.editorProgressPanel.hidden = true;
@@ -6268,7 +6274,7 @@ function handleEditorWorkerMessage(event) {
   }
   if (message.type === "ERROR") {
     const operation = state.editorOperation;
-    if(operation==="EXPORT")upgradeSaveJob=null;
+    if(operation==="EXPORT"){upgradeSaveJob=null;optionalFWorker?.postMessage({type:'drop-ahead'});}
     if(operation==='PREFLIGHT')editorStorageUI.failed();
     const context = state.editorInspectContext;
     finishEditorOperation();
@@ -6458,7 +6464,7 @@ function handleEditorWorkerMessage(event) {
     finishEditorOperation();
     elements.editorProgressPanel.hidden = true;
     if(mountedSoloEditor()&&optionalFLinked()){
-      exportLinkedFromSolo({blob:message.result?.outputBlob,sha256:message.result?.sha256});
+      exportLinkedFromSolo({blob:message.result?.outputBlob,sha256:message.result?.sha256,view:message.result?.view});
       return;
     }
     try {
@@ -10938,12 +10944,15 @@ async function startEditorOutputJob(type) {
     "압축·디스크 무결성 확인 중", 0);
   updateControls();
   try {
+    const forLinkedDisc = type === "EXPORT" && !upgradeSaveJob && mountedSoloEditor() && optionalFLinked();
     getEditorWorker().postMessage({
       type,
       jobId,
       revision:state.editorEditRevision,
       request,
+      ...(forLinkedDisc ? { forLinkedDisc } : {}),
     });
+    if (forLinkedDisc) openLinkedAhead();
   } catch (error) {
     finishEditorOperation();
     if(type==='PREFLIGHT')editorStorageUI.failed();
@@ -11113,7 +11122,7 @@ function installEditorDownload(result, companion) {
   const zip = state.editorProvenance === "nightly-linked";
   installWorkflowOutput({
     bin, cue: cueBlob, imageName, cueName, sha256: result.sha256,
-    verifiedBinCrc32: result.optionalF ? result.verifiedBinCrc32 : undefined, companion,
+    verifiedBinCrc32: result.verifiedBinCrc32, companion,
   }, { zip });
   const hasLinkedUnits=state.editorUnits.some(row=>row.srw4Native===true);
   // Numeric Nightly rows don't have the stable editor's srw4Native flag, but every F-linked disc holds the units.

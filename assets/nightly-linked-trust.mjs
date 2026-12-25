@@ -1,3 +1,4 @@
+import {Crc32,noteBlobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=00000000';
 import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
 import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
 import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
@@ -65,9 +66,10 @@ export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlo
  return {file:custom??(newest??bases[0]).file,tracks:null};
 }
 const HASH_SLICE_BYTES=8*1024*1024;
-export async function hashNightlyBlob(blob,signal,{onProgress,readInSlices=false}={}){
- const h=new Sha256(),total=blob.size;let processed=0;
- const take=bytes=>{h.update(bytes);processed+=bytes.length;onProgress?.({phase:'target-hash',processed,total});};
+// `withCrc` also takes the checksum the ZIP needs, so that a finished image is read once and not twice.
+export async function hashNightlyBlob(blob,signal,{onProgress,readInSlices=false,withCrc=false}={}){
+ const h=new Sha256(),crc=withCrc?new Crc32():null,total=blob.size;let processed=0;
+ const take=bytes=>{h.update(bytes);crc?.update(bytes);processed+=bytes.length;onProgress?.({phase:'target-hash',processed,total});};
  // Some Android document providers cut a long stream short or stop it; bounded slices do not. Whatever the stream
  // did not deliver is read in slices from the last hashed byte.
  if(!readInSlices&&typeof blob.stream==="function"){
@@ -83,7 +85,7 @@ export async function hashNightlyBlob(blob,signal,{onProgress,readInSlices=false
   // A file that has no more bytes than this gets the hash of what it has, which matches no build.
   if(bytes.length!==end-processed)break;
  }
- signal?.throwIfAborted();return h.hex();
+ signal?.throwIfAborted();if(crc&&processed===total)noteBlobCrc32(blob,crc.value());return h.hex();
 }
 export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null,verifyBuiltBase}={}){
  if(!(blob instanceof Blob)||blob.size!==LINKED_NIGHTLY_SIZE)throw Error('지원하는 F 연동 Nightly BIN 크기가 아닙니다.');

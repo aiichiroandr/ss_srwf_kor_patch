@@ -116,7 +116,7 @@ export async function writeNightlySrw4Image(base,connection,{signal,onProgress,v
  if(!verified)onProgress?.({phase:'output-hash',indeterminate:true});
  return {
   outputBlob:verified?.outputBlob??outputBlob,
-  targetSha256:verified?.targetSha256??await hashNightlyBlob(outputBlob,signal),
+  targetSha256:verified?.targetSha256??await hashNightlyBlob(outputBlob,signal,{withCrc:true}),
   bytesChanged:(written.bytesChanged??0)+rosterSectors.size*2352,
  };
 }

@@ -1,29 +1,26 @@
+import {Crc32} from './crc32.mjs?v=20261113-alicecopies1&h=00000000';
 // ZIP32 STORE: calculate a missing CRC in fixed-size slices, then assemble
 // Blob references without copying the disc into RAM or recompressing it.
 const ZIP32_LIMIT=0xffffffff,CHUNK=2*1024*1024,UTF8=0x0800;
-const table=Uint32Array.from({length:256},(_,i)=>{
- for(let b=0;b<8;b++)i=(i>>>1)^((i&1)?0xedb88320:0);
- return i>>>0;
-});
 function zipError(){return Error('ZIP에 담을 파일 이름 또는 크기를 확인하지 못했습니다.');}
 const bytes=(length)=>{const a=new Uint8Array(length);return [a,new DataView(a.buffer)];};
 const put16=(v,o,n)=>v.setUint16(o,n,true),put32=(v,o,n)=>v.setUint32(o,n,true);
 async function crc32(blob,{signal,onRead}){
- let c=ZIP32_LIMIT;
+ const crc=new Crc32();
  for(let p=0;p<blob.size;p+=CHUNK){
   signal?.throwIfAborted();
   const data=new Uint8Array(await blob.slice(p,p+CHUNK).arrayBuffer());
-  for(let i=0;i<data.length;i++)c=(c>>>8)^table[(c^data[i])&255];
+  crc.update(data);
   onRead?.(data.length);
  }
  signal?.throwIfAborted();
- return (c^ZIP32_LIMIT)>>>0;
+ return crc.value();
 }
-export function buildSaveZip(files,options={}){
- return buildStoreZip(files,3,options);
+// A caller may supply the CRC of the first member, the BIN, taken when it was
+// hashed. An output without a known CRC is read here in bounded slices.
+export function buildSaveZip(files,{verifiedBinCrc32,...options}={}){
+ return buildStoreZip(files,3,options,verifiedBinCrc32);
 }
-// A caller may supply the CRC of an already authenticated first BIN member.
-// Personal outputs without a known CRC use the same bounded read as before.
 export function buildGameZip(files,{verifiedBinCrc32,...options}={}){
  return buildStoreZip(files,2,options,verifiedBinCrc32);
 }
