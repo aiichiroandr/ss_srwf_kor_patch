@@ -4,14 +4,16 @@
 // names in the filler, the F copy of the tables filled in as well), so a disc
 // that got them there has another hash and is no less current: whether a disc
 // holds the units is read from the disc itself (view.srw4Installed).
-export const SOLO_SRW4_HASH='712bc8d4a5d12952c311f4e621d62366b30ac3805e60221227fdb1ad16f5680e';
+export const SOLO_SRW4_HASH='857a5b99b0b1503927ad2afb42b23df26a97223c63d6d5c1b21c2160bd2c69d7';
 export const PREVIOUS_SOLO_SRW4_TARGETS=Object.freeze({
+ '712bc8d4a5d12952c311f4e621d62366b30ac3805e60221227fdb1ad16f5680e':'SRWFIN-KOR-v0.4-nightly-20261224-solo-badge-window-srw4',
  '20a1ea2016a273b2ed81661e7f7a07368685f42a41a08910aa494b32349ae752':'SRWFIN-KOR-v0.4-nightly-20261223-solo-parry-gfx-srw4',
  '3434e2fac1fe849ba4901dbbc9ae11f862e3b610054404c9a693ef33d760419a':'SRWFIN-KOR-v0.4-nightly-20261211-solo-spirit-effect-srw4',
  'bf3940d4765c48b1db85419d7acf51e07c579663d247f05b18cbcd3b91c85df1':'SRWFIN-KOR-v0.4-nightly-20261208-solo-phase-hud-srw4',
  'f086208fe7755afa68fd816edd3b8a2d228a9bf8cac8653eb452551eedd33236':'SRWFIN-KOR-v0.4-nightly-solo-srw4',
 });
-export const LINKED_SRW4_HASH='a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91';
+export const LINKED_SRW4_HASH='aaac6dc621a474a817fb7ab96c861c8144a6c57aa36c5a8b112cfda6060ec686';
+export const PARRY_SRW4_HASH='a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91';
 export const HITFIX_SRW4_HASH='b96bc1820af3e1c95c248ad3545b73e8f77d45423ba13f57b2a64ceaad186f1c';
 export const BADGEFIX_SRW4_HASH='4237a0e87edc8392c434b266c5d3c03179957bb68817782110ccc3e4faf3233e';
 export const LSONGFIX_SRW4_HASH='ac2c1a03d4cd47c0161f366ccdb49d5807d436e239f7cb3bad9924e4f27df4be';
@@ -29,6 +31,7 @@ export const REPAIRED_SRW4_HASH='b7f0d1cccb993bf042fbf2790f1d319a2e0d8f9d6f83c7c
 export const BROKEN_SRW4_HASH='e782ffe647e1bb781a51d3ef6f423a720fb6ffbdd40ef3308b5a835d5bcb3add';
 const POPUP_SRW4_HASH='255fcfa3d411a9cc6c65913ae43ed634cc47e72255d6410e7f02bf5e4897ed44';
 export const PREVIOUS_LINKED_SRW4_TARGETS=Object.freeze({
+ [PARRY_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261223-r7-parry-gfx-srw4',
  [HITFIX_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261222-r6-lsong-hitfix-srw4',
  [BADGEFIX_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261222-r5-lsong-badgefix-srw4',
  [LSONGFIX_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261222-r4-lsong-clonefix-srw4',
@@ -60,7 +63,7 @@ export const NIGHTLY_SRW4_ROWS=Object.freeze({
 });
 // These generations support unit-specific color overrides.
 export function nightlySrw4HasUnitColors(sha){
- return sha===LINKED_SRW4_HASH||sha===HITFIX_SRW4_HASH||sha===BADGEFIX_SRW4_HASH||sha===LSONGFIX_SRW4_HASH||sha===BATTLEFIX_SRW4_HASH||sha===MOVIES_SRW4_HASH||sha===CALVARY_SRW4_HASH||sha===CONTROLS_SRW4_HASH||sha===KOM_SRW4_HASH;
+ return sha===LINKED_SRW4_HASH||sha===PARRY_SRW4_HASH||sha===HITFIX_SRW4_HASH||sha===BADGEFIX_SRW4_HASH||sha===LSONGFIX_SRW4_HASH||sha===BATTLEFIX_SRW4_HASH||sha===MOVIES_SRW4_HASH||sha===CALVARY_SRW4_HASH||sha===CONTROLS_SRW4_HASH||sha===KOM_SRW4_HASH;
 }
 // Original map colors are present from the reflector release onward.
 export function nightlySrw4HasColorSlots(sha){

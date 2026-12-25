@@ -1,5 +1,5 @@
 // Development-only Fv2 CD-image carrier. It deliberately has no editor/UI path.
-import {compressTsr,decompressTsr,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=e0d0e9e3';
+import {compressTsr,decompressTsr,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=bb4a95a6';
 import {bytesEqual} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {isAliceFBase} from './editor-alice-f-profile.mjs?v=20261113-alicecopies1&h=8494b176';
 import {createAliceFV2FaceBuilder,readAliceFV2Storage,writeAliceFV2Storage} from './editor-alice-f-storage.mjs?v=20261113-alicecopies1&h=6edb7f6e';

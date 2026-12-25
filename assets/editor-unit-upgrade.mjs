@@ -1,6 +1,6 @@
-import {UNIT_CONCEPTS,CONSTRUCTION_WEAPON_ROLES,unitConstructionPreset,unitConstructionLoadout,unitConstructionStatsForRow,constructUnitUpgradeRow,planConceptUnitConstruction,replaceUnitRow} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=11931cbf';
+import {UNIT_CONCEPTS,CONSTRUCTION_WEAPON_ROLES,unitConstructionPreset,unitConstructionLoadout,unitConstructionStatsForRow,constructUnitUpgradeRow,planConceptUnitConstruction,replaceUnitRow} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=0a5be636';
 import {UNIT_WEAPON_FIELDS,pendingUnitWeapons,unitWeaponFields,planUnitLoadouts} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
-import {isFieldValueInBounds} from './editor-fields.mjs?v=20261113-alicecopies1&h=002b3fb5';
+import {isFieldValueInBounds} from './editor-fields.mjs?v=20261113-alicecopies1&h=a522980e';
 
 // Observed editable defaults of the accepted F v0.5 / Final v0.3 donor units.
 // Never use an already edited donor as evidence of an older user's baseline.

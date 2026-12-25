@@ -8,7 +8,7 @@ import { openSave } from './save-core.mjs?v=20261113-alicecopies1&h=ff0fa108';
 import { pageItems,fitPages } from './save-pages.mjs?v=20261113-alicecopies1&h=43e62d7c';
 import { SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName } from './save-names.mjs?v=20261113-alicecopies1&h=ac8cda21';
 import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
-import { buildSaveZip } from './save-zip.mjs?v=20261113-alicecopies1&h=2cf28340';
+import { buildSaveZip } from './save-zip.mjs?v=20261113-alicecopies1&h=d513a762';
 
 const COMMON_NUMBER_INPUTS=Object.freeze({money:'saveMoney',totalTurns:'saveTotalTurns'});
 

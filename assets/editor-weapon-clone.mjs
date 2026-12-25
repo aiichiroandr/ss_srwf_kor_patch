@@ -10,7 +10,7 @@ import {editorTextMetrics} from './editor-text-codec.mjs?v=20261113-alicecopies1
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {bytesEqual as equal,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&h=e54f966a';
-import {screenFieldLimit} from './editor-fields.mjs?v=20261113-alicecopies1&h=002b3fb5';
+import {screenFieldLimit} from './editor-fields.mjs?v=20261113-alicecopies1&h=a522980e';
 const MAGIC='SRWCPY01',FOOTER=16;
 const PROFILES=Object.freeze({
  'srwf-f':Object.freeze({count:1280,first:1248,last:1278,preimageSha256:'2d9a86b0e10e3fef37668ed02a62145a65b4769af32d8d6f7e961c23141ec85e'}),

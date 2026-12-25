@@ -2,8 +2,8 @@
 // only after the user has linked the Fourth cartridge.
 import {hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=e0d0e9e3';
-import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=aede3281';
+import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=bb4a95a6';
+import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=1c0bdf64';
 
 const bankPage = {
   before: 'e49587065194501b2b7fef5517be4be1c2dcde49d6e2b6463abb29329fca4b54',
@@ -22,6 +22,8 @@ const bankPage = {
 // boot page: the 2026-12-20 base (resident block run from VDP1 VRAM) and the
 // 2026-12-18 bases before it.
 const bootPages = [
+  {before: '6e54f5c137cbeb3b118aaee2d62339f20a27466ad7cd3cd2b865192b42e3ea41',
+   after: '645a0b58be6dbbc98981f3b2cb8452277066bc7db742a0b4b9866c051f488fe0', crc: [0x8b,0x94,0xfd,0x80]},
   {before: '1496ff756c706ff829d6c6c4a131722eb71f49416940279c085cb01d1946b74b',
    after: 'a4da3caef0811fa4368d265a932d464a80e345fa3b8ac2e43e8c821ac3ca5f1c', crc: [0xb9,0x84,0xc4,0x2b]},
   {before: '0656da41f25565b3335d293d5ff587a08073a292394e6210ecd1c4e6180ff21c',

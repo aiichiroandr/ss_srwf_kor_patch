@@ -171,7 +171,7 @@ for(const lane of ['linked','linked-srw4']){
 }
 
 // Package SHA-256s whose decoded image passed the golden lane above.
-const GOLDEN_VERIFIED=new Set(['ac282b7bf263af4af61debfc461f5141fc60f519d40cf64e564d5a486687d3e0','649cec2c8f4fd623520258762bcabca7d9ac1079b3d46492a1406cf313c07cfa','f4fb5445556944097d148f8372ef2130b2a1045e2712490a83106f26d9881fea','e0b0def1d736cda760c10eeb567ebf715f85bb3fec8bc910083dda2254b832c9','7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041']);
+const GOLDEN_VERIFIED=new Set(['2785074a6138ec0d0ef3be21e26b62ae1546c88f309ca812b22b8e162c9b19e0','ac282b7bf263af4af61debfc461f5141fc60f519d40cf64e564d5a486687d3e0','649cec2c8f4fd623520258762bcabca7d9ac1079b3d46492a1406cf313c07cfa','f4fb5445556944097d148f8372ef2130b2a1045e2712490a83106f26d9881fea','e0b0def1d736cda760c10eeb567ebf715f85bb3fec8bc910083dda2254b832c9','7d4e3b1af1b9e3a920e452843dcbc4138cfb4c36aed8626abe55a0aa20568041']);
 test('linked Nightly package carries the VDP1 home and the B6AT constant',()=>{
  const bytes=new Uint8Array(readFileSync(root+NIGHTLY.patch.url));
  const sha=createHash('sha256').update(bytes).digest('hex');

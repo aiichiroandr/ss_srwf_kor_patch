@@ -19,7 +19,7 @@ const SOLO='8cfaf6d0c85ccbc02fc3b1474571be4e48429cf009aa02635b416527eb1fb0d7';
 const F_LINKED='0639cc30bf2210dbfd05eeb4e16b02786efff9e3ba1355215991f87995a28d6c';
 const linked=known(`${V04} ${LINKED}`);
 export const NIGHTLY_GLYPH_PROFILES=Object.freeze([
- profile('nightly','668ea93e92c84bf8e9c6a0a3426ced273bd441e0256138f9c4826aca954146f0',SOLO,known(V04)),
- profile('nightly-linked','2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004',F_LINKED,linked),
- profile('nightly-linked-srw4','a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91',F_LINKED,linked),
+ profile('nightly','c481e8ecab57981affd0926003dc599edd25b3b5453c2b5955eb67c5e1cc1b3e',SOLO,known(V04)),
+ profile('nightly-linked','876304efaa1bb882f99ac31c3abb5e289fa6a5bcea0c7ec121f310bb252f8d9e',F_LINKED,linked),
+ profile('nightly-linked-srw4','aaac6dc621a474a817fb7ab96c861c8144a6c57aa36c5a8b112cfda6060ec686',F_LINKED,linked),
 ]);

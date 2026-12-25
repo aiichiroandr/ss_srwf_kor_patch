@@ -14,48 +14,48 @@
     {
       "kind": "solo",
       "path": "patches/srwf-final-v0-4-nightly-up-solo.srwfp",
-      "size": 17819,
-      "sha256": "db0d9623359406a36588873d27ad1579cce0581f03e794d18f99deb872b998c4",
+      "size": 19182,
+      "sha256": "78cf1236360ef1659ec556b65e7d69d172f237e79dbbed40183896b7ad6179c9",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "27a9c68cb55010870b8394878ac0b051811dd1f19111c380e9510d60e508d2e3",
-      "targetSha256": "34552c4979c1071b006307d35ff39058537305a8015077963d53a8bbfd467589",
-      "newestBuildSha256": "668ea93e92c84bf8e9c6a0a3426ced273bd441e0256138f9c4826aca954146f0"
+      "sourceSha256": "1114e39d5798b4deb850d906b77a91906de8276cea4490aca228e032dca5b692",
+      "targetSha256": "ee4bf5ff701cd2d2a080425beadf40ceb0a37a664fa9e129f29eec3b43cb720f",
+      "newestBuildSha256": "c481e8ecab57981affd0926003dc599edd25b3b5453c2b5955eb67c5e1cc1b3e"
     },
     {
       "kind": "solo4",
       "path": "patches/srwf-final-v0-4-nightly-up-solo4.srwfp",
-      "size": 15153,
-      "sha256": "5e32ffbe05b3f1e0015ef66a2bce43b40f2d327d8c15e5c628d8a6f6e33d8ef2",
+      "size": 16480,
+      "sha256": "9ee879a907cb5d36778bdc85e92b3d479a3d9efb59498673cd84feba68f68674",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "2fcdf0c37f8ac3a436364d2e4711afe38a4da8be38ca8a48131d5e2560e675d5",
-      "targetSha256": "d594a73b5441beef26bc146b988136f2213e17299a9b86214214f54ba7c5d00e",
-      "newestBuildSha256": "712bc8d4a5d12952c311f4e621d62366b30ac3805e60221227fdb1ad16f5680e"
+      "sourceSha256": "ba6675a44dab8d75547ffe6e5000d7298abe1422188775b967133b972717bf3a",
+      "targetSha256": "629a6ab89952b0ed554f67a2032548ab3fea9392816fcd21d8b0e511479e6492",
+      "newestBuildSha256": "857a5b99b0b1503927ad2afb42b23df26a97223c63d6d5c1b21c2160bd2c69d7"
     },
     {
       "kind": "linked",
       "path": "patches/srwf-final-v0-4-nightly-up-linked.srwfp",
-      "size": 46632,
-      "sha256": "9546d05478a7436aa2f0fc679f469d3fd63f2641ae317b15be949e2042827c5c",
+      "size": 49227,
+      "sha256": "7a099355adab12416611efd03cc6317754909aaac1dcf258f7a5746946843e22",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "9ea135e01b14cf5bc7267a1ad59f4fe245db0302ffe9f0cab44df94cbef78f90",
-      "targetSha256": "5bff4d07d71cfb7d9314c4130e6f84d0341916216a1827324854dab8502b4df9",
-      "newestBuildSha256": "2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004"
+      "sourceSha256": "d93ed3dcf36b9c19ac3bc0cd603471faf8c9565fcdb1c1856c827fca7b3a1a8c",
+      "targetSha256": "193199d0e5a462afb31133fe627215cd9465c113d991ee4368160e20ba54f2f9",
+      "newestBuildSha256": "876304efaa1bb882f99ac31c3abb5e289fa6a5bcea0c7ec121f310bb252f8d9e"
     },
     {
       "kind": "linked4",
       "path": "patches/srwf-final-v0-4-nightly-up-linked4.srwfp",
-      "size": 47821,
-      "sha256": "b249ad3eb83cef2fa06f3540998e1d7ccdfb69d08472b1ea1cc0e2d393c3c96a",
+      "size": 50517,
+      "sha256": "5ea20292453a07053afc8e7acdcd4f822f7cb05197f8b4a3ff065112a3db87ad",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "99de5097b1d48755d6ed68149959e731c0698077a08de8ea3d0f778a51193f4d",
-      "targetSha256": "ce133ceb595e6788712b78da5e9a869f79ebdeb1663586f1398a336e285e5558",
-      "newestBuildSha256": "a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91"
+      "sourceSha256": "801ac2137da818385db419973e6767c754e088a4abe43c296b31a93fe5ffae1e",
+      "targetSha256": "511733be98686806f605793a985ce31ba7e1d3bdf0bf5a838238f9d99a9aac05",
+      "newestBuildSha256": "aaac6dc621a474a817fb7ab96c861c8144a6c57aa36c5a8b112cfda6060ec686"
     }
   ],
   "index": {
     "path": "assets/nightly-upgrades.mjs",
-    "size": 79638,
-    "sha256": "bbb99c36d13323f296db503cbbc98e8195513c27af224e7ea7b61e2a71698b93"
+    "size": 76606,
+    "sha256": "432f61959bdb6281ffa6ac09bfc1c7685bf80ae4eacc00eb77ea3fdc0acca08f"
   },
   "decisionAuthority": "저장소 소유자가 2026-12-23에 이 업데이트 패치 4개의 공개를 승인함. 단독판 2개는 2026-12-24 수리 지시에 따라 다시 만듦. 파일 해시는 그 뒤에 기록함. 실기·장시간 진행 미검증."
 }

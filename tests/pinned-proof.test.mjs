@@ -28,7 +28,7 @@ test('the CRC of a file follows from its pieces, whatever their lengths',()=>{
 test('the table names the originals and every published BIN, with the published checksums',()=>{
  const releases=readdirSync(new URL('../releases/',import.meta.url)).map(n=>JSON.parse(readFileSync(new URL('../releases/'+n,import.meta.url))));
  for(const {source,target} of releases)for(const {sha256,size} of [source,target])assert.equal(pinnedImage(sha256)?.size,size);
- assert.deepEqual(Object.keys(PINNED_IMAGES).length,12);
+ assert.deepEqual(Object.keys(PINNED_IMAGES).length,16);
  for(const image of PINNED_IMAGES){
   const count=Math.ceil(image.size/BLOCK),crcs=pinnedBlockCrcs(image);
   assert.equal(crcs.length,count);assert.equal(Buffer.from(image.hashes,'base64url').length,count*32);

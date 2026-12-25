@@ -4,11 +4,11 @@
 // This one lists only the current v0.4 builds; the v0.3 trust stays untouched
 // and never learns about them. A personal image is accepted when everything
 // outside the editable ranges still matches the generated profile of its base.
-import {PRODUCTION_TRUST,createEditorInspector} from './editor-core.mjs?v=20261113-alicecopies1&h=e0d0e9e3';
-import {UNHASHED_IMAGE} from './editor-provenance.mjs?v=20261113-alicecopies1&h=fc1c851e';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
-import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
+import {PRODUCTION_TRUST,createEditorInspector} from './editor-core.mjs?v=20261113-alicecopies1&h=bb4a95a6';
+import {UNHASHED_IMAGE} from './editor-provenance.mjs?v=20261113-alicecopies1&h=2fc65580';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=2d9ee1a2';
+import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=228cda44';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=8b5be59a';
 
 const gameId='srwf-final';
 export const NIGHTLY_EDITOR_TARGETS=Object.freeze({
@@ -32,7 +32,7 @@ let loaded=null;
 async function profilesFor(sha256){
  // A clean build needs no profile, so opening it never downloads them.
  if(Object.hasOwn(NIGHTLY_EDITOR_TARGETS,sha256))return [];
- loaded??=import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=8b1bdd2b').then(module=>module.NIGHTLY_EDITOR_PROFILES);
+ loaded??=import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=9d1d713d').then(module=>module.NIGHTLY_EDITOR_PROFILES);
  return loaded;
 }
 // `sha256` is the hash the caller has just computed over this exact Blob. Without one, `file` is `{blob,sha256:null}` and

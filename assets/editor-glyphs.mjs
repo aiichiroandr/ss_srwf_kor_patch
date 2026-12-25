@@ -5,7 +5,7 @@ import { base64UrlToBytes, bytesEqual as equal, bytesToHex as hex, hexToBytes as
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import {requireTsrRuntimeSize,requireTsrInspectionSize,tsrRuntimeLimit} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
 import { EDITOR_GLYPH_PROFILES } from './editor-glyph-pools.mjs?v=20261113-alicecopies1&h=9a636fc4';
-import { NIGHTLY_GLYPH_PROFILES } from './nightly-glyph-pools.mjs?v=20261113-alicecopies1&h=e26529f0';
+import { NIGHTLY_GLYPH_PROFILES } from './nightly-glyph-pools.mjs?v=20261113-alicecopies1&h=09dc38d6';
 import { EDITOR_HANGUL_PACKED, EDITOR_HANGUL_BITMAP_SHA256 } from './editor-hangul-bitmap-data.mjs?v=20261113-alicecopies1&h=337c7744';
 
 const MAGIC = 'SRWGLY01', FOOTER = 16, MAX_PAYLOAD = 32 * 1024;
