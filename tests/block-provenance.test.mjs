@@ -92,6 +92,33 @@ test('of a file whose blocks are known from an earlier reading only those that r
   assert.equal(await matchesPinnedBlocks(blob,ranges,image,entry,{known:blocks(bytes),named:real}),true);assert.equal(real.sha256,sha(bytes));assert.deepEqual(slices,[0,1,2,3,4]);
  }
 });
+test('a reading that refused an image spares the next one what it has learnt, and gives the hash of the file where that was asked for',async()=>{
+ const hashes=bytes=>new Uint8Array(Buffer.concat(Array.from({length:5},(_,i)=>sha(bytes.subarray(i*BLOCK,(i+1)*BLOCK),null))));
+ const watched=bytes=>{const blob=new Blob([bytes]),slices=[];Object.defineProperty(blob,'slice',{value:(start,end)=>{slices.push(start/BLOCK);return Blob.prototype.slice.call(blob,start,end);}});return {blob,slices};};
+ // The first two blocks are known. A wrong one among them that no range touches says no without a read.
+ const second=watched(cases[6][1]);
+ assert.equal(await matchesPinnedBlocks(second.blob,ranges,image,entry,{known:{hashes:hashes(cases[6][1]),upto:2}}),false);assert.deepEqual(second.slices,[]);
+ // A wrong one behind them is found by reading on from there, and the blocks with ranges.
+ const last=watched(cases[7][1]);
+ assert.equal(await matchesPinnedBlocks(last.blob,ranges,image,entry,{known:{hashes:hashes(cases[7][1]),upto:2}}),false);assert.deepEqual(last.slices,[0,2,3,4]);
+ // What was known of an image that is right does not change its name or its checksums.
+ const right=watched(cases[1][1]),named={sha256:null},fresh={sha256:null};
+ assert.equal(await matchesPinnedBlocks(right.blob,ranges,image,entry,{known:{hashes:hashes(cases[1][1]),upto:2},named}),true);assert.deepEqual(right.slices,[0,2,3,4]);
+ await matchesPinnedBlocks(new Blob([cases[1][1]]),ranges,image,entry,{named:fresh});assert.equal(named.sha256,fresh.sha256);
+ assert.deepEqual([...blockCrcsOf(right.blob)],Array.from({length:5},(_,i)=>crc32(cases[1][1].subarray(i*BLOCK,(i+1)*BLOCK))));
+ // Known blocks never stand in for a block that ranges touch: this one differs outside its range.
+ const inside=watched(cases[2][1]);
+ assert.equal(await matchesPinnedBlocks(inside.blob,ranges,image,entry,{known:{hashes:hashes(cases[2][1])}}),false);assert.deepEqual(inside.slices,[0,2,3].slice(0,inside.slices.length));
+ // Asked for the SHA-256 of the file, a refused image is read to its end once, wherever it is wrong, and has it.
+ for(const index of [2,6,7]){
+  const {blob,slices}=watched(cases[index][1]),real={sha256:null,wholeHash:true};
+  assert.equal(await matchesPinnedBlocks(blob,ranges,image,entry,{named:real}),false,cases[index][0]);
+  assert.equal(real.sha256,sha(cases[index][1]));assert.equal(isBlockIdentity(real.sha256),false);assert.deepEqual(slices,[0,1,2,3,4]);assert.equal(blockCrcsOf(blob),undefined);
+ }
+ // One that ends early has no hash.
+ const short=new Blob([cases[6][1]]),none={sha256:null,wholeHash:true};Object.defineProperty(short,'slice',{value:(start,end)=>Blob.prototype.slice.call(short,start,Math.min(end,BLOCK*2+9))});
+ assert.equal(await matchesPinnedBlocks(short,ranges,image,entry,{named:none}),false);assert.equal(none.sha256,null);
+});
 test('the hash under ranges goes by blocks only where the pins stand for the expected hash',async()=>{
  // Nothing is pinned for this stand-in, so the whole is hashed as before and a picked file gets its real SHA-256.
  const edited=cases[1][1],file={blob:new Blob([edited]),sha256:null};
@@ -107,8 +134,10 @@ test('the name of a block-proven image is marked, and no published image or acce
   {NIGHTLY_EDITOR_TARGETS}=await import(assetUrl('nightly-editor-trust.mjs')),{SOLO_SRW4_HASH}=await import(assetUrl('nightly-srw4-profile.mjs'));
  const published=[...PINNED_IMAGES.map(row=>row.sha256),...Object.keys(PRODUCTION_TRUST.targets),...Object.keys(LINKED_NIGHTLY_TARGETS),...Object.keys(NIGHTLY_EDITOR_TARGETS),SOLO_SRW4_HASH];
  assert.ok(published.length>40);
- for(const sha256 of published){assert.match(sha256,/^[0-9a-f]{64}$/);assert.equal(isBlockIdentity(sha256),false,sha256);}
- for(const other of [null,undefined,'','b10cb10c','B10CB10C'+'0'.repeat(56),'b10cb10c'+'g'.repeat(56)])assert.equal(isBlockIdentity(other),false);
+ for(const sha256 of published){assert.match(sha256,/^[0-9a-f]{64}$/);assert.doesNotMatch(sha256,/^b10cb10c/);assert.equal(isBlockIdentity(sha256),false,sha256);}
+ // The SHA-256 of a file may begin with the mark. Only a name that was given to an image is one.
+ for(const other of [null,undefined,'','b10cb10c','B10CB10C'+'0'.repeat(56),'b10cb10c'+'g'.repeat(56),'b10cb10c'+'5'.repeat(56),named.sha256.slice(0,63)+(named.sha256.endsWith('0')?'1':'0')])assert.equal(isBlockIdentity(other),false);
+ assert.equal(isBlockIdentity(named.sha256),true);
 });
 test('every pinned set of ranges belongs to a pinned image and names blocks inside it',()=>{
  const images=new Map(PINNED_IMAGES.map(row=>[row.sha256,row]));

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createEditorWorker } from '../assets/editor-worker.mjs';
+import { assetUrl } from './helpers/asset-url.mjs';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
@@ -977,6 +978,18 @@ test('an image named by its blocks goes out unchanged under the hash of the file
   // A step on the way to the linked disc is not offered and has no hash to show.
   await run.send(job('EXPORT', { request, forLinkedDisc: true }));
   assert.equal(run.last().result.sha256, null); assert.equal(run.last().result.receipt, null); assert.equal(run.last().result.view, view);
+  // The SHA-256 of a written file may begin like such a name. It is the hash of that file and goes out as it is.
+  const { isBlockIdentity } = await import(assetUrl('editor-provenance.mjs'));
+  const output = new Blob(['written']), marked = 'b10cb10c' + '5'.repeat(56), written = { outputBlob: output, sha256: marked, receipt: { sha256: marked, size: output.size } };
+  for (const targetSha256 of [name, 'a'.repeat(64)]) {
+    const real = harness({ inspectPatchedImage: async () => ({ session: { ...session, descriptor: { ...session.descriptor, targetSha256 } }, view: { ...view, targetHash: targetSha256 } }),
+      exportEditedImage: async () => written, isBlockIdentity, fileNamedOutput: async () => null });
+    await real.send(job('INSPECT'));
+    await real.send(job('EXPORT', { request }));
+    assert.equal(real.last().type, 'EXPORT_COMPLETE'); assert.deepEqual(real.last().result, written);
+    await real.send(job('EXPORT', { request: { units: [], pilots: [] }, forLinkedDisc: true }));
+    assert.equal(real.last().result.sha256, marked); assert.deepEqual(real.last().result.receipt, written.receipt);
+  }
   // An image that cannot be given the hash of its file is not offered.
   const stuck = harness({ inspectPatchedImage: async () => ({ session, view }), exportEditedImage: async () => ({ outputBlob: source, sha256: name }),
     isBlockIdentity: (sha256) => sha256 === name, fileNamedOutput: async () => null });

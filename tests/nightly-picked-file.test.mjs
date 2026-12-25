@@ -45,7 +45,9 @@ test(`an edited ${kind} disc is read once, proven by its blocks and opens as it 
  // them. Refused whichever way it is read, with what the whole hash said before.
  for(const at of [Math.floor(size*0.7),2352*12+100]){
   const wrong=await flipped(written.outputBlob,at);let first,second;
-  await assert.rejects(open(wrong),error=>{first=error;return refused(error);});
+  // Refusing it takes no more reading than it did when both hashes were taken whole: the blocks, and the look for an earlier build.
+  const {read}=await counted(()=>assert.rejects(open(wrong),error=>{first=error;return refused(error);}));
+  assert.ok(read<size*2+48e6,`byte ${at}: ${read} bytes read to refuse it`);
   await assert.rejects(inspectBlob(wrong,'1'.repeat(64)),error=>{second=error;return refused(error);});
   assert.equal(second.code,'EDITOR_CUSTOM_PROVENANCE',`byte ${at}`);assert.ok(refused(first));
  }
@@ -65,13 +67,27 @@ test('the published discs are read once and hashed by the browser, and one just 
   const {targetHash}=fresh.result.view;
   assert.notEqual(nightlyBuildStem(targetHash),null,kind);assert.equal(fresh.result.view.targetHashKind,undefined);assert.equal(isBlockIdentity(targetHash),false);
   assert.equal(provenAs(blob),targetHash,'read whole and proven');assert.equal(fileCrc(blob),publishedBinCrc32(targetHash),kind);
-  // One byte off in the last block: not that build, and nothing says it is. (Refusing reads the disc several times.)
+  // One byte off in the last block: not that build, and nothing says it is. The blocks that were right are not read
+  // again to find that it is no edited disc either.
   if(kind!=='solo')continue;
-  const wrong=await flipped(blob,blob.size-9);
-  await assert.rejects(open(wrong),refused);assert.equal(provenAs(wrong),undefined);
+  const wrong=await flipped(blob,blob.size-9),no=await counted(()=>assert.rejects(open(wrong),refused));
+  assert.equal(provenAs(wrong),undefined);assert.ok(no.read<blob.size*2+96e6,`${no.read} bytes read to refuse it`);
  }
  const blob=await discBlob('solo'),targetSha256=SOLO.target.sha256,built=await counted(()=>open(picked(blob),{targetSha256,builtTargetSha256:targetSha256}));
  assert.ok(built.read<48e6);assert.equal(built.result.view.targetHash,targetSha256);
+});
+test('a damaged v0.3 disc is refused as before, after two readings and not one for every profile',{skip:!have('v03'),timeout:1800000},async()=>{
+ const blob=await discBlob('v03'),{size}=blob,v03=(file,targetSha256)=>core.inspectPatchedImage(file,{gameId:'srwf-final',imageKind:'local',targetSize:size,targetSha256},{});
+ const {hashNightlyBlob}=await asset('nightly-linked-trust.mjs'),published=await hashNightlyBlob(blob);
+ // The last byte and one deep in the disc, in blocks no profile may change.
+ for(const at of [size-1,Math.floor(size*0.7)]){
+  const wrong=await flipped(blob,at);let error;
+  const {read,hashed}=await counted(()=>assert.rejects(v03(wrong,published),reason=>{error=reason;return true;}));
+  assert.equal(error.code,'EDITOR_CUSTOM_PROVENANCE',`byte ${at}`);
+  assert.equal(error.message,'The BIN is neither a registered editor export nor a bounded modification of an accepted image.');
+  assert.ok(read<size*2+size/2,`byte ${at}: ${read} bytes read to refuse it`);assert.ok(hashed<size+size/2,`byte ${at}: ${hashed} bytes hashed in JavaScript`);
+  assert.equal(provenAs(wrong),undefined);assert.equal(blockCrcsOf(wrong),undefined);
+ }
 });
 test('the short look and the checksums belong to the published discs',{timeout},async()=>{
  const {NIGHTLY_UPGRADES}=await asset('nightly-upgrades.mjs'),{publishedBinCrc32}=await asset('save-zip.mjs');

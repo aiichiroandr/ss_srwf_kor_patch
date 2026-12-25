@@ -3783,11 +3783,14 @@ async function inspectWithTrust(trust, blob, descriptor, options = {}) {
     // A file of a published size that is no published image is taken for a personal one. Proving that reads all of it,
     // and the same reading hashes it. What is refused that way is opened once more as before, and says why as before.
     if (published === false && descriptor.imageKind === "local") {
+      const picked = { blob, sha256: null, wholeHash: true };
       try {
-        return await inspectWithTrust(trust, blob, descriptor, { ...options, pickedFile: { blob, sha256: null, wholeHash: true } });
+        return await inspectWithTrust(trust, blob, descriptor, { ...options, pickedFile: picked });
       } catch { checkAbort(signal); }
+      // A reading that refused the image for what it holds has hashed it all the same.
+      actualHash = picked.sha256;
     }
-    actualHash = published || await hashBlob(blob, reading);
+    actualHash ??= published || await hashBlob(blob, reading);
   }
   if (!unread) noteImageDigest(blob, actualHash);
   if (ownEntry(trust.targets, actualHash)?.gameId === descriptor.gameId) {

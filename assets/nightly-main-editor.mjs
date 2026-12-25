@@ -81,9 +81,10 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,onProgress
  if(published)file.sha256=published;
  const edited=file.sha256===null&&(published===false||await looksEdited(src,signal))?await full():null;
  if(edited)return edited;
- const sourceSha=file.sha256??=await hashNightlyBlob(src,signal,{onProgress,readInSlices});
- if(!refusal&&!isEarlierBuild(sourceSha)){const opened=await full();if(opened)return opened;}
- try{return await inspectScalarNightly(src,descriptor,sourceSha,{signal,onProgress});}
+ // A file that was refused as an edited one is hashed only once an earlier build claims it.
+ const hashed=async()=>file.sha256??=await hashNightlyBlob(src,signal,{onProgress,readInSlices});
+ if(!refusal&&!isEarlierBuild(await hashed())){const opened=await full();if(opened)return opened;}
+ try{return await inspectScalarNightly(src,descriptor,hashed,{signal,onProgress});}
  catch(error){
   signal?.throwIfAborted();
   // No build claims the image. What the first check stumbled over says more
@@ -91,17 +92,16 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,onProgress
   throw error?.code==='NIGHTLY_RECONSTRUCTION_MISMATCH'&&BROKEN_DISC.test(refusal?.code)?refusal:error;
  }
 }
-async function inspectScalarNightly(src,descriptor,actual,{signal,onProgress}){
- let base,bounded;
- try{
-  // The shipped data in the image and every byte outside it name its build.
-  ({base}=await proveNightlyBase(src,{signal,onProgress}));
-  bounded=await openNightlyEditor(base,src,{signal,customSha256:actual});
- }catch(reason){
+async function inspectScalarNightly(src,descriptor,hashed,{signal,onProgress}){
+ const refused=reason=>{
   signal?.throwIfAborted();
   if(isReadFailure(reason)||reason?.name==='AbortError')throw reason;
   fail('공개된 v0.4 빌드에서 수치만 바꾼 BIN으로 확인되지 않습니다. 다른 도구로 고쳤거나 파일이 손상됐을 수 있습니다.','NIGHTLY_RECONSTRUCTION_MISMATCH',reason);
- }
+ };
+ // The shipped data in the image and every byte outside it name its build.
+ const {base}=await proveNightlyBase(src,{signal,onProgress}).catch(refused);
+ const actual=await hashed();
+ const bounded=await openNightlyEditor(base,src,{signal,customSha256:actual}).catch(refused);
  const baseSha=bounded.baseSha256;
  const rows={units:[],pilots:[],weapons:[]};
  const names={unit:'units',pilot:'pilots',weapon:'weapons'};
