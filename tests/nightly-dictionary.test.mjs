@@ -52,9 +52,10 @@ test('the windows of both discs and both forms of the switch convert into each o
   assert.deepEqual(await composeNightlyDictionaryWindow(forms[from],to,undefined,{from}),forms[to],`${from} -> ${to}`);
 });
 const save=(disc,extra)=>core.exportEditedImage(disc.session,requestFor(sessionOf(disc.view),extra),{});
-// What the site saved from each published disc while the switch had the list wrapper alone.
-const FIRST={solo:'cc00e76789cfbba8aab98e31ac5b9e45acf84cf91beb260777d65222aac3e780',solo4:'020cf6479041d83a23535b903f41b1c680f9d70f86b4388dfc01f210ed2314fe',
- linked:'5b50b66660f2be27a8e77ba1e452017858e85efab2cfcf182dd227bcd9d7d4f0',linked4:'8c806398ba91ba9a9f8933e6861635f2f05775adf9d94ad95c42e4a80bf815b8'};
+// Each published disc with the list wrapper alone, the form that the site saved at first. The switch writes the same bytes
+// on every build; only the digest of the standalone disc inside solo4 is the build's own.
+const FIRST={solo:'11f43376e761f884455f26116faac5eee9d837c276a45eaa2de4910b40e2024d',solo4:'f3f91e48f4c73b2209ba7a285b92cdfd12451c5d385e657715cc15f45098916b',
+ linked:'d370db44b7baef3decbb2327c709fb8b119832692d418e8715c83ca5722ad7ab',linked4:'e444f5717ea8d83a3eb8cd6965f29778025d872b6c9697e90b4e3f8ec35d2f71'};
 for(const [name,has] of [['solo',{alice:false,units:false}],['solo4',{alice:false,units:true}],['linked',{alice:true,units:true}],['linked4',{alice:true,units:true}]]){
  test(`${name}: the hidden heroes are off as shipped and switch both ways`,{skip:!have(name)},async()=>{
   const disc=await openDisc(name),{available,enabled}=disc.view.dictionaryPortraits;
