@@ -3,7 +3,7 @@
 // the CRC-32 of the block. All three change together or not at all. Two features
 // keep a setting in it: the battle settings (here) and ALICE's crew code
 // (nightly-alice-native.mjs).
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6';
 import {bytesEqual,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 
 const CHECK=0x1678,IP=Object.freeze({extentLba:0,byteLength:0x1800});

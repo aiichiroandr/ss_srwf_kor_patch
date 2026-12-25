@@ -1,14 +1,14 @@
 // Bounded decoded changes accompany the compressed carrier masks. A carrier
 // mask alone never authorizes scenario code, map headers or graphic-bank edits.
-import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=6a8f44aa';
-import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=8c1eac77';
-import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=bff3a573';
-import { immutableBytesHash } from './editor-provenance.mjs?v=20261113-alicecopies1&h=6a9d240e';
+import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=34523240';
+import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=ae6603d3';
+import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=ba3fd363';
+import { immutableBytesHash } from './editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29';
 import { Sha256 } from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=254409ea';
-import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=f2fd0ca0';
+import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=d002a9cc';
+import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=b45798ef';
 
-import {buildRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=ebac1114';
+import {buildRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=0c7da5ba';
 const digestJson = value => new Sha256().update(new TextEncoder().encode(JSON.stringify(value))).hex();
 export function mergeFullByteMasks(ranges) {
   const output = [];

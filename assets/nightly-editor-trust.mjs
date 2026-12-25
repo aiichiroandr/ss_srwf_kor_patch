@@ -4,8 +4,8 @@
 // This one lists only the current v0.4 builds; the v0.3 trust stays untouched
 // and never learns about them. A personal image is accepted when everything
 // outside the editable ranges still matches the generated profile of its base.
-import {PRODUCTION_TRUST,createEditorInspector} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
-import {UNHASHED_IMAGE} from './editor-provenance.mjs?v=20261113-alicecopies1&h=6a9d240e';
+import {PRODUCTION_TRUST,createEditorInspector} from './editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6';
+import {UNHASHED_IMAGE} from './editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {LINKED_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';

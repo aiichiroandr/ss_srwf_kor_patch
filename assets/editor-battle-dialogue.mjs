@@ -1,4 +1,4 @@
-import {locateIsoFiles,readCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
+import {locateIsoFiles,readCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6';
 import {nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
 import {decodeBattleText} from './editor-battle-timeline.mjs?v=20261113-alicecopies1&h=a6bdbee8';
 import {buildPilotDialoguePreview,previewPilotDialogueInfo} from './editor-pilot-dialogue.mjs?v=20261113-alicecopies1&h=feeca10d';

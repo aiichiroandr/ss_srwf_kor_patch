@@ -1,9 +1,9 @@
 // Current-battle permission, derived from authenticated F scenario control graphs.
 // This is not a claim about later story joins or other scenarios.
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {immutableBytesHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=6a9d240e';
-import {dataRecordOffsets} from './editor-core.mjs?v=20261113-alicecopies1&h=c936fbcc';
-import {readReinforcementPairOptions,inspectReinforcementPairLocalRisks} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=b7730626';
+import {immutableBytesHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29';
+import {dataRecordOffsets} from './editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6';
+import {readReinforcementPairOptions,inspectReinforcementPairLocalRisks} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=c815047d';
 // Each row carries its own proof-derived reserve. A caller cannot lower it.
 // F1 initialization precedes body34's remaining three C7/CA01 pairs.
 const F_PROFILES=Object.freeze([

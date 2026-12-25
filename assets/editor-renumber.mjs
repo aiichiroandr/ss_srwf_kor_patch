@@ -4,7 +4,7 @@
 // one ships the seven Fourth units with their three weapons. What is the same
 // thing there is matched, the rest gets a free number, and what finds none is
 // reported. JSON files, the move of a v0.3 image and the F link share this.
-import {CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=1dcf3c30';
+import {CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=a10473a4';
 import {UNIT_WEAPON_FIELDS,isUnitWeaponField} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
 import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
 

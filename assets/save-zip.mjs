@@ -1,4 +1,4 @@
-import {Crc32} from './crc32.mjs?v=20261113-alicecopies1&h=00000000';
+import {Crc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
 // ZIP32 STORE: calculate a missing CRC in fixed-size slices, then assemble
 // Blob references without copying the disc into RAM or recompressing it.
 const ZIP32_LIMIT=0xffffffff,CHUNK=2*1024*1024,UTF8=0x0800;
