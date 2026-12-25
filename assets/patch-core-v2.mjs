@@ -1,21 +1,30 @@
 import {
+  DISCARDING_WRITER,
   PATCH_LIMITS,
   PatchError,
   Sha256,
   acquireWriter,
   blobChunks,
+  buildDownloadFromBlocks,
+  changedBlockBytes,
+  createBlockHasher,
   createSparseCaptureWriter,
   hexFromBytes,
   inflateZlib,
   isBlobLike,
   normalizeExpectedHash,
   normalizeExpectedInteger,
+  notThePinnedSource,
+  noteProven,
   ownPatchBytes,
+  provenAs,
   readSafeU64,
   reportProgress,
   reportProgressAfterCommit,
   sha256Hex,
   throwIfAborted,
+  usableBlockPins,
+  withBlockPins,
   writeWithAbort,
 } from './patch-core.mjs?v=20261113-alicecopies1&h=cdad1628';
 
@@ -395,9 +404,11 @@ function requireSourceBlob(blob) {
 
 // 원본을 앞에서부터 한 번만 읽는다. 읽은 모든 바이트는 원본 전체 SHA에 들어가고,
 // 호출자는 같은 오프셋 구간을 방출하거나(REPLACE·빈 구간) 버린다(COPY가 덮는 구간).
-function createSequentialSource(blob, parsedPatch, signal) {
+// `pins` (the blocks of the pinned original, see patch-core.mjs) replace the SHA-256 of the whole in JavaScript; a file
+// that was read whole and found to be this original before (`proven`) is not hashed again at all.
+function createSequentialSource(blob, parsedPatch, signal, pins = null, proven = false) {
   const iterator = blobChunks(blob, signal);
-  const hasher = new Sha256();
+  const hasher = proven ? null : pins === null ? new Sha256() : createBlockHasher(pins.source, pins, parsedPatch.sourceSize);
   const { sourceSize } = parsedPatch;
   let chunk = null;
   let chunkOffset = 0;
@@ -415,7 +426,11 @@ function createSequentialSource(blob, parsedPatch, signal) {
       if (received + value.byteLength > sourceSize) {
         fail('SOURCE_SIZE_MISMATCH', 'Source stream produced more bytes than its Blob size');
       }
-      hasher.update(value);
+      hasher?.update(value);
+      if (pins !== null && hasher !== null) {
+        await hasher.drain();
+        if (hasher.wrong) throw notThePinnedSource();
+      }
       received += value.byteLength;
       chunk = value;
       chunkOffset = 0;
@@ -449,6 +464,11 @@ function createSequentialSource(blob, parsedPatch, signal) {
         fail('SOURCE_SIZE_MISMATCH', 'Source stream produced more bytes than its Blob size');
       }
       settled = true;
+      if (hasher === null) return parsedPatch.sourceSha256;
+      if (pins !== null) {
+        if (!(await hasher.matches())) throw notThePinnedSource();
+        return parsedPatch.sourceSha256;
+      }
       const actual = hasher.hex();
       if (actual !== parsedPatch.sourceSha256) {
         fail('SOURCE_HASH_MISMATCH', 'Source SHA-256 does not match the patch header');
@@ -467,8 +487,8 @@ function createSequentialSource(blob, parsedPatch, signal) {
   };
 }
 
-async function emitCopiedRange(blob, record, emit, signal) {
-  const hasher = new Sha256();
+async function emitCopiedRange(blob, record, emit, signal, checked = true) {
+  const hasher = checked ? new Sha256() : null;
   let copied = 0;
   while (copied < record.length) {
     throwIfAborted(signal);
@@ -478,11 +498,11 @@ async function emitCopiedRange(blob, record, emit, signal) {
     if (piece.byteLength !== length) {
       fail('BAD_BLOB_STREAM', 'Source Blob returned a short COPY read');
     }
-    hasher.update(piece);
+    hasher?.update(piece);
     await emit(piece);
     copied += length;
   }
-  if (hasher.hex() !== record.sourceSha256) {
+  if (hasher !== null && hasher.hex() !== record.sourceSha256) {
     fail('COPY_SOURCE_MISMATCH', `Source range at ${record.sourceOffset} does not match its COPY record`);
   }
 }
@@ -499,6 +519,15 @@ export async function applyPatchV2ToWritable(blob, writable, parsedPatch, option
   if (onProgress !== undefined && typeof onProgress !== 'function') {
     throw new TypeError('onProgress must be a function');
   }
+  getInternals(parsedPatch);
+  return withBlockPins(
+    usableBlockPins(options.blockPins, parsedPatch),
+    (pins) => applyPatchV2Checked(blob, writable, parsedPatch, options, pins),
+    () => applyPatchV2Checked(blob, DISCARDING_WRITER, parsedPatch, options, null),
+  );
+}
+
+async function applyPatchV2Checked(blob, writable, parsedPatch, { onProgress, signal }, pins) {
   const { records } = getInternals(parsedPatch);
   requireSourceBlob(blob);
   const writer = acquireWriter(writable);
@@ -511,8 +540,8 @@ export async function applyPatchV2ToWritable(blob, writable, parsedPatch, option
       fail('SOURCE_SIZE_MISMATCH', `Source is ${blob.size} bytes, expected ${sourceSize}`);
     }
     throwIfAborted(signal);
-    source = createSequentialSource(blob, parsedPatch, signal);
-    const outputHasher = new Sha256();
+    source = createSequentialSource(blob, parsedPatch, signal, pins, provenAs(blob) === parsedPatch.sourceSha256);
+    const outputHasher = pins === null ? new Sha256() : createBlockHasher(pins.target, pins, targetSize);
     let outputPosition = 0;
     let writeBuffer = new Uint8Array(WRITE_CHUNK_SIZE);
     let writeBufferLength = 0;
@@ -523,6 +552,7 @@ export async function applyPatchV2ToWritable(blob, writable, parsedPatch, option
       }
       const chunk = writeBuffer.subarray(0, writeBufferLength);
       outputHasher.update(chunk);
+      await outputHasher.drain?.();
       await writeWithAbort(writer, chunk, signal);
       // write()가 넘겨받은 버퍼를 detach할 수 있으므로 다시 쓰지 않는다.
       writeBuffer = new Uint8Array(WRITE_CHUNK_SIZE);
@@ -560,7 +590,11 @@ export async function applyPatchV2ToWritable(blob, writable, parsedPatch, option
         await source.take(record.offset - cursor, emit);
       }
 
-      if (record.kind === RECORD_KIND.REPLACE) {
+      if (record.kind === RECORD_KIND.REPLACE && pins !== null) {
+        // The original is proven by its blocks and every block of the result by its own: the replaced bytes are only passed.
+        await source.take(record.length, discard);
+        await emit(record.targetBytes);
+      } else if (record.kind === RECORD_KIND.REPLACE) {
         const spanHasher = new Sha256();
         let compared = 0;
         await source.take(record.length, (piece) => {
@@ -586,7 +620,7 @@ export async function applyPatchV2ToWritable(blob, writable, parsedPatch, option
         if (record.offset < shadowedEnd) {
           await source.take(shadowedEnd - record.offset, discard);
         }
-        await emitCopiedRange(blob, record, emit, signal);
+        await emitCopiedRange(blob, record, emit, signal, pins === null);
       } else {
         await emit(record.targetBytes);
       }
@@ -602,7 +636,8 @@ export async function applyPatchV2ToWritable(blob, writable, parsedPatch, option
     if (outputPosition !== targetSize) {
       fail('OUTPUT_SIZE_MISMATCH', `Output is ${outputPosition} bytes, expected ${targetSize}`);
     }
-    const actualTargetSha256 = outputHasher.hex();
+    const actualTargetSha256 = pins === null ? outputHasher.hex()
+      : await outputHasher.matches() ? parsedPatch.targetSha256 : null;
     if (actualTargetSha256 !== parsedPatch.targetSha256) {
       fail('TARGET_HASH_MISMATCH', 'Patched output SHA-256 does not match the patch header');
     }
@@ -610,6 +645,7 @@ export async function applyPatchV2ToWritable(blob, writable, parsedPatch, option
     throwIfAborted(signal);
     await writer.close();
     closed = true;
+    noteProven(blob, actualSourceSha256);
     reportProgressAfterCommit(onProgress, 'apply', targetSize, targetSize, { writtenBytes: outputPosition });
     return Object.freeze({
       ok: true,
@@ -737,6 +773,55 @@ function assembleDownloadPartsV2(blob, parsedPatch, records, windows) {
   return parts;
 }
 
+// The result's bytes from `start` to `end` (see buildDownloadFromBlocks in patch-core.mjs): what the records carry, the
+// original's ranges they copy, and the original's own bytes at the same place between them. `own` is the original's
+// block at `start`, when it is at hand.
+function renderRecordsV2(blob, parsedPatch, records) {
+  const { sourceSize } = parsedPatch;
+  return async (start, end, own) => {
+    const bytes = new Uint8Array(end - start);
+    // One read for everything the result keeps from the same place, not one for each gap between records.
+    if (!own && start < sourceSize) own = new Uint8Array(await blob.slice(start, Math.min(end, sourceSize)).arrayBuffer());
+    const fromSource = async (from, to, at) => {
+      if (to > sourceSize) fail('DOWNLOAD_ASSEMBLY_INVALID', 'An uncovered target range lies beyond the source');
+      if (own && from >= start && to <= start + own.byteLength) {
+        bytes.set(own.subarray(from - start, to - start), at);
+        return;
+      }
+      const piece = new Uint8Array(await blob.slice(from, to).arrayBuffer());
+      if (piece.byteLength !== to - from) fail('BAD_BLOB_STREAM', 'Source Blob returned a short read');
+      bytes.set(piece, at);
+    };
+    let low = 0;
+    let high = records.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      if (records.offsetOf(middle) + records.lengthOf(middle) <= start) low = middle + 1;
+      else high = middle;
+    }
+    let position = start;
+    for (let index = low; position < end; index += 1) {
+      const offset = index < records.length ? records.offsetOf(index) : Infinity;
+      if (offset > position) {
+        const gapEnd = Math.min(end, offset);
+        await fromSource(position, gapEnd, position - start);
+        position = gapEnd;
+        if (position >= end) break;
+      }
+      const record = records.at(index);
+      const to = Math.min(end, record.offset + record.length);
+      if (record.kind === RECORD_KIND.COPY) {
+        const from = record.sourceOffset + (position - record.offset);
+        await fromSource(from, from + (to - position), position - start);
+      } else {
+        bytes.set(record.targetBytes.subarray(position - record.offset, to - record.offset), position - start);
+      }
+      position = to;
+    }
+    return bytes;
+  };
+}
+
 /**
  * Authenticate and apply a v2 patch while retaining only bounded windows that
  * contain carried bytes (REPLACE and LITERAL). The returned Blob reuses
@@ -746,6 +831,7 @@ function assembleDownloadPartsV2(blob, parsedPatch, records, windows) {
  */
 export async function buildVerifiedPatchedBlobV2(blob, parsedPatch, options = {}) {
   const {
+    blockPins,
     maxCapturedBytes = PATCH_V2_LIMITS.maxDownloadCaptureBytes,
     onProgress,
     signal,
@@ -760,12 +846,22 @@ export async function buildVerifiedPatchedBlobV2(blob, parsedPatch, options = {}
   }
   throwIfAborted(signal);
   const capturePlan = buildDownloadCaptureWindowsV2(parsedPatch, records, maxCapturedBytes);
+  let pins = usableBlockPins(blockPins, parsedPatch);
+  if (pins !== null && changedBlockBytes(pins, parsedPatch) <= maxCapturedBytes) {
+    try {
+      return await buildDownloadFromBlocks(blob, parsedPatch, pins, renderRecordsV2(blob, parsedPatch, records), { onProgress, signal });
+    } catch (error) {
+      if (error?.byBlockPins !== true) throw error;
+      // Not the pinned original: the checks as they always were say what is wrong with it.
+      pins = null;
+    }
+  }
   const capture = createSparseCaptureWriter(parsedPatch.targetSize, capturePlan);
 
   let applied;
   let outputBlob;
   try {
-    applied = await applyPatchV2ToWritable(blob, capture.writer, parsedPatch, { onProgress, signal });
+    applied = await applyPatchV2ToWritable(blob, capture.writer, parsedPatch, { blockPins: pins === null ? undefined : blockPins, onProgress, signal });
     throwIfAborted(signal);
     const parts = assembleDownloadPartsV2(blob, parsedPatch, records, capture.parts());
     outputBlob = new Blob(parts, { type: 'application/octet-stream' });

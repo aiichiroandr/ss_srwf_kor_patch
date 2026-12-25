@@ -1,7 +1,7 @@
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
 import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=be0f978e';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
-import {parsePatchV3,buildV3Download,isVerifiedBuiltV3Blob} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
+import {parsePatchV3Native,buildV3Download,readV3SourceAhead,isVerifiedBuiltV3Blob,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
 import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=7261fa36';
 import {blobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
 import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=2cf28340';
@@ -134,8 +134,52 @@ async function carryEditedSolo({edited,allowPartial},tools){
  if(unsaved)throw Object.assign(Error('The linked image does not open again with the requested edits.'),{code:'EDITOR_OUTPUT_CHECK_FAILED',details:{reason:'missing',...unsaved}});
  return {srw4,out:{outputBlob:written.outputBlob,targetSha256:written.sha256,bytesChanged:written.bytesChanged,safetyWarnings:written.safetyWarnings}};
 }
+const until=(promise,signal)=>new Promise((resolve,reject)=>{
+ const stop=()=>reject(signal.reason??new DOMException('취소됨','AbortError'));
+ if(signal.aborted){stop();return;}
+ signal.addEventListener('abort',stop,{once:true});
+ promise.then(resolve,reject).finally(()=>signal.removeEventListener('abort',stop));
+});
+async function loadLinkedPatch(signal,onProgress){
+ const d=NIGHTLY.descriptor;
+ const url=new URL('../'+NIGHTLY.patch.url,import.meta.url);
+ url.searchParams.set('build',d.patchSha256);
+ const r=await fetch(url,{signal,redirect:'error'});
+ if(!r.ok)throw Error('F 연동 패치를 읽을 수 없습니다.');
+ const patch=new Uint8Array(d.patchSize);
+ const reader=r.body.getReader();
+ let length=0;
+ try{
+  for(;;){
+   const {value,done}=await reader.read();
+   if(done)break;
+   if(length+value.length>patch.length)throw Error('F 연동 패치 크기가 다릅니다.');
+   patch.set(value,length);length+=value.length;
+   onProgress(length,patch.length);
+  }
+  if(length!==patch.length)throw Error('F 연동 패치가 완전하지 않습니다.');
+ }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
+ onProgress(length,patch.length,true);
+ // The plan owns its authenticated copy; the download buffer goes with this call.
+ return parsePatchV3Native(patch,d);
+}
+// Neither the patch nor the proof of the Final original depends on the F file. Both are started while that file is still
+// being looked for. Nothing is said about it: what goes wrong is met again, and reported, when the F file arrives.
+let early=null;
+function dropEarly(){early?.stop.abort();early=null;}
+function startEarly(m){
+ dropEarly();
+ const stop=new AbortController(),{signal}=stop,mine=early={id:m.id,source:m.source,stop,report:null};
+ if(m.sourceProven===NIGHTLY.descriptor.sourceSha256)noteProven(m.source,m.sourceProven);
+ mine.plan=loadLinkedPatch(signal,(...progress)=>mine.report?.(...progress));
+ mine.pass=mine.plan.then(plan=>readV3SourceAhead(m.source,plan,{signal,packLinkedSourceReads:true}));
+ mine.pass.then(pass=>pass.done).then(()=>{
+  if(early===mine)self.postMessage({type:'proven',id:m.id,source:provenAs(m.source)});
+ },()=>{});
+}
 self.onmessage=async({data:m})=>{
- if(m.type==='cancel'){controller?.abort();dropAhead();return;}
+ if(m.type==='cancel'){controller?.abort();dropAhead();if(controller)dropEarly();return;}
+ if(m.type==='prepare'){if(!controller&&m.source instanceof Blob&&early?.id!==m.id)startEarly(m);return;}
  if(m.type==='open-ahead'){if(linked&&!controller)openAhead(m.srw4===true);return;}
  if(m.type==='drop-ahead'){dropAhead();return;}
  if(controller)return;
@@ -145,43 +189,48 @@ self.onmessage=async({data:m})=>{
  try{
   if(m.type==='connect'){
    if(!(m.source instanceof Blob)||!(m.donor instanceof Blob))throw Error('검증된 완결편 원본과 F 파일이 필요합니다.');
-   const d=NIGHTLY.descriptor;
-   const url=new URL('../'+NIGHTLY.patch.url,import.meta.url);
-   url.searchParams.set('build',d.patchSha256);
    let phase='patch-download',last=0;
    const notify=(p,percent)=>{
     if(phase!==p){phase=p;last=0;}
     self.postMessage({type:'progress',job:m.job,phase:p,percent});
    };
    notify(phase,0);
-   const r=await fetch(url,{signal,redirect:'error'});
-   if(!r.ok)throw Error('F 연동 패치를 읽을 수 없습니다.');
-   let patch=new Uint8Array(d.patchSize);
-   const reader=r.body.getReader();
-   let length=0;
+   const downloading=(length,total,parsing)=>{
+    if(parsing)notify('patch-parse',null);
+    else if(length-last>=1024*1024||length===total){last=length;notify(phase,Math.floor(100*length/total));}
+   };
+   // The page handed this Final original over before, when it was picked.
+   let mine=early?.id===m.early?early:null,plan=null,sourceAhead;
+   if(!mine)dropEarly();
+   const source=mine?.source??m.source;
+   if(m.sourceProven===NIGHTLY.descriptor.sourceSha256)noteProven(source,m.sourceProven);
+   if(m.donorProven===NIGHTLY.descriptor.donorSha256&&m.donor.size===NIGHTLY.descriptor.donorSize)noteProven(m.donor,m.donorProven);
+   if(mine){
+    mine.report=downloading;
+    try{plan=await until(mine.plan,signal);sourceAhead=await mine.pass;}
+    catch(error){signal.throwIfAborted();dropEarly();mine=null;}
+    finally{if(mine)mine.report=null;}
+   }
+   plan??=await loadLinkedPatch(signal,downloading);
+   let base;
    try{
-    for(;;){
-     const {value,done}=await reader.read();
-     if(done)break;
-     if(length+value.length>patch.length)throw Error('F 연동 패치 크기가 다릅니다.');
-     patch.set(value,length);length+=value.length;
-     if(length-last>=1024*1024||length===patch.length){last=length;notify(phase,Math.floor(100*length/patch.length));}
-    }
-    if(length!==patch.length)throw Error('F 연동 패치가 완전하지 않습니다.');
-   }finally{await reader.cancel().catch(()=>{});reader.releaseLock();}
-   notify('patch-parse',null);
-   const plan=parsePatchV3(patch,d);
-   patch=null; // The plan owns its authenticated copy; release the download buffer.
-   const base=await buildV3Download(m.source,m.donor,plan,{
-    signal,packLinkedSourceReads:true,moviePins:NIGHTLY.movies,onPhase:p=>notify(p,0),
-    onProgress:({processed,total})=>{const n=Math.floor(1000*processed/total)/10;if(n!==last){last=n;notify(phase,n);}},
-   });
+    base=await buildV3Download(source,m.donor,plan,{
+     signal,sourceAhead,packLinkedSourceReads:true,moviePins:NIGHTLY.movies,onPhase:p=>notify(p,0),
+     onProgress:({processed,total})=>{const n=Math.floor(1000*processed/total)/10;if(n!==last){last=n;notify(phase,n);}},
+    });
+   }catch(error){
+    // Another F file is tried with the Final original as it was read; anything else starts over.
+    if(!/^DONOR_/.test(error?.code??''))dropEarly();
+    throw error;
+   }
+   dropEarly();
    notify('inspect',null);
    if(base.targetSha256!==NIGHTLY.target.sha256)throw Error('F 연동 결과가 검증본과 다릅니다.');
    const verified=await openNightlyEditor(base.blob,null,{signal,expectSha256:NIGHTLY.target.sha256,verifyBuiltBase:isVerifiedBuiltV3Blob});
    signal.throwIfAborted();
    linked=verified;linkedBaseBlob=base.blob;linkedSrw4Output=null;
-   self.postMessage({type:'connected',job:m.job,sha256:base.targetSha256,linkedBaseBlob});
+   // Which of the two files were read whole and found to be the originals: the page notes it for the files it holds.
+   self.postMessage({type:'connected',job:m.job,sha256:base.targetSha256,linkedBaseBlob,proven:{source:provenAs(source),donor:provenAs(m.donor)}});
   }else if(m.type==='export'){
    const progress=update=>self.postMessage({type:'progress',job:m.job,...update});
    const stage=phase=>progress({phase,indeterminate:true});

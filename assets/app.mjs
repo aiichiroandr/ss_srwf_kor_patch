@@ -1,12 +1,12 @@
 import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=635f74e8';
 import {NIGHTLY_SRW4_ROWS,nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
-import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=18e42f8c';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=080b965e';
 import {buildGameZip,buildSaveZip,publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=2cf28340';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
 import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
+import * as provenFiles from './proven-files.mjs?v=20261113-alicecopies1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {BUILDS_WITHOUT_UPDATE,chooseNightlyEditorFiles,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=4b6e2b69';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&h=0ee37694';
@@ -809,7 +809,7 @@ const fCampaignSourcePanel=createFCampaignSourcePanel(byId('fCampaignSourcePanel
  context:()=>({available:PUBLIC_EDITOR_FEATURES.fCampaignImport&&state.editorGameId==='srwf-final'&&/-c$/.test(state.editorBaseReleaseId??'')&&state.workflowBaseKind==='korean',ready:Boolean(state.editorSessionToken)&&!anyJobBusy()}),
  connect:connectEditorFCampaignSource,cancel:cancelEditorOperation,
 });
-let optionalFWorker=null, optionalFState=null, optionalFJob=null, optionalFOriginal=null, optionalFDeadline=null;
+let optionalFWorker=null, optionalFState=null, optionalFJob=null, optionalFOriginal=null, optionalFDeadline=null, optionalFEarly=null;
 let optionalFFileFallback=false, optionalFReader=null, optionalFFolderChoice=null;
 const optionalFFullSize=578512032;
 const optionalPhases={
@@ -895,7 +895,7 @@ function resetOptionalF(){
   optionalFWorker?.terminate();optionalFWorker=null;
   optionalFReader?.abort();optionalFReader=null;
   optionalFFolderChoice=null;
-  optionalFState=null;optionalFJob=null;optionalFOriginal=null;optionalFFileFallback=false;
+  optionalFState=null;optionalFJob=null;optionalFOriginal=null;optionalFEarly=null;optionalFFileFallback=false;
   optionalFStatus('완결편 단독');
 }
 function finishOptionalF(){
@@ -909,6 +909,10 @@ function getOptionalFWorker(){
  const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=0b9a463f',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
+  if(worker===optionalFWorker&&m.type==='proven'){
+   if(optionalFEarly?.id===m.id&&m.source===NIGHTLY.descriptor.sourceSha256)provenFiles.noteProven(optionalFEarly.source,m.source);
+   return;
+  }
   if(worker!==optionalFWorker||!job||job.id!==m.job||job.token!==state.editorSessionToken)return;
   if(m.type==='progress'){
    if(job.cancelRequested)return;
@@ -941,6 +945,10 @@ function getOptionalFWorker(){
    return;
   }
   if(m.type==='connected'&&m.sha256===NIGHTLY.target.sha256){
+   // Both files were read whole for this. Whatever needs them again need not prove them again.
+   if(m.proven?.source===NIGHTLY.descriptor.sourceSha256)provenFiles.noteProven(job.source,m.proven.source);
+   if(m.proven?.donor===NIGHTLY.descriptor.donorSha256)provenFiles.noteProven(job.donor,m.proven.donor);
+   optionalFEarly=null;
    optionalFState={token:job.token,sha256:m.sha256,linkedBaseBlob:m.linkedBaseBlob};
    clearEditorDownloads();
    optionalFStatus('F 연동 확인 완료 · 저장한 게임에서 시작 지점을 선택합니다.');
@@ -978,7 +986,7 @@ function runOptionalF(type,payload){
   return;
  }
  if(type==='export'&&optionalFState?.needsRecovery)payload={...payload,recoverBase:optionalFState.linkedBaseBlob};
- optionalFJob={id,token:state.editorSessionToken,revision:state.editorEditRevision,exporting:type==='export',donorSize:payload?.donor?.size,edited:payload?.edited};
+ optionalFJob={id,token:state.editorSessionToken,revision:state.editorEditRevision,exporting:type==='export',donorSize:payload?.donor?.size,edited:payload?.edited,source:payload?.source,donor:payload?.donor};
  state.editorBusy=true;
  if(optionalFJob.exporting){
   elements.editorError.hidden=true;
@@ -1018,15 +1026,33 @@ function offerPartialLink(left,edited){
  });
 }
 function optionalFNeedsSource(){return !(optionalFSource() instanceof Blob);}
+// The same first track for the same file, so that what was found out about it is found again.
+const optionalFTracks=new WeakMap();
 function trimOptionalFDonor(file){
- return file.size===optionalFFullSize?file.slice(0,NIGHTLY.descriptor.donorSize):file;
+ if(file.size!==optionalFFullSize)return file;
+ if(!optionalFTracks.has(file))optionalFTracks.set(file,file.slice(0,NIGHTLY.descriptor.donorSize));
+ return optionalFTracks.get(file);
+}
+// The link needs its patch and a whole reading of the Final original, and neither depends on the F file. Both start as
+// soon as somebody asks for the link, while the F file is still being looked for. Nothing is shown: what goes wrong here
+// is met again when the F file is there.
+function prepareOptionalF(){
+ const source=optionalFSource();
+ if(!(source instanceof Blob)||source.size!==NIGHTLY.source.size||!mountedSoloEditor()||optionalFLinked()||optionalFJob)return;
+ if(optionalFEarly?.source===source&&optionalFEarly.worker===optionalFWorker)return;
+ try{
+  const worker=getOptionalFWorker(),id=globalThis.crypto.randomUUID();
+  worker.postMessage({type:'prepare',id,source,sourceProven:provenFiles.provenAs(source)});
+  optionalFEarly={id,source,worker};
+ }catch{optionalFEarly=null;}
 }
 function connectOptionalF(donor){
  const source=optionalFSource();
  if(!donor||!mountedSoloEditor()||optionalFLinked()||anyJobBusy()||!(source instanceof Blob))return;
  if(!nightlyDonorSizeOk(donor.size)){optionalFStatus(nightlyDonorRejectMessage(donor.size)+' 기존 편집 내용은 유지됩니다.');return;}
  optionalFStatus('F 파일을 검증하고 있습니다.');
- runOptionalF('connect',{source,donor:trimOptionalFDonor(donor)});
+ const track=trimOptionalFDonor(donor),early=optionalFEarly?.source===source&&optionalFEarly.worker===optionalFWorker?optionalFEarly.id:undefined;
+ runOptionalF('connect',{source,donor:track,early,sourceProven:provenFiles.provenAs(source),donorProven:provenFiles.provenAs(track)});
 }
 // Reopening a solo BIN must accept the same stock Final representations as
 // the main picker, including the pinned 10M CUE and its reversible audio shift.
@@ -1058,16 +1084,13 @@ function finishOptionalFRead(reader){
 // Linking reads and proves all of the Final original, so a wrong file is only
 // turned away early here: by a few of the pinned blocks, the first one included.
 async function looksLikeFinalStock(blob,signal,onPercent){
- const step=SOLO_INTEGRITY.sourceBlockBytes,pins=SOLO_INTEGRITY.source,last=pins.length-1,samples=8;
  if(blob.size!==SOLO.source.size)return false;
- for(let i=0;i<samples;i++){
-  const block=Math.round(last*i/(samples-1));
-  const bytes=new Uint8Array(await blob.slice(block*step,(block+1)*step).arrayBuffer());
-  if(signal.aborted)return false;
-  if(sha256Hex(bytes)!==pins[block])return false;
-  onPercent(Math.floor(100*(i+1)/samples));
- }
- return true;
+ // A file that was read whole and found to be the original needs no second look.
+ if(provenFiles.provenAs(blob)===SOLO.source.sha256)return true;
+ // The browser's own digest, and the table of blocks, are loaded only for somebody who links F.
+ const {looksLikePinned,pinnedImage}=await import('./pinned-proof.mjs?v=20261113-alicecopies1');
+ const image=pinnedImage(SOLO.source.sha256);
+ return Boolean(image)&&looksLikePinned(blob,image,{signal,onProgress:({processed,total})=>onPercent(Math.floor(100*processed/total))});
 }
 async function acceptOptionalFStock(selection,folder=false){
  if(!selection||(!folder&&!selection.length)||!mountedSoloEditor()||optionalFLinked()||anyJobBusy())return;
@@ -1081,6 +1104,7 @@ async function acceptOptionalFStock(selection,folder=false){
   if(!matches){optionalFStatus('완결편 원본과 일치하지 않습니다. 편집 내용은 그대로 유지됩니다.');return;}
   optionalFOriginal=blob;
   optionalFStatus('완결편 원본 확인 완료. ‘② F 본편 고르기’를 눌러 F 본편 원본을 선택하세요.');
+  prepareOptionalF();
  }catch(error){
   if(reader.signal.aborted)return;
   optionalFFileFallback=folder&&['SOURCE_SET_AMBIGUOUS','SOURCE_SET_NOT_FOUND'].includes(error?.code);
@@ -1139,6 +1163,7 @@ byId('nightlyFChoiceOpen').addEventListener('click',async()=>{
   return;
  }
  const needsSource=optionalFNeedsSource(),token=state.editorSessionToken;
+ if(!needsSource)prepareOptionalF();
  if(optionalFFileFallback||!state.fileSystemSupported&&!('webkitdirectory' in optionalFFolderInput)){
   optionalFFileFallback=false;
   if(needsSource)optionalFStockInstruction(false);
@@ -1887,10 +1912,12 @@ function buildUpgradeBase(release, sourceFile, donorFile, onProgress = () => {})
       if(!(m.result?.outputBlob instanceof Blob)||m.result.targetSha256!==release.target.sha256||m.result.outputBlob.size!==release.target.size){
         finish(null,Error("Nightly 기준 ROM 검증에 실패했습니다."));return;
       }
+      if(m.proven?.source===release.descriptor.sourceSha256)provenFiles.noteProven(sourceFile,m.proven.source);
+      if(donorFile&&m.proven?.donor===release.descriptor.donorSha256)provenFiles.noteProven(donorFile,m.proven.donor);
       finish(m.result.outputBlob);
     });
     alive();
-    send({type:"PREPARE_SOURCE",sourceFile,...(donorFile?{donorFile}:{}),patchUrl:release.patch.url,descriptor:release.descriptor});
+    send({type:"PREPARE_SOURCE",sourceFile,sourceProven:provenFiles.provenAs(sourceFile),...(donorFile?{donorFile,donorProven:provenFiles.provenAs(donorFile)}:{}),patchUrl:release.patch.url,descriptor:release.descriptor});
   });
 }
 function upgradeBuildFailure(code, donor){
@@ -4282,6 +4309,7 @@ async function chooseSource() {
   // (이미 한글패치를 적용했거나 수정한 같은 크기의 BIN도 여기서 걸러진다).
   beginWorkerOperation("PREPARE_SOURCE", {
     sourceFile: selection.blob,
+    sourceProven: provenFiles.provenAs(selection.blob),
     releaseKey: releaseKey(state.release),
     patchUrl: state.release.patch.url,
     descriptor: state.release.descriptor,
@@ -4561,12 +4589,47 @@ function continueEditorPlan(plan, note) {
   return true;
 }
 
-function getEditorBuildWorker(release) {
-  if (state.editorBuildWorker) return state.editorBuildWorker;
-  const worker = new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=81282039" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=bb20689c`, import.meta.url), {
+function createEditorBuildWorker(release) {
+  return new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=81282039" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=bb20689c`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
+}
+// An original was recognised and a release is chosen that it will be patched to: whichever button comes next, the patch
+// is needed. Its worker starts fetching it now, so the press on the button no longer waits for the network. Nothing is
+// shown or reported; the build takes the worker over, or loads the patch itself if this one is gone.
+function dropEditorBuildAhead() {
+  state.editorBuildAhead?.worker.terminate();
+  state.editorBuildAhead = null;
+}
+function loadEditorBuildPatchAhead() {
+  const release = state.release, stock = state.workflowStockSelection?.blob;
+  const key = release && state.availability === "ready" && stock instanceof Blob && stock.size === release.source.size
+    && Boolean(state.editorSessionToken) && !state.editorBuild && !state.editorBuildWorker
+    && (release.solo || !release.nightly || nightlyDonorSizeOk(activeNightlyDonor()?.size))
+    && !(state.workflowDirectOutput && state.workflowOutput?.sha256 === release.target.sha256)
+    && workflowPreparationAction() === "rebuild" ? releaseKey(release) : null;
+  if (state.editorBuildAhead && state.editorBuildAhead.key !== key) dropEditorBuildAhead();
+  if (!key || state.editorBuildAhead) return;
+  // Once for a file and a release: a worker that was used or given up is not started again behind the user's back.
+  const tried = (state.editorBuildAheadTried ??= new WeakMap()).get(stock) ?? new Set();
+  if (tried.has(key)) return;
+  state.editorBuildAheadTried.set(stock, tried.add(key));
+  try {
+    const worker = createEditorBuildWorker(release);
+    worker.postMessage({ type: "LOAD_PATCH_AHEAD", releaseKey: key, patchUrl: release.patch.url, descriptor: release.descriptor });
+    state.editorBuildAhead = { key, worker };
+  } catch {
+    // The build starts its own worker and says what it meets.
+  }
+}
+
+function getEditorBuildWorker(release) {
+  if (state.editorBuildWorker) return state.editorBuildWorker;
+  const ahead = state.editorBuildAhead?.key === releaseKey(release) ? state.editorBuildAhead.worker : null;
+  if (ahead) state.editorBuildAhead = null;
+  else dropEditorBuildAhead();
+  const worker = ahead ?? createEditorBuildWorker(release);
   worker.addEventListener("message", handleEditorBuildMessage);
   worker.addEventListener("error", handleEditorBuildCrash);
   worker.addEventListener("messageerror", handleEditorBuildCrash);
@@ -4586,7 +4649,8 @@ function beginEditorBuild({ release, selection, plan }) {
     return;
   }
   const jobId = createJobId();
-  state.editorBuild = { jobId, step: "prepare", release, selection, plan, output: downloadPlan };
+  const donor = release.nightly && !release.solo ? activeNightlyDonor() : null;
+  state.editorBuild = { jobId, step: "prepare", release, selection, plan, output: downloadPlan, donor };
   keepNightlyBuildAlive(state.editorBuild);
   showEditorProgress(EDITOR_STAGES.prepare);
   updateControls();
@@ -4595,7 +4659,8 @@ function beginEditorBuild({ release, selection, plan }) {
       type: "PREPARE_SOURCE",
       jobId,
       sourceFile: selection.blob,
-      ...(release.nightly && !release.solo ? {donorFile:activeNightlyDonor()} : {}),
+      sourceProven: provenFiles.provenAs(selection.blob),
+      ...(donor ? {donorFile:donor, donorProven: provenFiles.provenAs(donor)} : {}),
       releaseKey: releaseKey(release),
       patchUrl: release.patch.url,
       descriptor: release.descriptor,
@@ -4691,6 +4756,9 @@ function handleEditorBuildMessage(event) {
     return;
   }
   if (release.solo) freshlyVerifiedSoloImages.add(result.outputBlob);
+  // The worker read the originals whole for this. Whatever needs them again need not prove them again.
+  if (message.proven?.source === release.descriptor.sourceSha256 && build.selection?.blob) provenFiles.noteProven(build.selection.blob, message.proven.source);
+  if (build.donor && message.proven?.donor === release.descriptor.donorSha256) provenFiles.noteProven(build.donor, message.proven.donor);
   if (state.workflowDestination === "save" && (release.nightly || !selectedReleaseEditable())) {
     try {
       const cue = new Blob([buildPatchedImageCue(release.target.filename, release.target.sha256)], {type:"application/x-cue;charset=utf-8"});
@@ -11253,6 +11321,10 @@ function installEditorDownload(result, companion) {
 function handleOperationComplete(message) {
   const operation = state.operation;
   finishBusyState();
+  // The worker read the original whole. Whatever needs it again need not prove it again.
+  if (state.sourceFile instanceof Blob && message.proven?.source === state.release?.descriptor.sourceSha256) {
+    provenFiles.noteProven(state.sourceFile, message.proven.source);
+  }
   elements.progressBar.value = 100;
   elements.progressPercent.textContent = "100%";
   elements.progressPanel.hidden = true;
@@ -12140,6 +12212,7 @@ function sourceSelectionMeta(source, suffix) {
 }
 
 function updateControls() {
+  loadEditorBuildPatchAhead();
   fCampaignSourcePanel.refresh();
   refreshOptionalF();
   syncAliceSaveNote();

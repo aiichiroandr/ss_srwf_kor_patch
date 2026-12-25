@@ -257,7 +257,9 @@ test('v3.1 packed reads fill COPY ranges in the F part from the pinned F blocks 
  // Native pinned path: one progress event per Final block, per F block and the end.
  const nativeEvents=Math.ceil(S/SB)+Math.ceil(D/DB)+1;
  assert.deepEqual(result.packed,{sha:meta.targetSha256,reported:meta.targetSha256,progress:nativeEvents});
- assert.deepEqual(result.worker,{sha:meta.targetSha256,reported:meta.targetSha256,progress:nativeEvents});
+ // The second build has the same two files, proven by the first: the Final one is not read again (one event), the F one
+ // is read for the sectors and ranges the disc takes from it.
+ assert.deepEqual(result.worker,{sha:meta.targetSha256,reported:meta.targetSha256,progress:1+Math.ceil(D/DB)+1});
 });
 
 test('a published v3.1 linked descriptor pins F Rev B Track 1 exactly',async()=>{

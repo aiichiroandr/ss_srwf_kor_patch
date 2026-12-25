@@ -2,6 +2,8 @@ import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicec
 import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=18e42f8c';
 import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import {noteProven,provenAs} from './proven-files.mjs?v=20261113-alicecopies1';
+export {noteProven,provenAs};
 
 // Bounded subset of RFC 3284 VCDIFF: default table, no secondary codecs,
 // no external/previous target windows. xdelta's optional window checksum is
@@ -60,19 +62,34 @@ async function matchesBlock(digest,bytes,expected) {
  const actual=new Uint8Array(await digest('SHA-256',bytes));
  return actual.length===32&&Array.from(actual,b=>b.toString(16).padStart(2,'0')).join('')===expected;
 }
-async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signal,kind,onProgress,onBlock) {
+const until=(promise,signal)=>!signal?promise:new Promise((resolve,reject)=>{
+ const stop=()=>reject(signal.reason??new DOMException("취소됨","AbortError"));
+ if(signal.aborted){stop();return;}
+ signal.addEventListener('abort',stop,{once:true});
+ promise.then(resolve,reject).finally(()=>signal.removeEventListener('abort',stop));
+});
+// While one block is checked the next ones are already being read. A file that was read from front to back and found
+// right before (`sha256`) is not checked again: it is only read, and only if `onBlock` takes bytes from it.
+const READ_AHEAD=2;
+async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signal,kind,onProgress,onBlock,sha256) {
  if(!(blob instanceof Blob)||blob.size!==expectedSize)throw err(kind+'_SIZE_MISMATCH','Wrong original disc size');
  check(chunks.length===Math.ceil(blob.size/step));
- for(let i=0;i<chunks.length;i++){
+ const proven=typeof sha256==='string'&&provenAs(blob)===sha256;
+ if(proven&&!onBlock){live(signal);onProgress?.({processed:blob.size,total:blob.size});return;}
+ // A read that fails is reported when its turn comes, as it was without reading ahead.
+ const reads=[],read=i=>{const bytes=blob.slice(i*step,Math.min((i+1)*step,blob.size)).arrayBuffer();bytes.catch(()=>{});return bytes;};
+ for(let i=0,next=0;i<chunks.length;i++){
   live(signal);
-  const end=Math.min((i+1)*step,blob.size), bytes=await blob.slice(i*step,end).arrayBuffer();
+  while(next<chunks.length&&reads.length<=READ_AHEAD)reads.push(read(next++));
+  const end=Math.min((i+1)*step,blob.size), bytes=await until(reads.shift(),signal);
   live(signal);
-  if(bytes.byteLength!==end-i*step||!await matchesBlock(digest,bytes,chunks[i]))
+  if(bytes.byteLength!==end-i*step||!proven&&!await matchesBlock(digest,bytes,chunks[i]))
    throw err(kind+'_HASH_MISMATCH','Wrong original disc SHA-256 block');
   live(signal);
   if(onBlock)await onBlock(i,new Uint8Array(bytes));
   onProgress?.({processed:end,total:blob.size});
  }
+ if(typeof sha256==='string')noteProven(blob,sha256);
 }
 function parseWindows(bytes,d){
  check(bytes.length===d.patchSize&&bytes.length<=V3_PATCH_MAX&&d.targetSize<=MAX_DISC);
@@ -257,29 +274,67 @@ async function planPackedReads(source, plan, signal) {
   if(used<=LIMIT_BYTES){spans=merged;break;}
  }
  if(!spans?.length)return null;
- const packed=new Uint8Array(used),selected=new Set(chosen.map(w=>windows[w.index]));
- let next=0;
- // Blocks arrive in VCDIFF source order: Final blocks, then (v3.1) F blocks.
- return {selected,onBytes(start,bytes){
-  const end=start+bytes.length;
-  while(next<spans.length&&spans[next].start<end){
-   const r=spans[next],lo=Math.max(start,r.start),hi=Math.min(end,r.end);
-   if(hi>lo)packed.set(bytes.subarray(lo-start,hi-start),r.at+lo-r.start);
-   if(r.end>end)break;
-   next++;
-  }
- }, copy(offset,n,out,pos){
+ return {selected:new Set(chosen.map(w=>windows[w.index])),...packSpans(spans,used)};
+}
+// Keeps the bytes of `spans` (ordered, apart, each with its place `at` among `used` bytes) from blocks that are handed in
+// while a disc is proven. Nothing is remembered between blocks, so a second F file fills its part again.
+function packSpans(spans,used){
+ const packed=new Uint8Array(used);
+ const at=offset=>{
   let lo=0,hi=spans.length;
   while(lo<hi){const mid=(lo+hi)>>>1;if(spans[mid].start<=offset)lo=mid+1;else hi=mid;}
-  const entry=spans[lo-1];
-  check(entry&&offset+n<=entry.end);
+  return lo-1;
+ };
+ const take=(offset,n,out,pos)=>{
+  const entry=spans[at(offset)];
+  if(!entry||offset+n>entry.end)return false;
   const from=entry.at+offset-entry.start;
   out.set(packed.subarray(from,from+n),pos);
- }};
+  return true;
+ };
+ return {onBytes(start,bytes){
+  const end=start+bytes.length;
+  for(let i=Math.max(0,at(start));i<spans.length&&spans[i].start<end;i++){
+   const r=spans[i],lo=Math.max(start,r.start),hi=Math.min(end,r.end);
+   if(hi>lo)packed.set(bytes.subarray(lo-start,hi-start),r.at+lo-r.start);
+  }
+ },take,copy(offset,n,out,pos){check(take(offset,n,out,pos));}};
+}
+// The sectors a linked disc takes from the F disc (its movies) were read once to prove that disc and a second time to
+// copy them. They are kept from the first reading instead, up to what a phone can spare.
+function planDonorRefs(refs){
+ const LIMIT=72*1024*1024,spans=[];
+ let used=0;
+ for(const r of refs){
+  if(r.disc!=='f')continue;
+  for(let i=0;i<r.sectors;i++){
+   const start=(r.originLba+i)*RAW+r.originInSector,end=start+r.bytesInSector,last=spans.at(-1);
+   // Sorted by where they go, not by where they come from: only sectors that follow each other are kept.
+   if(last&&start<last.end||used+r.bytesInSector>LIMIT)return spans.length?packSpans(spans,used):null;
+   spans.push({start,end,at:used});used+=r.bytesInSector;
+  }
+ }
+ return spans.length?packSpans(spans,used):null;
+}
+// The blocks of the original that the published disc has unchanged at the same place, by the digests of both. A window
+// that is such a block's own bytes needs no digest of its own: the block was proven and the two digests are equal.
+async function unchangedBlocks(plan,step){
+ const same=new Set(),{PINNED_BLOCK_BYTES,PINNED_IMAGES}=await import('./pinned-images.mjs?v=20261113-alicecopies1');
+ const image=PINNED_IMAGES.find(image=>image.sha256===plan.targetSha256&&image.size===plan.targetSize);
+ if(!image||step!==PINNED_BLOCK_BYTES||typeof atob!=='function')return same;
+ const raw=atob(image.hashes.replaceAll('-','+').replaceAll('_','/'));
+ SOLO_INTEGRITY.source.forEach((pin,block)=>{
+  if((block+1)*step>plan.sourceSize||(block+1)*32>raw.length)return;
+  let hex='';
+  for(let i=block*32;i<block*32+32;i++)hex+=raw.charCodeAt(i).toString(16).padStart(2,'0');
+  if(hex===pin)same.add(block);
+ });
+ return same;
 }
 async function planVerifiedCopies(source,plan,refs,native,step,signal){
  const copies=new Map(),bySourceBlock=new Map();
- const windows=plans.get(plan);
+ const windows=plans.get(plan),unchanged=await unchangedBlocks(plan,step);
+ live(signal);
  for(let i=0,written=0;i<windows.length;i++){
   live(signal);
   const window=windows[i],end=written+window.size;
@@ -292,16 +347,16 @@ async function planVerifiedCopies(source,plan,refs,native,step,signal){
    if(Number.isSafeInteger(offset)&&offset+window.size<=plan.sourceSize&&offset%step+window.size<=step){
     const block=Math.floor(offset/step);
     if(!bySourceBlock.has(block))bySourceBlock.set(block,[]);
-    bySourceBlock.get(block).push({window,index:i,offset});
+    bySourceBlock.get(block).push({window,index:i,offset,same:offset===written&&unchanged.has(block)});
    }
   }
   written=end;
  }
  return {copies,async onBlock(index,bytes){
-  for(const {window,index:targetIndex,offset} of bySourceBlock.get(index)??[]){
+  for(const {window,index:targetIndex,offset,same} of bySourceBlock.get(index)??[]){
    live(signal);
    const start=offset%step,end=start+window.size;
-   if(end>bytes.length||!await matchesBlock(native.digest,bytes.subarray(start,end),native.pins.target[targetIndex]))
+   if(end>bytes.length||!same&&!await matchesBlock(native.digest,bytes.subarray(start,end),native.pins.target[targetIndex]))
     throw err('TARGET_HASH_MISMATCH','Nightly copied output block mismatch');
    live(signal);
    // Both the original block and its exact output slice passed the published
@@ -310,7 +365,7 @@ async function planVerifiedCopies(source,plan,refs,native,step,signal){
   }
  }};
 }
-async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress,native,packed,verifiedCopies}={}){
+async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onProgress,native,packed,verifiedCopies,donorRefs}={}){
  const windows=plans.get(plan);
  // v3.1: one VCDIFF source address space, Final first and F Track 1 after it.
  // Both parts were authenticated by checkedApply before this point.
@@ -319,7 +374,8 @@ async function execute(source,plan,{writer,donor,donorMapper,refs=[],signal,onPr
  let targetHash=null;
  const firstRef=refs.length?refs[0].targetLba*2352+refs[0].targetInSector:Infinity;
  const donorSlab=donor?slabReader(donor):null;
- const copyDonor=donorMapper ? (p,n,b,i)=>donorMapper(p,n,b,i,donorSlab) : donorSlab;
+ const copyDonor=donorMapper ? (p,n,b,i)=>donorMapper(p,n,b,i,donorSlab)
+  : donorRefs ? (p,n,b,i)=>donorRefs.take(p,n,b,i)?undefined:donorSlab(p,n,b,i) : donorSlab;
  let written=0,capturedBytes=0,captureWindowCount=0,idx=0;
  try{
   check(windows&&source.size===plan.sourceSize&&(!plan.combined||donor?.size===plan.donorSize&&!donorMapper));
@@ -393,6 +449,18 @@ export function parsePatchV3(bytes,descriptor){
  // Retain private bytes only. Node Buffer.slice() would leave an alias.
  const owned=Uint8Array.from(bytes);
  check(new Sha256().update(owned).hex()===descriptor.patchSha256);
+ return parseOwned(owned,descriptor);
+}
+// The same with the browser's own digest, which takes a fraction of the time for a 20 MB patch on a phone.
+export async function parsePatchV3Native(bytes,descriptor){
+ const subtle=globalThis.crypto?.subtle;
+ if(typeof subtle?.digest!=='function')return parsePatchV3(bytes,descriptor);
+ check(bytes instanceof Uint8Array&&bytes.length<=V3_PATCH_MAX&&bytes.length===descriptor.patchSize);
+ const owned=Uint8Array.from(bytes),actual=new Uint8Array(await subtle.digest('SHA-256',owned));
+ check(Array.from(actual,b=>b.toString(16).padStart(2,'0')).join('')===descriptor.patchSha256);
+ return parseOwned(owned,descriptor);
+}
+function parseOwned(owned,descriptor){
  const b=reader(owned);
  check(new TextDecoder().decode(b.take(8))==='SRWFKP3\0');
  const hdr=b.take(4),length=new DataView(hdr.buffer,hdr.byteOffset,4).getUint32(0);
@@ -462,6 +530,7 @@ function applyRefs(bytes,start,refs,copy,copyDonor){
 }
 async function authenticate(blob,expectedSize,expectedHash,signal,kind="SOURCE",onProgress){
  if(!(blob instanceof Blob)||blob.size!==expectedSize)throw err(kind+'_SIZE_MISMATCH','Wrong original disc size');
+ if(provenAs(blob)===expectedHash){live(signal);onProgress?.({processed:expectedSize,total:expectedSize});return;}
  const digest=new Sha256(),reader=blob.stream().getReader();
  let n=0,last=0,done=false;
  try{
@@ -479,6 +548,7 @@ async function authenticate(blob,expectedSize,expectedHash,signal,kind="SOURCE",
  }
  live(signal);
  if(n!==expectedSize||digest.hex()!==expectedHash)throw err(kind+'_HASH_MISMATCH','Wrong original disc SHA-256');
+ noteProven(blob,expectedHash);
 }
 export function linkedDonorInput(plan,donor){
  // v3.1 reads every F Track 1 byte, so the 578,512,032-byte all-tracks F
@@ -488,9 +558,39 @@ export function linkedDonorInput(plan,donor){
   return donor.slice(0,plan.donorSize);
  return donor;
 }
+// Everything the Final original is read for: its proof, the scattered bytes the patch copies from it and the windows
+// that are its own unchanged blocks.
+async function passSource(source,plan,refs,native,opts){
+ const step=SOLO_INTEGRITY.sourceBlockBytes,packing=native&&(plan.standalone||opts.packLinkedSourceReads===true);
+ const packed=packing?await planPackedReads(source,plan,opts.signal):null;
+ const verified=packing&&!opts.writer?await planVerifiedCopies(source,plan,refs,native,step,opts.signal):null;
+ const onBlock=packed||verified?async(i,bytes)=>{
+  packed?.onBytes(i*step,bytes);
+  await verified?.onBlock(i,bytes);
+ }:undefined;
+ if(native)await authenticatePinnedDisc(source,plan.sourceSize,step,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress,onBlock,plan.sourceSha256);
+ else await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
+ return {packed,verifiedCopies:verified?.copies};
+}
+// That pass needs no F file, so it can run while the F file is still being looked for. The disc is then built with
+// `sourceAhead`; what went wrong here is reported there, with the same codes.
+const sourcePasses=new WeakMap();
+export function readV3SourceAhead(source,plan,opts={}){
+ const refs=trusted.get(plan),native=nativePinnedIntegrity(plan,opts.useNativeIntegrity!==false),pass={source,plan,native,last:null,onProgress:null};
+ pass.done=(async()=>{
+  live(opts.signal);check(refs);
+  return passSource(source,plan,refs,native,{signal:opts.signal,packLinkedSourceReads:opts.packLinkedSourceReads,
+   onProgress:info=>{pass.last=info;pass.onProgress?.(info);}});
+ })();
+ pass.done.catch(()=>{});
+ const ahead=Object.freeze({done:pass.done.then(()=>{})});
+ ahead.done.catch(()=>{});
+ sourcePasses.set(ahead,pass);
+ return ahead;
+}
 async function checkedApply(source,donor,plan,opts={}){
  const refs=trusted.get(plan);
- let donorMapper,packedReads,verifiedCopies;
+ let donorMapper,packedReads,verifiedCopies,donorRefs;
  const native=nativePinnedIntegrity(plan,opts.useNativeIntegrity!==false);
  try{
   live(opts.signal);
@@ -500,29 +600,34 @@ async function checkedApply(source,donor,plan,opts={}){
   if(!plan.standalone&&!videoOnly&&!(donor instanceof Blob&&donor.size===plan.donorSize))
    throw err('DONOR_SIZE_MISMATCH',DONOR_TRACK1_REQUIRED_MESSAGE);
   opts.onPhase?.('source-verify');
-  const step=SOLO_INTEGRITY.sourceBlockBytes;
-  if(native&&(plan.standalone||opts.packLinkedSourceReads===true))
-   packedReads=await planPackedReads(source,plan,opts.signal);
-  if(native&&!opts.writer&&(plan.standalone||opts.packLinkedSourceReads===true))
-   verifiedCopies=await planVerifiedCopies(source,plan,refs,native,step,opts.signal);
-  const onBlock=packedReads||verifiedCopies?async(i,bytes)=>{
-   packedReads?.onBytes(i*step,bytes);
-   await verifiedCopies?.onBlock(i,bytes);
-  }:undefined;
-  // v3.1 packed COPY ranges in the F part are filled while the F blocks are
-  // checked against their pins (offsets continue after the Final part).
-  const onDonorBlock=packedReads&&plan.combined?(i,bytes)=>packedReads.onBytes(plan.sourceSize+i*native.pins.donorBlockBytes,bytes):undefined;
-  if(native)await authenticatePinnedDisc(source,plan.sourceSize,step,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress,onBlock);
-  else await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
+  const ahead=opts.writer?null:sourcePasses.get(opts.sourceAhead);
+  let passed;
+  if(ahead&&ahead.source===source&&ahead.plan===plan&&Boolean(ahead.native)===Boolean(native)){
+   ahead.onProgress=opts.onProgress;
+   if(ahead.last)opts.onProgress?.(ahead.last);
+   try{passed=await until(ahead.done,opts.signal);}finally{ahead.onProgress=null;}
+  }else passed=await passSource(source,plan,refs,native,opts);
+  packedReads=passed.packed;verifiedCopies=passed.verifiedCopies;
   if(plan.standalone)check(!donor);
   else {
    opts.onPhase?.('donor-verify');
    if(videoOnly&&donor?.size!==plan.donorSize&&Array.isArray(opts.moviePins)&&opts.moviePins.length===6)
     donorMapper=await authenticateLinkedNightlyDonor(donor,opts.moviePins,{signal:opts.signal,onProgress:opts.onProgress});
-   else if(native)await authenticatePinnedDisc(donor,plan.donorSize,native.pins.donorBlockBytes,native.pins.donor,native.digest,opts.signal,"DONOR",opts.onProgress,onDonorBlock);
+   else if(native){
+    const step=native.pins.donorBlockBytes;
+    donorRefs=planDonorRefs(refs);
+    // v3.1 packed COPY ranges in the F part are filled while the F blocks are
+    // checked against their pins (offsets continue after the Final part).
+    const fill=packedReads&&plan.combined;
+    const onDonorBlock=fill||donorRefs?(i,bytes)=>{
+     if(fill)packedReads.onBytes(plan.sourceSize+i*step,bytes);
+     donorRefs?.onBytes(i*step,bytes);
+    }:undefined;
+    await authenticatePinnedDisc(donor,plan.donorSize,step,native.pins.donor,native.digest,opts.signal,"DONOR",opts.onProgress,onDonorBlock,plan.donorSha256);
+   }
    else await authenticate(donor,plan.donorSize,plan.donorSha256,opts.signal,"DONOR",opts.onProgress);
   }
  }catch(e){if(opts.writer)await opts.writer.abort(e).catch(()=>{});throw e;}
  opts.onPhase?.('source-apply');
- return execute(source,plan,{...opts,donor,donorMapper,refs,native,packed:packedReads,verifiedCopies:verifiedCopies?.copies});
+ return execute(source,plan,{...opts,donor,donorMapper,refs,native,packed:packedReads,verifiedCopies,donorRefs});
 }

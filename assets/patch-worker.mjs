@@ -3,7 +3,9 @@ import {
   Sha256,
   applyPatchToWritable,
   buildVerifiedPatchedBlob,
+  noteProven,
   parsePatch,
+  provenAs,
   verifySourceBlob,
 } from "./patch-core.mjs?v=20261113-alicecopies1&h=cdad1628";
 import {
@@ -14,10 +16,13 @@ import {
   parsePatchV2,
 } from "./patch-core-v2.mjs?v=20261113-alicecopies1&h=29fdca2c";
 import { sha256Hex } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
+import { PINNED_BLOCK_BYTES } from "./pinned-images.mjs?v=20261113-alicecopies1";
+import { pinnedImage, provePinned } from "./pinned-proof.mjs?v=20261113-alicecopies1";
 
 let activeJob = null;
 let preparedSource = null;
 let patchCache = null;
+let earlyPatch = null;
 const DESCRIPTOR_KEYS = Object.freeze([
   "patchSize",
   "patchSha256",
@@ -68,8 +73,14 @@ self.addEventListener("message", (event) => {
 
   if (message.type === "RESET") {
     activeJob?.controller.abort(createAbortError());
+    earlyPatch?.controller.abort(createAbortError());
     preparedSource = null;
     patchCache = null;
+    return;
+  }
+
+  if (message.type === "LOAD_PATCH_AHEAD") {
+    loadPatchAhead(message);
     return;
   }
 
@@ -126,25 +137,44 @@ async function prepareSource(message, signal) {
     throw new WorkerPatcherError("SOURCE_SIZE_MISMATCH", "Source size does not match the release descriptor");
   }
 
-  const parsedPatch = await loadParsedPatch(
-    message.releaseKey,
-    message.patchUrl,
-    message.descriptor,
-    message.jobId,
-    signal,
-  );
-  throwIfAborted(signal);
-
+  const sourceSha256 = message.descriptor.sourceSha256.toLowerCase();
+  // The page read this file from front to back before and found it to be the original.
+  if (message.sourceProven === sourceSha256) {
+    noteProven(message.sourceFile, sourceSha256);
+  }
   // The page asks for this when a person chooses a folder: only the exact pinned stock image may be accepted as the source,
-  // so the whole-image SHA-256 is checked now instead of at the end of the patch run. An already patched or edited image
+  // so the whole image is checked now instead of at the end of the patch run. An already patched or edited image
   // is refused here with the same codes the patch run would end with.
   const sourceVerified = message.verifySource === true;
-  if (sourceVerified) {
-    postPhase(message.jobId, "source-verify");
-    await patchEngineFor(message.descriptor).verifySource(message.sourceFile, parsedPatch, {
+  const blockPins = blockPinsFor(message.descriptor);
+  // The proof by the pinned blocks does not need the patch: it runs while the patch is still on its way.
+  const proof = sourceVerified && blockPins && provenAs(message.sourceFile) !== sourceSha256
+    ? proveSourceAhead(message.sourceFile, sourceSha256, signal)
+    : null;
+  let parsedPatch;
+  try {
+    parsedPatch = await loadParsedPatch(
+      message.releaseKey,
+      message.patchUrl,
+      message.descriptor,
+      message.jobId,
       signal,
-      onProgress: createProgressReporter(message.jobId, "source-verify", message.descriptor.sourceSize, signal),
-    });
+    );
+    throwIfAborted(signal);
+  } catch (error) {
+    proof?.stop();
+    throw error;
+  }
+
+  if (sourceVerified && provenAs(message.sourceFile) !== sourceSha256) {
+    postPhase(message.jobId, "source-verify");
+    const onProgress = createProgressReporter(message.jobId, "source-verify", message.descriptor.sourceSize, signal);
+    if (proof !== null && await proof.result(onProgress)) {
+      noteProven(message.sourceFile, sourceSha256);
+    } else {
+      // Not the pinned original, or no pinned blocks: the checks as they always were say what is wrong with it.
+      await patchEngineFor(message.descriptor).verifySource(message.sourceFile, parsedPatch, { signal, onProgress });
+    }
     throwIfAborted(signal);
   }
 
@@ -155,6 +185,7 @@ async function prepareSource(message, signal) {
     sourceFile: message.sourceFile,
     parsedPatch,
     descriptor: message.descriptor,
+    blockPins,
   };
 
   postMessage({
@@ -162,8 +193,57 @@ async function prepareSource(message, signal) {
     jobId: message.jobId,
     operation: "PREPARE_SOURCE",
     preparationToken,
-    ...(sourceVerified ? { sourceVerified: true } : {}),
+    ...(sourceVerified ? { sourceVerified: true, proven: { source: provenAs(message.sourceFile) } } : {}),
   });
+}
+
+// SHA-256 of every 4 MB block of the original and of the published result, where both are pinned images and the
+// browser has its own digest. The patch cores then prove both discs block by block instead of hashing them in JavaScript.
+function blockPinsFor(descriptor) {
+  if (typeof globalThis.crypto?.subtle?.digest !== "function" || typeof atob !== "function") {
+    return undefined;
+  }
+  const source = pinnedImage(descriptor.sourceSha256.toLowerCase());
+  const target = pinnedImage(descriptor.targetSha256.toLowerCase());
+  if (source?.size !== descriptor.sourceSize || target?.size !== descriptor.targetSize) {
+    return undefined;
+  }
+  const unpack = (text) => Uint8Array.from(atob(text.replaceAll("-", "+").replaceAll("_", "/")), (c) => c.charCodeAt(0));
+  return Object.freeze({ blockBytes: PINNED_BLOCK_BYTES, source: unpack(source.hashes), target: unpack(target.hashes) });
+}
+
+function proveSourceAhead(blob, sha256, signal) {
+  const controller = new AbortController();
+  const stop = () => controller.abort(createAbortError());
+  if (signal.aborted) stop();
+  else signal.addEventListener("abort", stop, { once: true });
+  let report = null;
+  let last = null;
+  const proving = provePinned(blob, pinnedImage(sha256), {
+    signal: controller.signal,
+    onProgress: (info) => {
+      last = info;
+      report?.(info);
+    },
+  });
+  proving.catch(() => {});
+  return {
+    stop,
+    // False for a file that is not the pinned original. A read failure is met again, and named, by the old check.
+    async result(onProgress) {
+      report = onProgress;
+      if (last !== null) onProgress(last);
+      try {
+        return await proving;
+      } catch (error) {
+        throwIfAborted(signal);
+        return false;
+      } finally {
+        report = null;
+        signal.removeEventListener("abort", stop);
+      }
+    },
+  };
 }
 
 // A growth (v2) patch has no source-only pass of its own. The whole-image SHA-256 against the pinned stock value is the
@@ -201,6 +281,7 @@ async function verifySourceHash(blob, parsedPatch, { signal, onProgress }) {
   if (hasher.hex() !== parsedPatch.sourceSha256) {
     throw new WorkerPatcherError("SOURCE_HASH_MISMATCH", "Source SHA-256 does not match the release");
   }
+  noteProven(blob, parsedPatch.sourceSha256);
 }
 
 async function writePatchedImage(message, signal) {
@@ -230,6 +311,7 @@ async function buildPatchedDownload(message, signal) {
       context.sourceFile,
       context.parsedPatch,
       {
+        blockPins: context.blockPins,
         signal,
         onProgress: createProgressReporter(
           message.jobId,
@@ -254,6 +336,8 @@ async function buildPatchedDownload(message, signal) {
     type: "complete",
     jobId: message.jobId,
     operation: "BUILD_PATCH_DOWNLOAD",
+    // The original was read whole for this: the page notes it for the file it holds.
+    proven: { source: provenAs(context.sourceFile) },
     result: Object.freeze({
       ...sanitizeResult(result),
       outputBlob: result.blob,
@@ -319,6 +403,7 @@ async function applyPreparedPatch(
       writable,
       context.parsedPatch,
       {
+        blockPins: context.blockPins,
         signal,
         onProgress: createProgressReporter(
           message.jobId,
@@ -341,6 +426,7 @@ async function applyPreparedPatch(
     type: "complete",
     jobId: message.jobId,
     operation,
+    proven: { source: provenAs(context.sourceFile) },
     result: Object.freeze({
       ...sanitizeResult(result),
       ...(outputNames ?? {}),
@@ -374,7 +460,57 @@ function validateDownloadOutputNames(message) {
   });
 }
 
+// The patch is fetched as soon as the page knows it will be needed, before anybody presses a button. Nothing is said
+// about it: if it fails, the job loads the patch itself and reports what it meets.
+function loadPatchAhead(message) {
+  let key;
+  try {
+    requireString(message.releaseKey, "release key");
+    validateDescriptor(message.descriptor);
+    key = `${message.releaseKey}:${message.descriptor.patchSha256}`;
+  } catch {
+    return;
+  }
+  if (patchCache?.key === key || earlyPatch?.key === key) {
+    return;
+  }
+  earlyPatch?.controller.abort(createAbortError());
+  const controller = new AbortController();
+  const mine = { key, controller, report: null };
+  earlyPatch = mine;
+  mine.loading = fetchParsedPatch(message.releaseKey, message.patchUrl, message.descriptor, controller.signal, {
+    phase: (phase) => mine.report?.phase(phase),
+    progress: (offset, total) => mine.report?.progress(offset, total),
+  }).then(() => true, () => false).finally(() => {
+    if (earlyPatch === mine) earlyPatch = null;
+  });
+}
+
 async function loadParsedPatch(releaseKey, patchUrl, descriptor, jobId, signal) {
+  const report = {
+    phase: (phase) => postPhase(jobId, phase),
+    progress: (offset, total) => postProgress(jobId, "patch-download", offset, total),
+  };
+  const early = earlyPatch?.key === `${releaseKey}:${descriptor.patchSha256}` ? earlyPatch : null;
+  if (early !== null) {
+    // Already on its way: only what is left of it is waited for. Whether it came is seen in the cache below.
+    postPhase(jobId, "patch-download");
+    early.report = report;
+    try {
+      await new Promise((resolve, reject) => {
+        const stop = () => reject(createAbortError());
+        if (signal.aborted) stop();
+        signal.addEventListener("abort", stop, { once: true });
+        early.loading.then(resolve).finally(() => signal.removeEventListener("abort", stop));
+      });
+    } finally {
+      early.report = null;
+    }
+  }
+  return fetchParsedPatch(releaseKey, patchUrl, descriptor, signal, report);
+}
+
+async function fetchParsedPatch(releaseKey, patchUrl, descriptor, signal, report) {
   requireString(patchUrl, "patch URL");
   const resolvedUrl = new URL(patchUrl, self.location.href);
   if (resolvedUrl.origin !== self.location.origin) {
@@ -395,7 +531,7 @@ async function loadParsedPatch(releaseKey, patchUrl, descriptor, jobId, signal) 
     return patchCache.parsedPatch;
   }
 
-  postPhase(jobId, "patch-download");
+  report.phase("patch-download");
   let response;
   try {
     response = await fetch(resolvedUrl, {
@@ -420,13 +556,14 @@ async function loadParsedPatch(releaseKey, patchUrl, descriptor, jobId, signal) 
   const patchBytes = await readExactResponse(
     response,
     descriptor.patchSize,
-    jobId,
+    report.progress,
     signal,
   );
   throwIfAborted(signal);
 
-  postPhase(jobId, "patch-parse");
-  const actualSha256 = sha256Hex(patchBytes);
+  report.phase("patch-parse");
+  const actualSha256 = await patchSha256(patchBytes);
+  throwIfAborted(signal);
   if (actualSha256 !== descriptor.patchSha256.toLowerCase()) {
     throw new WorkerPatcherError("PATCH_HASH_MISMATCH", "Patch SHA-256 does not match the release manifest");
   }
@@ -464,7 +601,17 @@ async function loadParsedPatch(releaseKey, patchUrl, descriptor, jobId, signal) 
   return parsedPatch;
 }
 
-async function readExactResponse(response, expectedSize, jobId, signal) {
+// The browser's own digest takes a fraction of the time for a 70 MB patch on a phone.
+async function patchSha256(bytes) {
+  const subtle = globalThis.crypto?.subtle;
+  if (typeof subtle?.digest !== "function") {
+    return sha256Hex(bytes);
+  }
+  const digest = new Uint8Array(await subtle.digest("SHA-256", bytes));
+  return Array.from(digest, (value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function readExactResponse(response, expectedSize, onProgress, signal) {
   const bytes = new Uint8Array(expectedSize);
   let offset = 0;
 
@@ -474,7 +621,7 @@ async function readExactResponse(response, expectedSize, jobId, signal) {
       throw new WorkerPatcherError("PATCH_SIZE_MISMATCH", "Patch byte length does not match the release manifest");
     }
     bytes.set(body);
-    postProgress(jobId, "patch-download", expectedSize, expectedSize);
+    onProgress(expectedSize, expectedSize);
     return bytes;
   }
 
@@ -491,7 +638,7 @@ async function readExactResponse(response, expectedSize, jobId, signal) {
       }
       bytes.set(value, offset);
       offset += value.byteLength;
-      postProgress(jobId, "patch-download", offset, expectedSize);
+      onProgress(offset, expectedSize);
     }
   } finally {
     reader.releaseLock();

@@ -1,6 +1,7 @@
 import { Sha256, pauseForMessages, sha256Hex } from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import { noteProven, provenAs } from './proven-files.mjs?v=20261113-alicecopies1';
 
-export { Sha256, sha256Hex };
+export { Sha256, sha256Hex, noteProven, provenAs };
 
 export const PATCH_HEADER_SIZE = 100;
 const RECORD_HEADER_SIZE = 44;
@@ -782,8 +783,261 @@ function validateSourceBlob(blob, parsedPatch) {
   }
 }
 
-function createSourceAuthenticator(parsedPatch, internals) {
-  const sourceHasher = new Sha256();
+// ---- Pinned blocks ---------------------------------------------------------------------------------------------------
+// `options.blockPins` = { blockBytes, source, target }: the SHA-256 of every block of the pinned original and of the
+// published result, 32 bytes each. With them both images are proven block by block with the browser's own digest while
+// the original is read once, instead of two SHA-256 of whole discs in JavaScript. All blocks together say exactly what the
+// hash of the whole says. Records are then applied without their own source checks: the original is proven to be the
+// one the patch was made from, and every block of the result is proven to be the published one.
+// If the original is not the pinned one, the checks as they always were decide what is wrong with it.
+function usableBlockPins(blockPins, parsedPatch) {
+  const subtle = globalThis.crypto?.subtle;
+  const fits = (pins, size) => pins instanceof Uint8Array && pins.byteLength === 32 * Math.ceil(size / blockPins.blockBytes);
+  if (typeof subtle?.digest !== 'function' || blockPins === null || typeof blockPins !== 'object'
+    || !Number.isSafeInteger(blockPins.blockBytes) || blockPins.blockBytes <= 0
+    || !fits(blockPins.source, parsedPatch.sourceSize) || !fits(blockPins.target, parsedPatch.targetSize)) {
+    return null;
+  }
+  return Object.freeze({ blockBytes: blockPins.blockBytes, source: blockPins.source, target: blockPins.target, subtle });
+}
+
+function createBlockHasher(pins, { blockBytes, subtle }, size) {
+  const pending = new Set();
+  let buffer = null;
+  let filled = 0;
+  let index = 0;
+  let total = 0;
+  let right = true;
+  let failure = null;
+  const close = () => {
+    const at = index;
+    const job = subtle.digest('SHA-256', buffer).then((digest) => {
+      const actual = new Uint8Array(digest);
+      for (let i = 0; i < 32; i += 1) {
+        if (actual[i] !== pins[at * 32 + i]) right = false;
+      }
+    }, (error) => {
+      failure ??= error;
+    }).finally(() => pending.delete(job));
+    pending.add(job);
+    index += 1;
+    buffer = null;
+    filled = 0;
+  };
+  return {
+    get wrong() {
+      return !right;
+    },
+    update(chunk) {
+      total += chunk.byteLength;
+      if (total > size) {
+        right = false;
+        return;
+      }
+      let offset = 0;
+      while (offset < chunk.byteLength) {
+        // A block that is being digested is not written again: each block has its own buffer.
+        buffer ??= new Uint8Array(Math.min(blockBytes, size - index * blockBytes));
+        const taken = Math.min(buffer.byteLength - filled, chunk.byteLength - offset);
+        buffer.set(chunk.subarray(offset, offset + taken), filled);
+        filled += taken;
+        offset += taken;
+        if (filled === buffer.byteLength) close();
+      }
+    },
+    // Reading goes on while blocks are digested, but only a few blocks ahead.
+    async drain() {
+      while (pending.size > 2) await Promise.race(pending);
+    },
+    async matches() {
+      await Promise.all(pending);
+      if (failure !== null) throw failure;
+      return right && total === size && filled === 0;
+    },
+  };
+}
+
+function notThePinnedSource() {
+  return Object.assign(new PatchError('SOURCE_HASH_MISMATCH', 'Source SHA-256 does not match the patch header'), { byBlockPins: true });
+}
+
+// The original as the pinned blocks prove it. Nothing about single records is looked at.
+function createPinnedSourceAuthenticator(parsedPatch, pins, proven) {
+  const hasher = proven ? null : createBlockHasher(pins.source, pins, parsedPatch.sourceSize);
+  let position = 0;
+  return {
+    update(chunk) {
+      if (position + chunk.byteLength > parsedPatch.sourceSize) {
+        fail('SOURCE_SIZE_MISMATCH', 'Source stream produced more bytes than its Blob size');
+      }
+      hasher?.update(chunk);
+      position += chunk.byteLength;
+    },
+    async drain() {
+      await hasher?.drain();
+      if (hasher?.wrong) throw notThePinnedSource();
+    },
+    async finish() {
+      if (position !== parsedPatch.sourceSize) {
+        fail('SOURCE_SIZE_MISMATCH', `Source stream produced ${position} bytes, expected ${parsedPatch.sourceSize}`);
+      }
+      if (hasher !== null && !(await hasher.matches())) throw notThePinnedSource();
+      return parsedPatch.sourceSha256;
+    },
+    get position() {
+      return position;
+    },
+  };
+}
+
+// ---- A download from pinned blocks -------------------------------------------------------------------------------------
+// Most blocks of a published disc are the original's own blocks at the same place: the two pinned digests are equal. Such
+// a block of the download is a slice of the proven original and is never read. Only the blocks the patch changes are
+// made (`render(start, end, own)` gives the result's bytes, `own` being the original's block at that place when it is at
+// hand) and each of them is held against its pinned digest. An original that was not proven before is proven first, in
+// the one pass that also hands over the blocks to change.
+const BLOCK_READ_AHEAD = 2;
+
+function samePinnedBlock(pins, index, sourceSize) {
+  if ((index + 1) * pins.blockBytes > sourceSize) return false;
+  for (let i = index * 32; i < index * 32 + 32; i += 1) {
+    if (pins.source[i] !== pins.target[i]) return false;
+  }
+  return true;
+}
+
+function changedBlockBytes(pins, parsedPatch) {
+  const { sourceSize, targetSize } = parsedPatch;
+  let bytes = 0;
+  for (let index = 0; index * pins.blockBytes < targetSize; index += 1) {
+    if (!samePinnedBlock(pins, index, sourceSize)) bytes += Math.min(pins.blockBytes, targetSize - index * pins.blockBytes);
+  }
+  return bytes;
+}
+
+async function isPinnedBlock(pins, table, index, bytes) {
+  const actual = new Uint8Array(await pins.subtle.digest('SHA-256', bytes));
+  return actual.every((value, i) => value === table[index * 32 + i]);
+}
+
+async function buildDownloadFromBlocks(blob, parsedPatch, pins, render, { onProgress, signal }) {
+  const { blockBytes } = pins;
+  const { sourceSize, targetSize } = parsedPatch;
+  const targetBlocks = Math.ceil(targetSize / blockBytes);
+  const made = new Map();
+  let capturedBytes = 0;
+  const make = async (index, own) => {
+    const start = index * blockBytes;
+    const end = Math.min(start + blockBytes, targetSize);
+    const bytes = await render(start, end, own);
+    throwIfAborted(signal);
+    if (bytes.byteLength !== end - start || !(await isPinnedBlock(pins, pins.target, index, bytes))) {
+      fail('TARGET_HASH_MISMATCH', 'Patched output SHA-256 does not match the patch header');
+    }
+    throwIfAborted(signal);
+    // The Blob keeps its own copy outside the JavaScript heap.
+    made.set(index, new Blob([bytes]));
+    capturedBytes += bytes.byteLength;
+  };
+
+  reportProgress(onProgress, 'apply', 0, targetSize, { writtenBytes: 0 });
+  if (provenAs(blob) !== parsedPatch.sourceSha256) {
+    const sourceBlocks = Math.ceil(sourceSize / blockBytes);
+    const reads = [];
+    const read = (index) => {
+      const bytes = blob.slice(index * blockBytes, Math.min((index + 1) * blockBytes, sourceSize)).arrayBuffer();
+      // A read that fails is reported when its turn comes.
+      bytes.catch(() => {});
+      return bytes;
+    };
+    for (let index = 0, next = 0; index < sourceBlocks; index += 1) {
+      while (next < sourceBlocks && reads.length <= BLOCK_READ_AHEAD) reads.push(read(next++));
+      const end = Math.min((index + 1) * blockBytes, sourceSize);
+      const bytes = new Uint8Array(await reads.shift());
+      throwIfAborted(signal);
+      if (bytes.byteLength !== end - index * blockBytes || !(await isPinnedBlock(pins, pins.source, index, bytes))) {
+        throw notThePinnedSource();
+      }
+      throwIfAborted(signal);
+      if (index < targetBlocks && !samePinnedBlock(pins, index, sourceSize)) await make(index, bytes);
+      reportProgress(onProgress, 'apply', end, sourceSize, { writtenBytes: end });
+    }
+    noteProven(blob, parsedPatch.sourceSha256);
+  }
+
+  const parts = [];
+  let kept = 0;
+  const keep = (end) => {
+    if (kept < end) parts.push(blob.slice(kept, end));
+  };
+  for (let index = 0; index < targetBlocks; index += 1) {
+    const start = index * blockBytes;
+    if (samePinnedBlock(pins, index, sourceSize)) continue;
+    if (!made.has(index)) await make(index, null);
+    keep(start);
+    parts.push(made.get(index));
+    kept = Math.min(start + blockBytes, targetSize);
+  }
+  keep(targetSize);
+  const outputBlob = new Blob(parts, { type: 'application/octet-stream' });
+  if (outputBlob.size !== targetSize) {
+    fail('DOWNLOAD_BLOB_SIZE_MISMATCH', `Composed download Blob is ${outputBlob.size} bytes, expected ${targetSize}`);
+  }
+  throwIfAborted(signal);
+  reportProgressAfterCommit(onProgress, 'apply', targetSize, targetSize, { writtenBytes: targetSize });
+  return Object.freeze({
+    ok: true,
+    blob: outputBlob,
+    bytesWritten: targetSize,
+    sourceSha256: parsedPatch.sourceSha256,
+    targetSha256: parsedPatch.targetSha256,
+    capturedBytes,
+    captureWindowCount: made.size,
+  });
+}
+
+// The result's bytes from `start` to `end`: the original's with the records laid over them.
+function renderRecords(blob, internals) {
+  const { records } = internals;
+  return async (start, end, own) => {
+    const bytes = own ?? new Uint8Array(await blob.slice(start, end).arrayBuffer());
+    if (bytes.byteLength !== end - start) fail('BAD_BLOB_STREAM', 'Source Blob returned a short read');
+    let low = 0;
+    let high = records.length;
+    while (low < high) {
+      const middle = (low + high) >>> 1;
+      const record = records.at(middle);
+      if (record.offset + record.length <= start) low = middle + 1;
+      else high = middle;
+    }
+    for (let index = low; index < records.length; index += 1) {
+      const record = records.at(index);
+      if (record.offset >= end) break;
+      const from = Math.max(start, record.offset);
+      const to = Math.min(end, record.offset + record.length);
+      bytes.set(record.targetBytes.subarray(from - record.offset, to - record.offset), from - start);
+    }
+    return bytes;
+  };
+}
+
+const DISCARDING_WRITER = Object.freeze({ async write() {}, async close() {}, async abort() {} });
+
+// Runs `apply(pins)` with the pinned blocks and, when the original turns out not to be the pinned one, once more without
+// them and without an output, so that the refusal names the same fault as it always did.
+async function withBlockPins(pins, apply, applyDiscarding) {
+  if (pins === null) return apply(null);
+  try {
+    return await apply(pins);
+  } catch (error) {
+    if (error?.byBlockPins !== true) throw error;
+    await applyDiscarding();
+    throw error;
+  }
+}
+
+function createSourceAuthenticator(parsedPatch, internals, proven = false) {
+  const sourceHasher = proven ? null : new Sha256();
   let recordIndex = 0;
   let spanHasher = null;
   let position = 0;
@@ -794,7 +1048,7 @@ function createSourceAuthenticator(parsedPatch, internals) {
         fail('SOURCE_SIZE_MISMATCH', 'Source stream produced more bytes than its Blob size');
       }
 
-      sourceHasher.update(chunk);
+      sourceHasher?.update(chunk);
       const chunkStart = position;
       const chunkEnd = position + chunk.byteLength;
 
@@ -844,6 +1098,8 @@ function createSourceAuthenticator(parsedPatch, internals) {
       position = chunkEnd;
     },
 
+    drain() {},
+
     finish() {
       if (position !== parsedPatch.sourceSize) {
         fail('SOURCE_SIZE_MISMATCH', `Source stream produced ${position} bytes, expected ${parsedPatch.sourceSize}`);
@@ -852,7 +1108,7 @@ function createSourceAuthenticator(parsedPatch, internals) {
         fail('INTERNAL_RECORD_STATE', 'Not every record preimage was verified');
       }
 
-      const sourceSha256 = sourceHasher.hex();
+      const sourceSha256 = sourceHasher?.hex() ?? parsedPatch.sourceSha256;
       if (sourceSha256 !== parsedPatch.sourceSha256) {
         fail('SOURCE_HASH_MISMATCH', 'Source SHA-256 does not match the patch header');
       }
@@ -885,6 +1141,7 @@ export async function verifySourceBlob(blob, parsedPatch, options = {}) {
   }
 
   const actualSourceSha256 = authenticator.finish();
+  noteProven(blob, actualSourceSha256);
   return Object.freeze({
     ok: true,
     bytesVerified: authenticator.position,
@@ -921,12 +1178,25 @@ export async function applyPatchToWritable(blob, writable, parsedPatch, options 
   if (onProgress !== undefined && typeof onProgress !== 'function') {
     throw new TypeError('onProgress must be a function');
   }
+  getInternals(parsedPatch);
+  return withBlockPins(
+    usableBlockPins(options.blockPins, parsedPatch),
+    (pins) => applyPatchChecked(blob, writable, parsedPatch, options, pins),
+    () => applyPatchChecked(blob, DISCARDING_WRITER, parsedPatch, options, null),
+  );
+}
+
+async function applyPatchChecked(blob, writable, parsedPatch, { onProgress, signal }, pins) {
   const internals = getInternals(parsedPatch);
   validateSourceBlob(blob, parsedPatch);
   throwIfAborted(signal);
   const writer = acquireWriter(writable);
-  const sourceAuthenticator = createSourceAuthenticator(parsedPatch, internals);
-  const outputHasher = new Sha256();
+  // A file that was read whole and found to be this original before is not hashed a second time.
+  const proven = provenAs(blob) === parsedPatch.sourceSha256;
+  const sourceAuthenticator = pins === null
+    ? createSourceAuthenticator(parsedPatch, internals, proven)
+    : createPinnedSourceAuthenticator(parsedPatch, pins, proven);
+  const outputHasher = pins === null ? new Sha256() : createBlockHasher(pins.target, pins, parsedPatch.targetSize);
   let inputPosition = 0;
   let outputPosition = 0;
   let recordIndex = 0;
@@ -949,6 +1219,7 @@ export async function applyPatchToWritable(blob, writable, parsedPatch, options 
     }
     const chunk = writeBuffer.subarray(0, writeBufferLength);
     outputHasher.update(chunk);
+    await outputHasher.drain?.();
     await writeWithAbort(writer, chunk, signal);
     // write() 는 넘겨받은 버퍼를 detach 할 수 있으므로 다시 쓰지 않는다.
     writeBuffer = new Uint8Array(WRITE_CHUNK_SIZE);
@@ -973,6 +1244,7 @@ export async function applyPatchToWritable(blob, writable, parsedPatch, options 
     reportProgress(onProgress, 'apply', 0, parsedPatch.targetSize, { writtenBytes: 0 });
     for await (const chunk of blobChunks(blob, signal)) {
       sourceAuthenticator.update(chunk);
+      await sourceAuthenticator.drain();
 
       let localOffset = 0;
       while (localOffset < chunk.byteLength) {
@@ -1020,7 +1292,7 @@ export async function applyPatchToWritable(blob, writable, parsedPatch, options 
     if (inputPosition !== parsedPatch.sourceSize) {
       fail('SOURCE_SIZE_MISMATCH', `Source stream produced ${inputPosition} bytes, expected ${parsedPatch.sourceSize}`);
     }
-    const actualSourceSha256 = sourceAuthenticator.finish();
+    const actualSourceSha256 = await sourceAuthenticator.finish();
     if (skipUntil === parsedPatch.sourceSize && recordIndex < internals.records.length) {
       recordIndex += 1;
     }
@@ -1031,7 +1303,8 @@ export async function applyPatchToWritable(blob, writable, parsedPatch, options 
       fail('OUTPUT_SIZE_MISMATCH', `Output is ${outputPosition} bytes, expected ${parsedPatch.targetSize}`);
     }
 
-    const actualTargetSha256 = outputHasher.hex();
+    const actualTargetSha256 = pins === null ? outputHasher.hex()
+      : await outputHasher.matches() ? parsedPatch.targetSha256 : null;
     if (actualTargetSha256 !== parsedPatch.targetSha256) {
       fail('TARGET_HASH_MISMATCH', 'Patched output SHA-256 does not match the patch header');
     }
@@ -1039,6 +1312,7 @@ export async function applyPatchToWritable(blob, writable, parsedPatch, options 
     throwIfAborted(signal);
     await writer.close();
     closed = true;
+    noteProven(blob, actualSourceSha256);
     reportProgressAfterCommit(
       onProgress,
       'apply',
@@ -1236,6 +1510,7 @@ function createSparseCaptureWriter(targetSize, capturePlan) {
  */
 export async function buildVerifiedPatchedBlob(blob, parsedPatch, options = {}) {
   const {
+    blockPins,
     maxCapturedBytes = MAX_DOWNLOAD_CAPTURE_BYTES,
     onProgress,
     signal,
@@ -1251,11 +1526,22 @@ export async function buildVerifiedPatchedBlob(blob, parsedPatch, options = {}) 
     internals,
     maxCapturedBytes,
   );
+  let pins = usableBlockPins(blockPins, parsedPatch);
+  if (pins !== null && changedBlockBytes(pins, parsedPatch) <= maxCapturedBytes) {
+    try {
+      return await buildDownloadFromBlocks(blob, parsedPatch, pins, renderRecords(blob, internals), { onProgress, signal });
+    } catch (error) {
+      if (error?.byBlockPins !== true) throw error;
+      // Not the pinned original: the checks as they always were say what is wrong with it.
+      pins = null;
+    }
+  }
   const capture = createSparseCaptureWriter(parsedPatch.targetSize, capturePlan);
 
   let applied;
   try {
     applied = await applyPatchToWritable(blob, capture.writer, parsedPatch, {
+      blockPins: pins === null ? undefined : blockPins,
       onProgress,
       signal,
     });
@@ -1316,10 +1602,17 @@ export async function buildVerifiedPatchedBlob(blob, parsedPatch, options = {}) 
 // 스트리밍·캡처 도우미를 재사용하도록 내보낸다. 추가 export일 뿐이며 SRWFKP1 파서·
 // 적용기·정규형·오류 코드는 그대로다.
 export {
+  DISCARDING_WRITER,
   acquireWriter,
   asByteView,
   blobChunks,
+  buildDownloadFromBlocks,
+  changedBlockBytes,
+  createBlockHasher,
   createSparseCaptureWriter,
+  notThePinnedSource,
+  usableBlockPins,
+  withBlockPins,
   hexFromBytes,
   inflateZlib,
   isBlobLike,
