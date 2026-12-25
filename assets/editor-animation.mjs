@@ -149,7 +149,7 @@ export function createInlineAnimationPreview({button, panel, getSource, getChoic
       catch(error){if(token===launchToken&&frame?.contentWindow===recipient)recipient.postMessage({type:'preview-source',token,requestId,error:error.message||'최신 편집본을 준비하지 못했습니다.'},location.origin);}
     }
   });
-  const viewport=()=>frame?.contentWindow?.postMessage({type:'preview-viewport',token,mobile:preferBattleCrop||globalThis.matchMedia?.('(max-width:760px)').matches===true},location.origin);
+  const viewport=()=>frame?.contentWindow?.postMessage({type:'preview-viewport',token,mobile:preferBattleCrop||globalThis.matchMedia?.('(max-width:760px), (max-width:960px) and (max-height:480px)').matches===true},location.origin);
   globalThis.addEventListener?.('resize',viewport);
   const visibility = paused => frame?.contentWindow?.postMessage({type:"preview-visibility",token,paused},location.origin);
   const hide = () => {

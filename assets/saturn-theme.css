@@ -245,7 +245,7 @@ html[data-srwf-theme="beige"] body[data-view="editor"] :is(.editor-search,.unit-
   color: var(--saturn-muted);
 }
 .user-guide-notice-badge { background: var(--guide-selected); color: var(--guide-selected-text); }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
   .user-guide-dialog .user-guide-notice { flex: 0 1 auto; }
 }
 

@@ -47,7 +47,7 @@ import { screenFieldLimit, screenFieldOverflows } from './editor-fields.mjs?v=20
 import { unitsOfWeapon, weaponOwnership } from './editor-weapon-links.mjs?v=20261113-alicecopies1&h=561183bd';
 import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1&h=24640298';
 import { directoryForGame, editorDirectoryFromFiles, directDiscFiles, selectFolderDisc } from "./mixed-game-folder.mjs?v=20261113-alicecopies1&h=5227b069";
-import { createEditorLayout } from "./editor-layout.mjs?v=20261113-alicecopies1&h=fd4d1ccf";
+import { createEditorLayout, PHONE_LAYOUT_QUERY } from "./editor-layout.mjs?v=20261113-alicecopies1&h=fd4d1ccf";
 import { createEntityArtwork } from './editor-entity-art.mjs?v=20261113-alicecopies1&h=58141442';
 import { createSkillPagination } from "./editor-skill-pagination.mjs?v=20261113-alicecopies1&h=865661b7";
 import { gameplayHelp, fieldHelp } from "./editor-help.mjs?v=20261113-alicecopies1&h=f759111f";
@@ -7996,7 +7996,7 @@ function isRecordListHidden(type) {
   const pane = ui.list.closest?.(".record-pane") ?? ui.list;
   if (!isEditorNodeVisible(pane, ui.panel) || !isEditorNodeVisible(ui.list, ui.panel)) return true;
   if (typeof globalThis.getComputedStyle !== "function" && ui.panel.dataset.page !== "list") {
-    return Boolean(window.matchMedia?.("(max-width: 760px)")?.matches);
+    return Boolean(window.matchMedia?.(PHONE_LAYOUT_QUERY)?.matches);
   }
   return false;
 }
@@ -8006,7 +8006,7 @@ function isEditorDetailHidden(type) {
   const shell = ui.panel.querySelector(".game-screen-shell");
   if (!shell || !isEditorNodeVisible(shell, ui.panel)) return true;
   if (typeof globalThis.getComputedStyle !== "function" && ui.panel.dataset.page === "list") {
-    return Boolean(window.matchMedia?.("(max-width: 760px)")?.matches);
+    return Boolean(window.matchMedia?.(PHONE_LAYOUT_QUERY)?.matches);
   }
   return false;
 }

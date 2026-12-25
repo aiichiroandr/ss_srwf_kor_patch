@@ -19,6 +19,11 @@ export function desktopRecordWindow(matches) {
   return matches('(min-width: 1100px)') && !matches(PAGED_WINDOW);
 }
 
+// The same two splits as the stylesheets. A short screen up to 960px wide is a phone on its side: it gets the phone
+// layout whatever its width, and never the desktop weapon workspace.
+export const PHONE_LAYOUT_QUERY = '(max-width: 760px), (max-width: 960px) and (max-height: 480px)';
+export const WEAPON_DESKTOP_QUERY = '(min-width: 900px) and (min-height: 481px), (min-width: 961px)';
+
 // Telemetry changes inside a fixed-size timeline are not changes to the
 // editor's geometry. Repacking them measures every field on every paint.
 export function editorLayoutNeedsMeasure(records) {
@@ -60,7 +65,7 @@ export function createEditorLayout(type, panel, form, onSelect) {
   let dialogueSide;
   function syncWeaponDialogue() {
     if (!dialogue) return;
-    const beside = matchMedia('(min-width: 900px)').matches && form.clientWidth >= 620
+    const beside = matchMedia(WEAPON_DESKTOP_QUERY).matches && form.clientWidth >= 620
       && form.querySelector('.weapon-animation-panel')?.hidden;
     if (beside && !dialogueSide) {
       dialogueSide = document.createElement('section');
@@ -78,7 +83,7 @@ export function createEditorLayout(type, panel, form, onSelect) {
   }
   function syncUnitFields() {
     if (type !== 'unit') return;
-    const mobile = matchMedia('(max-width: 760px)').matches;
+    const mobile = matchMedia(PHONE_LAYOUT_QUERY).matches;
     const preview = form.querySelector('#unitAnimationPanel');
     const inVitals = mobile || (preview && !preview.hidden);
     if (mobileUnit === mobile && secondaryInVitals === inVitals) return;
@@ -261,7 +266,7 @@ export function createEditorLayout(type, panel, form, onSelect) {
       return;
     }
     delete panel.dataset.editorDesktop;
-    if(type==='weapon' && matchMedia('(min-width: 900px)').matches && form.clientWidth>=620){
+    if(type==='weapon' && matchMedia(WEAPON_DESKTOP_QUERY).matches && form.clientWidth>=620){
       refreshGroups();active=false;delete panel.dataset.autoPages;
       panel.dataset.weaponDesktop='';panel.dataset.page='main';
       form.dataset.desktopSize=form.clientWidth>=1120?'wide':form.clientWidth>=900?'medium':'compact';
@@ -332,7 +337,7 @@ export function createEditorLayout(type, panel, form, onSelect) {
     if(editorLayoutNeedsMeasure(records))schedule();
   }).observe(form, {subtree: true, childList: true, attributes: true, attributeFilter: ['hidden','data-battle-view','data-alice']});
   if(typeof ResizeObserver==='function'){
-    let lastSize='';new ResizeObserver(()=>{if(!matchMedia('(min-width: 900px)').matches)return;const size=`${form.clientWidth}:${form.clientHeight}`;if(size!==lastSize){lastSize=size;schedule();}}).observe(form);
+    let lastSize='';new ResizeObserver(()=>{if(!matchMedia(WEAPON_DESKTOP_QUERY).matches)return;const size=`${form.clientWidth}:${form.clientHeight}`;if(size!==lastSize){lastSize=size;schedule();}}).observe(form);
   }
   return { schedule, select, reveal };
 }

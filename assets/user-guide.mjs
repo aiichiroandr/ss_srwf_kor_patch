@@ -137,7 +137,9 @@ export function createUserGuide(doc) {
     const frame = parseFloat(figureStyle.paddingTop) + parseFloat(figureStyle.paddingBottom) + 2
       + figure.querySelector("figcaption").getBoundingClientRect().height + parseFloat(figureStyle.rowGap);
     const width = figure.clientWidth - parseFloat(figureStyle.paddingLeft) - parseFloat(figureStyle.paddingRight);
-    const available = Math.max(0, window.innerHeight - (window.innerWidth <= 760 ? 16 : 32));
+    // The dialog's margin follows the stylesheet's phone layout (narrow, or short and up to 960px wide).
+    const phone = window.innerWidth <= 760 || (window.innerWidth <= 960 && window.innerHeight <= 480);
+    const available = Math.max(0, window.innerHeight - (phone ? 16 : 32));
     const height = Math.min(available, Math.ceil(chrome + frame + width * image.naturalHeight / image.naturalWidth + 2));
     dialog.style.height = `${height}px`;
   }

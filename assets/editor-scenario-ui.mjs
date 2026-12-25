@@ -26,6 +26,10 @@ const option = (value, text) => { const el = document.createElement('option'); e
 const modified = (row, fields) => row && fields.some(field => row[field] !== row.original[field]);
 const aliasText = ids => ids.length > 2 ? `${ids[0]} 외 ${ids.length - 1}개` : ids.join('·');
 const containsElement=(container,target)=>{for(let node=target;node;node=node.parentNode)if(node===container)return true;return false;};
+// The same splits as the stylesheet. The phone layout is for screens narrower than 760px and for short ones up to
+// 960px wide (a phone on its side). On its side, the placement list stands beside the map and the panel scrolls.
+const phoneLayout=()=>window.innerWidth<760||window.innerWidth<=960&&window.innerHeight<=480;
+const sidewaysLayout=()=>window.innerWidth>=520&&window.innerWidth<=960&&window.innerHeight<=480;
 
 export function createScenarioEditor(host) {
   const ui = Object.fromEntries(['scenarioEditorPanel', 'scenarioSelector', 'scenarioMapSelector', 'scenarioPlaneSelector',
@@ -304,7 +308,8 @@ export function createScenarioEditor(host) {
       // A short landscape viewport may leave less than one paragraph below the toolbar.
       // Keep the fixed explanation below the header, which paints above the editor.
       // An explicit close control remains available when it covers its trigger.
-      if (Math.max(...heights.values()) + chrome + controls > available) {
+      // On a sideways phone the panel scrolls and would cut a popup attached to the toolbar.
+      if (sidewaysLayout() || Math.max(...heights.values()) + chrome + controls > available) {
         const header = document.querySelector('.site-header');
         const top = Math.max(8, (header?.getClientRects().length ? header.getBoundingClientRect().bottom : 0) + 8);
         popup.style.position = 'fixed'; popup.style.top = `${top}px`; popup.style.right = '8px';
@@ -346,7 +351,7 @@ export function createScenarioEditor(host) {
     const stackHeight=(element,minimumChild=null)=>{
       const children=[...element.children].filter(child=>child.getClientRects().length),style=getComputedStyle(element);
       const pixel=key=>Number.parseFloat(style[key])||0;
-      return children.reduce((sum,child)=>sum+(child===minimumChild?(mode==='placement'&&window.innerWidth<760?144:64):child.getBoundingClientRect().height),0)
+      return children.reduce((sum,child)=>sum+(child===minimumChild?(mode==='placement'&&phoneLayout()?144:64):child.getBoundingClientRect().height),0)
         +Math.max(0,children.length-1)*pixel('rowGap')+pixel('paddingTop')+pixel('paddingBottom')+pixel('borderTopWidth')+pixel('borderBottomWidth');
     };
     let inspectorHeight = stackHeight(inspector);
@@ -357,11 +362,12 @@ export function createScenarioEditor(host) {
     const mobileSplit=mode==='placement'&&window.innerWidth<760&&window.innerHeight>=700;
     panel.dataset.mobileSplit=String(mobileSplit);
     $('scenarioPlacementList').setAttribute('aria-orientation',mobileSplit&&panel.dataset.mapShape!=='tall'?'horizontal':'vertical');
-    const wideSidebar=mode==='placement'&&panel.dataset.mapShape==='wide'&&window.innerWidth>=760;
-    const railHeight=mode==='placement'&&window.innerWidth<1000&&!wideSidebar&&rail?.getClientRects().length?rail.getBoundingClientRect().height:0;
+    const wideSidebar=mode==='placement'&&panel.dataset.mapShape==='wide'&&!phoneLayout();
+    // Beside the map (a sideways phone) the list takes none of the map's height.
+    const railHeight=mode==='placement'&&window.innerWidth<1000&&!wideSidebar&&!sidewaysLayout()&&rail?.getClientRects().length?rail.getBoundingClientRect().height:0;
     // A tight screen can fit both by using the existing compact controls.
     // Try their measured layout before separating the map from its fields.
-    if(window.innerWidth<760&&panel.dataset.compact!=='true'&&work.getBoundingClientRect().height<inspectorHeight+minimumMapHeight+railHeight){
+    if(phoneLayout()&&panel.dataset.compact!=='true'&&work.getBoundingClientRect().height<inspectorHeight+minimumMapHeight+railHeight){
       panel.dataset.compact='true';
       inspectorHeight=stackHeight(inspector);
       minimumMapHeight=stackHeight(panel.querySelector('.scenario-map-area'),ui.scenarioMapViewport);
@@ -371,8 +377,11 @@ export function createScenarioEditor(host) {
     const availableMapHeight=Math.max(0,work.getBoundingClientRect().height-railHeight-(minimumMapHeight-(mode==='placement'?144:64)));
     const desiredMapHeight=currentPlane&&viewport.clientWidth>0?Math.min(availableMapHeight,viewport.clientWidth*currentPlane.height/currentPlane.width):0;
     const mapTooSmall=desiredMapHeight>0&&viewport.clientHeight<desiredMapHeight*.8;
-    const paged = !mobileSplit && window.innerWidth < 760 && (work.getBoundingClientRect().height < inspectorHeight + minimumMapHeight + railHeight || mapTooSmall);
+    const paged = !mobileSplit && phoneLayout() && (work.getBoundingClientRect().height < inspectorHeight + minimumMapHeight + railHeight || mapTooSmall);
     panel.dataset.paged = String(paged); ui.scenarioViewPager.hidden = !(paged||mobileSplit);
+    // On a sideways phone the fields are measured on their own page: while the map page shows, their pager row is
+    // not laid out and would count as no height at all. showPage() below puts the current page back.
+    if (paged && sidewaysLayout()) panel.dataset.page = 'fields';
     const fieldHeight=wideSidebar?inspector.getBoundingClientRect().height:work.getBoundingClientRect().height-railHeight;
     fieldsPaged = !mobileSplit&&(wideSidebar||window.innerWidth<1100)&&fieldHeight < inspectorHeight;
     // A needed pager must participate in the same height budget as its fields.
@@ -1052,7 +1061,13 @@ export function createScenarioEditor(host) {
   ui.scenarioSelectionDescription?.closest?.('details')?.addEventListener('toggle', measureExplanation);
   function measureMapDetails(){
     const details=ui.scenarioMapSelector.closest?.('details'),popup=details?.querySelector('.scenario-map-options');if(!details?.open||!popup)return;
-    popup.style.top='';popup.style.left='';popup.style.right='';
+    popup.style.position='';popup.style.top='';popup.style.left='';popup.style.right='';popup.style.maxHeight='';popup.style.overflowY='';
+    if(sidewaysLayout()){
+      // The panel scrolls on a sideways phone and would cut a popup attached to the toolbar: keep it under the header.
+      const header=document.querySelector('.site-header'),top=Math.max(8,(header?.getClientRects().length?header.getBoundingClientRect().bottom:0)+8);
+      popup.style.position='fixed';popup.style.top=`${top}px`;popup.style.right='8px';popup.style.maxHeight=`${Math.max(0,window.innerHeight-top-8)}px`;popup.style.overflowY='auto';
+      return;
+    }
     const toolbar=ui.scenarioEditorPanel.querySelector('.scenario-toolbar').getBoundingClientRect(),rect=popup.getBoundingClientRect();
     popup.style.top=`${Math.max(8-toolbar.top,Math.min(rect.top-toolbar.top,window.innerHeight-rect.height-8-toolbar.top))}px`;
   }

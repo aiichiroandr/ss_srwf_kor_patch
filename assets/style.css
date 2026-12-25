@@ -1521,7 +1521,7 @@ a:focus-visible {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
   html {
     scroll-behavior: auto;
   }
@@ -2052,7 +2052,7 @@ a:focus-visible {
   font-weight: 700;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
   .patch-note-toggle {
     min-height: 34px;
     margin-top: 5px;
@@ -2460,7 +2460,7 @@ main {
   border-color: var(--red);
 }
 
-@media (max-height: 720px) and (min-width: 761px) {
+@media (max-height: 720px) and (min-width: 761px) and (min-height: 481px), (max-height: 720px) and (min-width: 961px) {
   body {
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -2508,7 +2508,7 @@ main {
   }
 }
 
-@media (max-width: 980px) and (min-width: 761px) {
+@media (max-width: 980px) and (min-width: 761px) and (min-height: 481px), (max-width: 980px) and (min-width: 961px) {
   .patch-console {
     grid-template-columns: 160px minmax(0, 1fr);
   }
@@ -2523,7 +2523,7 @@ main {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
   body {
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -2778,7 +2778,7 @@ main {
   }
 }
 
-@media (max-height: 500px) and (min-width: 761px) {
+@media (max-height: 500px) and (min-width: 761px) and (min-height: 481px), (max-height: 500px) and (min-width: 961px) {
   body {
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -2949,7 +2949,7 @@ main {
 
 /* Side by side on wide screens the cards of a row are exactly as tall as the row (the content of the release card
    scrolls inside it when a short window needs that). */
-@media (min-width: 761px) {
+@media (min-width: 761px) and (min-height: 481px), (min-width: 961px) {
   .release-card.workflow-zone {
     height: 100%;
     max-height: none;
@@ -3112,7 +3112,7 @@ main {
   box-shadow: 0 0 0 3px rgba(39, 93, 225, 0.17), 0 10px 28px rgba(16, 31, 47, 0.1);
 }
 
-@media (max-width: 980px) and (min-width: 761px) {
+@media (max-width: 980px) and (min-width: 761px) and (min-height: 481px), (max-width: 980px) and (min-width: 961px) {
   .patch-workspace {
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr) minmax(0, 1.15fr);
     gap: 7px;
@@ -3126,7 +3126,7 @@ main {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
   .patch-console {
     display: block;
     border-radius: 15px;
@@ -3272,7 +3272,7 @@ main {
   }
 }
 
-@media (max-height: 620px) and (max-width: 760px) {
+@media (max-height: 620px) and (max-width: 760px), (max-height: 480px) and (max-width: 960px) {
   .patch-section {
     padding-top: 3px;
     padding-bottom: 4px;
@@ -3443,7 +3443,7 @@ main {
 
 /* A short desktop window: the first card's captions are read out but not drawn, and its release date gives way, so the
    choices, the font pictures, the notes button and the source and output facts fit without scrolling inside the card. */
-@media (min-width: 761px) and (max-height: 719px) {
+@media (min-width: 761px) and (max-height: 719px) and (min-height: 481px), (min-width: 961px) and (max-height: 719px) {
   .release-card .field-label {
     position: absolute;
     width: 1px;
@@ -3461,14 +3461,14 @@ main {
 
 /* Keep all controls reachable when the font selector adds a row on a short
    desktop or a phone in landscape. Normal-height layouts remain unchanged. */
-@media (min-width: 761px) and (max-height: 720px) {
+@media (min-width: 761px) and (max-height: 720px) and (min-height: 481px), (min-width: 961px) and (max-height: 720px) {
   .workflow-zone {
     overflow-y: auto;
     overscroll-behavior: contain;
   }
 }
 
-@media (max-width: 760px) and (max-height: 600px) {
+@media (max-width: 760px) and (max-height: 600px), (max-width: 960px) and (max-height: 480px) {
   .patch-console {
     overflow-y: auto;
   }
@@ -3658,7 +3658,7 @@ html.is-patch-notes-open, html.is-patch-image-open { overflow: hidden; }
 }
 
 /* 좁은 화면은 세로 칸이 빠듯하므로 안내와 버튼을 한 줄에 나란히 둔다. */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
   .redownload-action {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
@@ -3693,7 +3693,7 @@ html.is-patch-notes-open, html.is-patch-image-open { overflow: hidden; }
 
 /* 짧은 모바일 폭 화면은 완료 시 결과 패널에 칸 전체를 준다. 폴더 저장 뒤 다운로드
    제안이 있을 때만 그 안내와 버튼을 결과 패널 위에 남긴다. */
-@media (max-height: 620px) and (max-width: 760px) {
+@media (max-height: 620px) and (max-width: 760px), (max-height: 480px) and (max-width: 960px) {
   .apply-card.is-complete:has(.redownload-action:not([hidden])) {
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -3716,7 +3716,7 @@ html.is-patch-notes-open, html.is-patch-image-open { overflow: hidden; }
 /* 좁은 화면의 결과 패널은 칸이 낮다. 누를 수 없는 완료 표시 버튼과 결과 패널의 여백을
    줄여 다운로드 안내와 CUE 다시 저장 버튼이 들어가게 하고, 그래도 넘치면 패널 안에서만
    세로로 스크롤한다(페이지는 한 화면을 지킨다). */
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
   .apply-actions .primary-button.is-complete {
     min-height: 38px;
   }
