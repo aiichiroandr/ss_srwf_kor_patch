@@ -370,6 +370,7 @@
     "assets/patch-worker-v3.mjs",
     "assets/patch-worker.mjs",
     "assets/pinned-images.mjs",
+    "assets/pinned-masked-blocks.mjs",
     "assets/pinned-proof.mjs",
     "assets/proven-files.mjs",
     "assets/release-notes.mjs",
@@ -818,7 +819,8 @@
     "assets/output-crc.mjs": {
       "bytes": 5953,
       "sha256": "aee6534860cb3be95553bfc15e879590d2b760691a7f6716f6a95cf4d95a9f70"
-    }
+    },
+    "assets/pinned-masked-blocks.mjs": {}
   },
   "runtimeSets": [],
   "runtimeManifests": {},

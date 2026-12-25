@@ -4,14 +4,14 @@ import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd'
 import {SOLO_TABLES} from './nightly-solo-index.mjs?v=20261113-alicecopies1&h=2aef48d3';
 export async function inspectSoloBase(blob,{signal}={}){
  if(!(blob instanceof Blob)||blob.size!==SOLO.target.size)throw Error('완결편 단독 검수본 크기가 맞지 않습니다.');
- const sha256=await hashNightlyBlob(blob,signal);
+ const sha256=await hashPickedNightly(blob,signal);
  if(!soloTargetStem(sha256))throw Object.assign(Error('완결편 단독 검수본 해시가 맞지 않습니다.'),{code:'NIGHTLY_BASE_UNKNOWN',sha256});
  const files=await locateIsoFiles(blob,signal,['TSR.BIN']);
  if(files.tsr.extentLba!==886||files.tsr.byteLength!==215040||files.tsr.recordLba!==20||files.tsr.recordOffset!==1528)throw Error('완결편 단독 TSR 배치가 다릅니다.');
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
-import {inspectLinkedNightlyBase,hashNightlyBlob,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=5137cb15';
+import {inspectLinkedNightlyBase,hashNightlyBlob,hashPickedNightly,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=5137cb15';
 export {hashNightlyBlob};
 import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=c1e4c795';
 import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=1b3d6e24';

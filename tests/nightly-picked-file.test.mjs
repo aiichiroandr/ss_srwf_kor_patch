@@ -9,29 +9,69 @@ const local=(blob,more={})=>({gameId:'srwf-final',imageKind:'local',targetSize:b
 const open=(blob,more)=>main.inspectNightlyMainEditor(blob,local(blob,more));
 // The same bytes as a file nothing is known about.
 const picked=blob=>new Blob([blob]);
+// How many bytes a run reads from discs, and how many of them it hashes in JavaScript.
+const {Sha256}=await asset('sha256.mjs'),{provenAs}=await asset('proven-files.mjs'),{blockCrcsOf,joinCrc32}=await asset('crc32-join.mjs'),
+ {isBlockIdentity}=await asset('editor-provenance.mjs'),{nightlyBuildStem}=await asset('nightly-linked-trust.mjs'),{publishedBinCrc32}=await asset('save-zip.mjs');
+const BLOCK=4*1024*1024;
 async function counted(run){
- const reads=[],own={};for(const how of ['stream','arrayBuffer']){own[how]=Blob.prototype[how];Blob.prototype[how]=function(){if(this.size>50e6)reads.push(this.size);return own[how].call(this);};}
- try{return {result:await run(),reads};}finally{Object.assign(Blob.prototype,own);}
+ const own={},update=Sha256.prototype.update;let read=0,hashed=0;
+ for(const how of ['stream','arrayBuffer']){own[how]=Blob.prototype[how];Blob.prototype[how]=function(){read+=this.size;return own[how].call(this);};}
+ Sha256.prototype.update=function(bytes){hashed+=bytes.length;return update.call(this,bytes);};
+ try{return {result:await run(),read,hashed};}finally{Object.assign(Blob.prototype,own);Sha256.prototype.update=update;}
 }
-const plain=({sessionToken,...view})=>view;
+const fileCrc=blob=>joinCrc32([...blockCrcsOf(blob)].map((crc,i)=>[crc,Math.min(BLOCK,blob.size-i*BLOCK)]));
+async function crcOf(blob){let crc=0;for await(const bytes of blob.stream())crc=zlib.crc32(bytes,crc);return crc;}
+const flipped=async(blob,at)=>{const byte=new Uint8Array(await blob.slice(at,at+1).arrayBuffer());byte[0]^=1;return new Blob([blob.slice(0,at),byte,blob.slice(at+1)]);};
+const refused=error=>/^(?:EDITOR|NIGHTLY)_/.test(error.code);
+const plain=({sessionToken,targetHash,targetHashKind,...view})=>view;
 for(const [kind,edit] of [['solo',s=>{find(s.units,20).hp+=100;find(s.weapons,30).power+=50;}],['linked',s=>{find(s.units,20).hp+=100;}]])
-test(`an edited ${kind} disc is read once and opens as it does with its hash known`,{skip:!have(kind),timeout},async()=>{
+test(`an edited ${kind} disc is read once, proven by its blocks and opens as it does with its hash known`,{skip:!have(kind),timeout},async()=>{
  const opened=await inspectBlob(await discBlob(kind)),s=sessionOf(opened.view);edit(s);
- const written=await core.exportEditedImage(opened.session,requestFor(s)),{size}=written.outputBlob;
- const {result,reads}=await counted(()=>open(picked(written.outputBlob)));
- assert.deepEqual(reads,[size]);assert.equal(result.view.targetHash,written.sha256);assert.equal(result.view.acceptedReleaseMatch,false);
+ const written=await core.exportEditedImage(opened.session,requestFor(s)),{size}=written.outputBlob,file=picked(written.outputBlob);
+ const {result,read,hashed}=await counted(()=>open(file));
+ assert.ok(read>=size&&read<size+48e6,`${read} bytes read`);assert.ok(hashed<48e6,`${hashed} bytes hashed in JavaScript`);
+ // It is named by its blocks: the name of no build, not the SHA-256 of the file, and said to be so.
+ const {targetHash}=result.view;
+ assert.match(targetHash,/^[0-9a-f]{64}$/);assert.notEqual(targetHash,written.sha256);assert.equal(isBlockIdentity(targetHash),true);assert.equal(result.view.targetHashKind,'blocks');
+ assert.equal(nightlyBuildStem(targetHash),null);assert.ok(result.view.sessionToken.startsWith(targetHash+':'));
+ assert.equal(result.view.acceptedReleaseMatch,false);assert.equal(result.view.baseTargetSha256,opened.view.baseTargetSha256);
+ assert.equal(provenAs(file),undefined,'only a published image is noted as one');assert.equal(fileCrc(file),await crcOf(file));
+ assert.equal((await open(picked(written.outputBlob))).view.targetHash,targetHash,'the same bytes, the same name');
  const known=await inspectBlob(picked(written.outputBlob),written.sha256);
+ assert.equal(known.view.targetHash,written.sha256);assert.equal(known.view.targetHashKind,undefined);
  const {provenanceMode,nightlyFull,baseReleaseId,acceptedReleaseMatch,...rest}=plain(result.view);
- for(const [key,value] of Object.entries(rest))assert.deepEqual(value,known.view[key],key);
- // One byte that no edit writes, deep in the disc: still refused, whichever way it is read.
- const at=Math.floor(size*0.7),byte=new Uint8Array(await written.outputBlob.slice(at,at+1).arrayBuffer());byte[0]^=1;
- await assert.rejects(open(new Blob([written.outputBlob.slice(0,at),byte,written.outputBlob.slice(at+1)])),error=>/^(?:EDITOR|NIGHTLY)_/.test(error.code));
+ for(const [key,value] of Object.entries(rest))assert.deepEqual(value,plain(known.view)[key],key);
+ // One byte that no edit writes: in a block without editable ranges deep in the disc, and in the first block, which has
+ // them. Refused whichever way it is read, with what the whole hash said before.
+ for(const at of [Math.floor(size*0.7),2352*12+100]){
+  const wrong=await flipped(written.outputBlob,at);let first,second;
+  await assert.rejects(open(wrong),error=>{first=error;return refused(error);});
+  await assert.rejects(inspectBlob(wrong,'1'.repeat(64)),error=>{second=error;return refused(error);});
+  assert.equal(second.code,'EDITOR_CUSTOM_PROVENANCE',`byte ${at}`);assert.ok(refused(first));
+ }
+ // Saved again without a change, it goes out under the SHA-256 of the file.
+ const again=await main.exportNightlyMainEditor(result.session,requestFor(sessionOf(result.view)));
+ assert.equal(again.outputBlob,file);assert.equal(again.sha256,targetHash);
+ const named=await main.fileNamedNightlyOutput(result.session,again);
+ assert.equal(named.sha256,written.sha256);assert.equal(named.receipt.sha256,written.sha256);assert.equal(named.outputBlob,file);
+ assert.ok(named.cueText.includes('-custom-'+written.sha256.slice(0,8)+'.bin'));assert.ok(!named.cueText.includes(targetHash.slice(0,8)));
+ assert.equal(await main.fileNamedNightlyOutput(opened.session,written),null,'an image with its own hash keeps it');
 });
-test('the published discs are read once, and one just built on the page not at all',{skip:!have('solo'),timeout},async()=>{
- const blob=await discBlob('solo'),{SOLO}=await asset('nightly-solo-build.mjs');
- const fresh=await counted(()=>open(picked(blob)));assert.deepEqual(fresh.reads,[blob.size]);assert.equal(fresh.result.view.acceptedReleaseMatch,true);
- const targetSha256=SOLO.target.sha256,built=await counted(()=>open(picked(blob),{targetSha256,builtTargetSha256:targetSha256}));
- assert.deepEqual(built.reads,[]);assert.equal(built.result.view.targetHash,targetSha256);
+test('the published discs are read once and hashed by the browser, and one just built on the page not at all',{skip:!have('solo'),timeout},async()=>{
+ const {SOLO}=await asset('nightly-solo-build.mjs');
+ for(const kind of ['solo','solo4','linked','linked4'])if(have(kind)){
+  const blob=picked(await discBlob(kind)),fresh=await counted(()=>open(blob));
+  assert.ok(fresh.read>=blob.size&&fresh.read<blob.size+96e6,`${kind}: ${fresh.read} bytes read`);assert.ok(fresh.hashed<48e6,`${kind}: ${fresh.hashed} bytes hashed in JavaScript`);
+  const {targetHash}=fresh.result.view;
+  assert.notEqual(nightlyBuildStem(targetHash),null,kind);assert.equal(fresh.result.view.targetHashKind,undefined);assert.equal(isBlockIdentity(targetHash),false);
+  assert.equal(provenAs(blob),targetHash,'read whole and proven');assert.equal(fileCrc(blob),publishedBinCrc32(targetHash),kind);
+  // One byte off in the last block: not that build, and nothing says it is. (Refusing reads the disc several times.)
+  if(kind!=='solo')continue;
+  const wrong=await flipped(blob,blob.size-9);
+  await assert.rejects(open(wrong),refused);assert.equal(provenAs(wrong),undefined);
+ }
+ const blob=await discBlob('solo'),targetSha256=SOLO.target.sha256,built=await counted(()=>open(picked(blob),{targetSha256,builtTargetSha256:targetSha256}));
+ assert.ok(built.read<48e6);assert.equal(built.result.view.targetHash,targetSha256);
 });
 test('the short look and the checksums belong to the published discs',{timeout},async()=>{
  const {NIGHTLY_UPGRADES}=await asset('nightly-upgrades.mjs'),{publishedBinCrc32}=await asset('save-zip.mjs');

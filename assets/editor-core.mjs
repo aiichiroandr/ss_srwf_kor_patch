@@ -41,7 +41,7 @@ import { ACCEPTED_EDITOR_TARGETS, EDITOR_PROVENANCE_PROFILES } from "./editor-pr
 // empty; only the isolated local review workspace overrides it with its own
 // review candidates. They are never accepted releases or release approval.
 import { Crc32, noteBlobCrc32 } from "./crc32.mjs?v=20261113-alicecopies1&h=dbb17890";
-import { UNHASHED_IMAGE, immutableBytesHash, immutableImageHash, noteImageDigest, noteImageOrigin } from "./editor-provenance.mjs?v=20261113-alicecopies1&h=c1e4c795";
+import { UNHASHED_IMAGE, immutableBytesHash, immutableImageHash, noteImageDigest, noteImageOrigin, pinnedFileHash } from "./editor-provenance.mjs?v=20261113-alicecopies1&h=c1e4c795";
 import { writtenImageId } from "./output-crc.mjs?v=20261113-alicecopies1&h=1b3d6e24";
 import { Sha256, pauseForMessages } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
 import { FINAL_PILOT_NAME_MAP, F_NAME_SUPPLEMENT } from "./editor-pilot-name-map.mjs?v=20261113-alicecopies1&h=d4edfa29";
@@ -328,6 +328,12 @@ function requireHash(value) {
 
 export function isBrowserBlobReadError(error) {
   return ["NotReadableError", "NotFoundError", "InvalidStateError", "SecurityError"].includes(error?.name);
+}
+
+// The SHA-256 of a picked file. An original or a published BIN is known by its blocks, which the browser hashes itself;
+// any other file is hashed whole.
+async function hashPicked(blob, options = {}) {
+  return await pinnedFileHash(blob, options) || hashBlob(blob, options);
 }
 
 // `withCrc` also takes the checksum the ZIP needs, so that a finished image is read once and not twice.
@@ -3273,7 +3279,7 @@ async function requireCleanTsrTail(blob, profile, streamEnd, options) {
       if (!(tailReferenceBlob instanceof Blob)) {
         fail("EDITOR_TSR_REFERENCE_REQUIRED", "An exact accepted base image is required to verify the old editor tail.");
       }
-      if (tailReferenceBlob.size !== profile.size || await hashBlob(tailReferenceBlob, {signal, onProgress, phase: "target-hash"}) !== profile.baseTargetSha256) {
+      if (tailReferenceBlob.size !== profile.size || await hashPicked(tailReferenceBlob, {signal, onProgress, phase: "target-hash"}) !== profile.baseTargetSha256) {
         fail("EDITOR_TSR_REFERENCE_MISMATCH", "The selected base image does not match this edited image.");
       }
       const reference = await readMode1UserExtent(tailReferenceBlob, profile.extentLba, profile.allocatedSectors * SECTOR_USER_SIZE, {signal, checksum: true});
@@ -3375,12 +3381,14 @@ async function establishEditorProvenance(trust, blob, actualHash, descriptor, re
   }
   if(componentState?.motion?.enabled){const m=componentState.motion;canonicalImage=(await rewriteCdUserExtent(canonicalImage,m.file,m.original,{signal:options.signal})).outputBlob;}
   if(componentState?.beamBank?.enabled){const b=componentState.beamBank;canonicalImage=(await rewriteCdUserExtent(canonicalImage,b.file,b.original,{signal:options.signal})).outputBlob;}
-  const registeredBases = new Set();
+  let registeredBases = new Set();
+  // `hash` is the SHA-256 of the image, as far as it is known yet.
+  const registered = (hash, registeredBases = new Set()) => {
   for (const receipt of receipts) {
     // a receipt is read as its own data: a field that only the prototype chain supplies is missing
     const baseHash = ownData(receipt, "baseTargetSha256");
     const base = ownEntry(trust.targets, baseHash);
-    if (ownData(receipt, "schema") === "srwf.editor-output-receipt.v1" && ownData(receipt, "sha256") === actualHash
+    if (ownData(receipt, "schema") === "srwf.editor-output-receipt.v1" && ownData(receipt, "sha256") === hash
       && ownData(receipt, "gameId") === descriptor.gameId && ownData(receipt, "size") === blob.size
       && base?.gameId === descriptor.gameId && base.size === blob.size) {
       requireLatestEditorBase(trust, descriptor.gameId, baseHash);
@@ -3390,6 +3398,9 @@ async function establishEditorProvenance(trust, blob, actualHash, descriptor, re
       registeredBases.add(baseHash);
     }
   }
+  return registeredBases;
+  };
+  registeredBases = registered(actualHash);
   let componentCanonical=decoded;
   if(componentState?.mask){
     componentCanonical=decoded.slice();
@@ -3452,7 +3463,7 @@ async function establishEditorProvenance(trust, blob, actualHash, descriptor, re
         if (descriptor.gameId !== 'srwf-f' || stableScopeJson(scope) !== stableScopeJson(profile.scenarioScopes)) continue;
         if (!(options.tailReferenceBlob instanceof Blob)) fail('EDITOR_TSR_REFERENCE_REQUIRED', 'A matching base image is required for relocated scenario data.');
         if (options.tailReferenceBlob.size !== profile.size) { referenceMismatch = true; continue; }
-        referenceHash ??= await hashBlob(options.tailReferenceBlob, { signal: options.signal, onProgress: options.onProgress, phase: 'target-hash' });
+        referenceHash ??= await hashPicked(options.tailReferenceBlob, { signal: options.signal, onProgress: options.onProgress, phase: 'target-hash' });
         if (referenceHash !== profile.baseTargetSha256) { referenceMismatch = true; continue; }
         const referenceFiles = await locateIsoFiles(options.tailReferenceBlob, options.signal, ['SCEDATA.BIN']);
         if (referenceFiles.scedata.extentLba !== scenario.files.scedata.extentLba || referenceFiles.scedata.byteLength !== scenario.files.scedata.byteLength) continue;
@@ -3485,6 +3496,8 @@ async function establishEditorProvenance(trust, blob, actualHash, descriptor, re
       const expected=faceMask?.expected??profile.immutableDiscSha256;
       if (await immutableImageHash(canonicalImage,faceMask?.masks??profile.rawMasks,{...options,shipped:{sha256:profile.baseTargetSha256,hash:expected}})!==expected) continue;
     }
+    // The reading that proved the image has only now given its hash.
+    if (options.file?.wholeHash && typeof options.file.sha256 === "string") registeredBases = registered(options.file.sha256);
     await readMode1Sector(blob, file.recordLba, { signal: options.signal, checksum: true });
     // every allocated sector must carry valid checksums, and what lies behind the stream must be zero or accepted bytes
     await requireCleanTsrTail(blob, profile, streamEnd, options);
@@ -3763,9 +3776,19 @@ async function inspectWithTrust(trust, blob, descriptor, options = {}) {
     (produced.baseSha256 === descriptor.targetSha256 || produced.sha256 === descriptor.targetSha256)
     ? produced.sha256 : null;
   const unread = pickedFile?.blob === blob && pickedFile.sha256 === null && descriptor.imageKind === "local";
-  let actualHash = unread ? UNHASHED_IMAGE : producedHash ?? (patchResultHashAlreadyVerified
-    ? descriptor.targetSha256
-    : await hashBlob(blob, { signal, onProgress, phase: "target-hash", readInSlices }));
+  let actualHash = unread ? UNHASHED_IMAGE : producedHash ?? (patchResultHashAlreadyVerified ? descriptor.targetSha256 : null);
+  if (actualHash === null) {
+    const reading = { signal, onProgress, phase: "target-hash", readInSlices };
+    const published = await pinnedFileHash(blob, reading);
+    // A file of a published size that is no published image is taken for a personal one. Proving that reads all of it,
+    // and the same reading hashes it. What is refused that way is opened once more as before, and says why as before.
+    if (published === false && descriptor.imageKind === "local") {
+      try {
+        return await inspectWithTrust(trust, blob, descriptor, { ...options, pickedFile: { blob, sha256: null, wholeHash: true } });
+      } catch { checkAbort(signal); }
+    }
+    actualHash = published || await hashBlob(blob, reading);
+  }
   if (!unread) noteImageDigest(blob, actualHash);
   if (ownEntry(trust.targets, actualHash)?.gameId === descriptor.gameId) {
     requireLatestEditorBase(trust, descriptor.gameId, actualHash);

@@ -3,6 +3,7 @@ import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './ni
 import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
 import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=ec4667f1';
 import {Sha256,pauseForMessages} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
+import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
@@ -51,7 +52,7 @@ export function nightlyBuildStem(sha){
 }
 // Which of several picked v0.4 BINs to open. An edited image names its own
 // build, so unedited copies beside it are only set aside.
-export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlob,prefer=[]}={}){
+export async function chooseNightlyEditorFiles(files,{signal,hash=hashPickedNightly,prefer=[]}={}){
  if(files.length===1)return {file:files[0],tracks:null};
  if(files.length>3)throw Error('v0.4 BIN이 너무 많습니다. 열고 싶은 BIN만 둔 폴더를 골라 주세요.');
  const bases=[];
@@ -64,6 +65,11 @@ export async function chooseNightlyEditorFiles(files,{signal,hash=hashNightlyBlo
  }
  const newest=[LINKED_SRW4_HASH,SOLO_SRW4_HASH,...prefer].map(sha=>bases.find(base=>base.sha===sha)).find(Boolean);
  return {file:custom??(newest??bases[0]).file,tracks:null};
+}
+// The SHA-256 of a picked file. A published BIN is known by its blocks, which the browser hashes itself; any other
+// file is hashed whole.
+export async function hashPickedNightly(blob,signal,options={}){
+ return await pinnedFileHash(blob,{signal,onProgress:options.onProgress})||hashNightlyBlob(blob,signal,options);
 }
 const HASH_SLICE_BYTES=8*1024*1024;
 // `withCrc` also takes the checksum the ZIP needs, so that a finished image is read once and not twice.
@@ -92,7 +98,7 @@ export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null,ve
  // The caller may provide same-worker proof tied to an exact just-built
  // Blob. Uploaded/reopened bases still always pass through the full hash.
  const sha256=typeof verifyBuiltBase==='function'&&expectSha256!==null&&Object.hasOwn(LINKED_NIGHTLY_TARGETS,expectSha256)
-  &&verifyBuiltBase(blob,expectSha256)===true ? expectSha256 : await hashNightlyBlob(blob,signal);
+  &&verifyBuiltBase(blob,expectSha256)===true ? expectSha256 : await hashPickedNightly(blob,signal);
  if(!Object.hasOwn(LINKED_NIGHTLY_TARGETS,sha256)||(expectSha256!==null&&expectSha256!==sha256))
   throw Object.assign(Error('검증된 미편집 Nightly BIN이 아닙니다. 이전판·단독판·편집본을 기준 BIN으로 사용할 수 없습니다.'),
    expectSha256===null?{code:'NIGHTLY_BASE_UNKNOWN',sha256}:{});

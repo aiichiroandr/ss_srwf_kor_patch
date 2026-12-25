@@ -3,6 +3,7 @@ import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,w
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
 import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=5137cb15';
+import {isBlockIdentity,pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=f16632bb';
 import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=cf2f5df6';
@@ -47,8 +48,9 @@ export function isFullNightlySession(session){return fullOwners.has(session);}
 async function inspectFullNightly(src,file,options){
  const opened=await inspectNightlyEditorImage(src,{sha256:file.sha256,file,...options});
  const {baseTargetSha256:baseSha,targetHash:sha256}=opened.view;
+ // `targetHashKind` says that the image was proven block by block and that its name is not the SHA-256 of the file.
  const view={...opened.view,provenanceMode:'nightly-linked',nightlyFull:true,baseReleaseId:NIGHTLY.id,
-  acceptedReleaseMatch:sha256===baseSha,targetHash:sha256};
+  acceptedReleaseMatch:sha256===baseSha,targetHash:sha256,...(isBlockIdentity(sha256)?{targetHashKind:'blocks'}:{})};
  fullOwners.set(opened.session,{view});
  if(sha256===baseSha&&src.size===NIGHTLY.target.size)hashedBases.set(src,sha256);
  return {session:opened.session,view};
@@ -73,7 +75,11 @@ export async function inspectNightlyMainEditor(src,descriptor,{signal,onProgress
    refusal=error;return null;
   }
  };
- const edited=file.sha256===null&&await looksEdited(src,signal)?await full():null;
+ // A published BIN of the current builds is known by its blocks. A file that is none of them is an edited one or an
+ // earlier build, and neither needs its whole hash to be tried as an edited one.
+ const published=file.sha256===null?await pinnedFileHash(src,{signal,onProgress}):null;
+ if(published)file.sha256=published;
+ const edited=file.sha256===null&&(published===false||await looksEdited(src,signal))?await full():null;
  if(edited)return edited;
  const sourceSha=file.sha256??=await hashNightlyBlob(src,signal,{onProgress,readInSlices});
  if(!refusal&&!isEarlierBuild(sourceSha)){const opened=await full();if(opened)return opened;}
@@ -189,6 +195,16 @@ async function exportFullNightly(session,full,request,options){
  const result=await (full.srw4?exportLinkedRoster(session,full,request,options):exportEditedImage(session,request,options)),baseSha=full.view.baseTargetSha256;
  if(result.outputBlob!==session.sourceBlob)writtenHashes.set(result.outputBlob,result.sha256);
  return {...result,cueText:nightlyCueText((soloTargetStem(baseSha)??NIGHTLY.target.filename.replace(/\.bin$/i,''))+'-custom-'+result.sha256.slice(0,8),baseSha)};
+}
+// What is offered for download carries the SHA-256 of the file. An image that was opened by its blocks and goes out
+// unchanged is hashed for it here, together with the checksum its ZIP needs.
+export async function fileNamedNightlyOutput(session,result,{signal,onProgress}={}){
+ const full=fullOwners.get(session);
+ if(!full||!isBlockIdentity(result.sha256))return null;
+ onProgress?.({phase:'output-hash',indeterminate:true});
+ const sha256=await hashNightlyBlob(result.outputBlob,signal,{onProgress,withCrc:true}),baseSha=full.view.baseTargetSha256;
+ return {...result,sha256,receipt:{...result.receipt,sha256},
+  cueText:nightlyCueText((soloTargetStem(baseSha)??NIGHTLY.target.filename.replace(/\.bin$/i,''))+'-custom-'+sha256.slice(0,8),baseSha)};
 }
 export async function exportNightlyMainEditor(session,request,options={}){
  const {signal,onProgress}=options,full=fullOwners.get(session);

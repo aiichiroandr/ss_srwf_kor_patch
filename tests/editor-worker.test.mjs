@@ -942,3 +942,44 @@ test('sprite reads are read-only and confined to the current authenticated edito
  release();await settle();
  assert.equal(run.posts.length,before);
 });
+
+test('inspect tells the page which picked file was read whole and proven, and nothing about any other', async () => {
+  const file = new Blob(['a published disc']), other = new Blob(['an edited disc']), sha256 = 'a'.repeat(64);
+  const run = harness({ provenAs: (blob) => blob === file ? sha256 : undefined });
+  await run.send(job('INSPECT', { imageBlob: file }));
+  assert.deepEqual(run.last(), { type: 'INSPECT_COMPLETE', jobId: 'job-00001', view: { sessionToken: 'session-1' }, proven: sha256 });
+  await run.send(job('INSPECT', { imageBlob: other }));
+  assert.deepEqual(run.last(), { type: 'INSPECT_COMPLETE', jobId: 'job-00001', view: { sessionToken: 'session-1' } });
+});
+
+test('an image named by its blocks goes out unchanged under the hash of the file, and never under that name', async () => {
+  const source = new Blob(['edited']), name = 'b'.repeat(64), real = 'c'.repeat(64);
+  const session = { sessionToken: 'session-1', sourceBlob: source, descriptor: { gameId: 'srwf-final', targetSha256: name, baseTargetSha256: 'base', targetSize: source.size } };
+  const view = { gameId: 'srwf-final', sessionToken: 'session-1', targetHash: name, units: [] };
+  let hashes = 0;
+  const run = harness({
+    inspectPatchedImage: async () => ({ session, view }),
+    exportEditedImage: async () => ({ outputBlob: source, sha256: name, receipt: { sha256: name, size: source.size }, cueText: 'cue ' + name }),
+    isBlockIdentity: (sha256) => sha256 === name,
+    fileNamedOutput: async (s, result) => { assert.equal(s, session); hashes += 1; return { ...result, sha256: real, receipt: { ...result.receipt, sha256: real }, cueText: 'cue ' + real }; },
+  });
+  await run.send(job('INSPECT'));
+  const request = { units: [] };
+  // Inside the worker and for the save catalog it is the open image under its own name.
+  await run.send({ type: 'ANIMATION_SOURCE', previewId: 'catalog', sessionToken: 'session-1', includeSaveCatalog: true });
+  assert.equal(run.last().saveCatalog, view); assert.equal(hashes, 0);
+  for (let i = 0; i < 2; i += 1) {
+    await run.send(job('EXPORT', { request }));
+    assert.equal(run.last().type, 'EXPORT_COMPLETE');
+    assert.deepEqual(run.last().result, { outputBlob: source, sha256: real, receipt: { sha256: real, size: source.size }, cueText: 'cue ' + real });
+    assert.equal(hashes, 1, 'hashed once for the same request');
+  }
+  // A step on the way to the linked disc is not offered and has no hash to show.
+  await run.send(job('EXPORT', { request, forLinkedDisc: true }));
+  assert.equal(run.last().result.sha256, null); assert.equal(run.last().result.receipt, null); assert.equal(run.last().result.view, view);
+  // An image that cannot be given the hash of its file is not offered.
+  const stuck = harness({ inspectPatchedImage: async () => ({ session, view }), exportEditedImage: async () => ({ outputBlob: source, sha256: name }),
+    isBlockIdentity: (sha256) => sha256 === name, fileNamedOutput: async () => null });
+  await stuck.send(job('INSPECT')); await stuck.send(job('EXPORT', { request }));
+  assert.equal(stuck.last().type, 'ERROR'); assert.equal(stuck.last().error.code, 'EDITOR_OUTPUT_CHECK_FAILED');
+});

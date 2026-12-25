@@ -1,4 +1,65 @@
 import { Sha256, pauseForMessages } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
+import { Crc32 } from "./crc32.mjs?v=20261113-alicecopies1&h=dbb17890";
+import { noteBlockCrcs } from "./crc32-join.mjs?v=20261113-alicecopies1&h=00000000";
+
+// The block tables are large and only a worker that opens a disc needs them.
+let proofModule = null, maskedModule = null;
+const pinnedProof = () => proofModule ??= import("./pinned-proof.mjs?v=20261113-alicecopies1&h=00000000");
+const maskedPins = () => maskedModule ??= import("./pinned-masked-blocks.mjs?v=20261113-alicecopies1&h=00000000");
+const BLOCK = 4 * 1024 * 1024, AHEAD = 2;
+function unpack(text) {
+  const raw = atob(text.replaceAll("-", "+").replaceAll("_", "/")), bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
+  return bytes;
+}
+const hex = (bytes) => Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
+async function digest(bytes) {
+  const subtle = globalThis.crypto?.subtle;
+  if (subtle) return new Uint8Array(await subtle.digest("SHA-256", bytes));
+  return unpackHex(new Sha256().update(bytes).hex());
+}
+const unpackHex = (text) => Uint8Array.from({ length: text.length / 2 }, (_, i) => parseInt(text.slice(i * 2, i * 2 + 2), 16));
+const sameAt = (digest, table, at) => digest.every((value, i) => value === table[at + i]);
+
+// Which original or published BIN a picked file is, as its SHA-256: its first block says which one it may be (eight
+// blocks where two start alike), and all of them prove it, hashed by the browser itself. `false`: none of them, though
+// it has the size of one. `null`: it could not be told this way.
+export async function pinnedFileHash(blob, { signal, onProgress, phase = "target-hash" } = {}) {
+  let proof;
+  try { proof = await pinnedProof(); } catch { return null; }
+  try {
+    let images = proof.pinnedImagesOfSize(blob.size);
+    if (!images.length) return null;
+    const known = images.find((image) => proof.provenAs(blob) === image.sha256);
+    if (!known) {
+      // The first block tells nearly all of them apart, and an edited image nearly always differs there.
+      const first = await digest(new Uint8Array(await blob.slice(0, BLOCK).arrayBuffer()));
+      images = images.filter((image) => sameAt(first, blocksOf(image).hashes, 0));
+    }
+    let image = known ?? (images.length === 1 ? images[0] : null);
+    for (let i = 0; !image && i < images.length; i += 1) if (await proof.looksLikePinned(blob, images[i], { signal })) image = images[i];
+    signal?.throwIfAborted();
+    if (!image || !known && !await proof.provePinned(blob, image, { signal, onProgress: (progress) => onProgress?.({ phase, ...progress }) })) return false;
+    noteBlockCrcs(blob, proof.pinnedBlockCrcs(image));
+    noteImageDigest(blob, image.sha256);
+    return image.sha256;
+  } catch (error) {
+    signal?.throwIfAborted();
+    // A file that cannot be read is reported by the reading that has always reported it.
+    return null;
+  }
+}
+
+// What stands for the SHA-256 of a personal image that was proven block by block and never hashed as a whole. The same
+// bytes get the same name in every worker. Its first eight digits mark it: no published image and no accepted base
+// starts with them, and it is never shown or written as the hash of a file.
+const BLOCK_NAME = /^b10cb10c[0-9a-f]{56}$/;
+export const isBlockIdentity = (sha256) => typeof sha256 === "string" && BLOCK_NAME.test(sha256);
+async function blockIdentity(digests, size) {
+  const head = new TextEncoder().encode(`srwf image by 4 MB blocks, ${size} bytes:`), bytes = new Uint8Array(head.length + digests.length);
+  bytes.set(head); bytes.set(digests, head.length);
+  return "b10cb10c" + hex(await digest(bytes)).slice(8);
+}
 
 export function validateMaskRanges(ranges, size) {
   if (!Array.isArray(ranges) || ranges.length > 50000 || !Number.isSafeInteger(size) || size < 1) {
@@ -134,6 +195,91 @@ function putRuns(bytes, offset, runs) {
   }
 }
 
+// The same answer as the hash of the whole image under the ranges, block by block: a block that no range and no sector
+// of `runs` touches has to be the published block, any other the published block under the same ranges. `image` is the
+// published image's row of block hashes and `entry` its blocks under these ranges. `root` is read once, ahead of the
+// hashing; `runs` are sectors to lay over it first. `named` gets the name of what was read. Of a `root` whose blocks
+// are `known` from an earlier reading (`blocksOf`), only those that ranges or runs touch are read again.
+// Undefined: the pins are not for these ranges.
+export async function matchesPinnedBlocks(root, ranges, image, entry, { signal, onProgress, runs = [], named = null, known = null } = {}) {
+  if (image.size !== root.size) return false;
+  const count = Math.ceil(root.size / BLOCK), { hashes: pins, crcs: sums } = blocksOf(image);
+  const masked = new Map(entry.blocks.map(([index, text]) => [index, unpack(text)]));
+  // The SHA-256 of the file itself comes from its bytes only.
+  const has = known && !(named?.wholeHash && !known.sha256) ? known.hashes : null;
+  const firsts = new Uint32Array(count), touched = new Uint8Array(count), wanted = [];
+  for (let index = 0, first = 0; index < count; index += 1) {
+    const start = index * BLOCK, end = Math.min(start + BLOCK, root.size);
+    while (first < ranges.length && ranges[first][0] + ranges[first][1] <= start) first += 1;
+    const ranged = first < ranges.length && ranges[first][0] < end;
+    if (ranged !== masked.has(index)) return undefined;
+    firsts[index] = first;
+    touched[index] = ranged ? 1 : runs.some((run) => run.start < end && run.start + run.bytes.length > start) ? 2 : 0;
+    if (touched[index] || !has) wanted.push(index);
+  }
+  const own = new Uint8Array(count * 32), crcs = new Uint32Array(count), reads = [];
+  // A caller that needs the SHA-256 of the file itself gets it from the same reading; any other gets a name for the blocks.
+  const whole = named?.wholeHash && !has ? new Sha256() : null;
+  // A read that fails is reported when its turn comes, not as an unhandled rejection.
+  const ahead = (index) => { const read = root.slice(index * BLOCK, Math.min((index + 1) * BLOCK, root.size)).arrayBuffer(); read.catch(() => {}); return read; };
+  for (let index = 0, next = 0; index < count; index += 1) {
+    const start = index * BLOCK, end = Math.min(start + BLOCK, root.size);
+    if (has && !touched[index]) {
+      if (!sameAt(has.subarray(index * 32, index * 32 + 32), pins, index * 32)) return false;
+      crcs[index] = known.crcs[index];
+    } else {
+      while (next < wanted.length && reads.length <= AHEAD) reads.push(ahead(wanted[next++]));
+      const bytes = new Uint8Array(await reads.shift());
+      signal?.throwIfAborted();
+      // A file that ends before its size is no accepted image.
+      if (bytes.length !== end - start) return false;
+      const found = await digest(bytes), published = sameAt(found, pins, index * 32);
+      own.set(found, index * 32);
+      whole?.update(bytes);
+      if (touched[index]) {
+        // The checksum is of the block as the file has it.
+        crcs[index] = published ? sums[index] : has ? known.crcs[index] : new Crc32().update(bytes).value();
+        putRuns(bytes, start, runs);
+        const canonical = await digest(maskWindow(bytes, start, ranges, firsts[index]));
+        if (!(touched[index] === 1 ? sameAt(canonical, masked.get(index), 0) : sameAt(canonical, pins, index * 32))) return false;
+      } else {
+        if (!published) return false;
+        crcs[index] = sums[index];
+      }
+    }
+    signal?.throwIfAborted();
+    onProgress?.({ phase: "custom-provenance", processed: end, total: root.size });
+  }
+  noteBlockCrcs(root, crcs);
+  if (!has) readBlocks.set(root, { hashes: own, crcs });
+  if (named) named.sha256 = whole ? whole.hex() : has ? known.sha256 ?? await blockIdentity(has, root.size) : await blockIdentity(own, root.size);
+  if (whole) noteImageDigest(root, named.sha256);
+  return true;
+}
+// The SHA-256 and CRC-32 of each block of a published image, from its row of the table.
+function blocksOf(image) {
+  if (!tables.has(image)) {
+    const sums = new DataView(unpack(image.crcs).buffer);
+    tables.set(image, { sha256: image.sha256, hashes: unpack(image.hashes), crcs: Uint32Array.from({ length: sums.byteLength / 4 }, (_, i) => sums.getUint32(i * 4)) });
+  }
+  return tables.get(image);
+}
+// The same of a personal image, as this worker read it when it was opened.
+const tables = new WeakMap(), readBlocks = new WeakMap();
+async function provenByBlocks(blob, root, sectors, ranges, key, shipped, options) {
+  let image, entry, known;
+  try {
+    const [proof, masked] = await Promise.all([pinnedProof(), maskedPins()]);
+    image = proof.pinnedImage(shipped.sha256);
+    entry = Object.hasOwn(masked.PINNED_MASKED_BLOCKS, shipped.sha256) ? masked.PINNED_MASKED_BLOCKS[shipped.sha256][key] : null;
+    const published = proof.pinnedImage(proof.provenAs(root));
+    known = published ? blocksOf(published) : readBlocks.get(root) ?? null;
+  } catch { return undefined; }
+  // The blocks stand for the hash the caller expects, and for no other.
+  if (!image || !entry || entry.hash !== shipped.hash) return undefined;
+  return matchesPinnedBlocks(root, ranges, image, entry, { ...options, known, runs: root === blob ? [] : await ownSectors(blob, sectors, options.signal) });
+}
+
 // `shipped` names an exact image and what it hashes to under these ranges. `file`, `{blob, sha256: null}`, is the picked file
 // that `blob` was made from, not hashed yet: both hashes are taken from one reading of it.
 export async function immutableImageHash(blob, ranges, { signal, onProgress, shipped = null, readInSlices = false, file = null } = {}) {
@@ -143,7 +289,17 @@ export async function immutableImageHash(blob, ranges, { signal, onProgress, shi
     const relatives = [hashed.get(root)?.get(key), shipped && digests.get(root) === shipped.sha256 ? { blob: root, sectors: [], hash: shipped.hash } : null];
     for (const known of relatives) if (known && await sameUnderMask(blob, known.blob, new Set([...sectors, ...known.sectors]), ranges, signal)) return known.hash;
   }
-  const both = file && file.sha256 === null && file.blob === root, whole = both ? new Sha256() : null, runs = both ? await ownSectors(blob, sectors, signal) : [];
+  const both = file && file.sha256 === null && file.blob === root;
+  if (shipped) {
+    const proven = await provenByBlocks(blob, root, sectors, ranges, key, shipped, { signal, onProgress, named: both ? file : null });
+    if (proven) {
+      if (!hashed.has(root)) hashed.set(root, new Map());
+      hashed.get(root).set(key, { blob, sectors, hash: shipped.hash });
+    }
+    // An image that is not this one hashes to something else, whatever that is.
+    if (proven !== undefined) return proven ? shipped.hash : null;
+  }
+  const whole = both ? new Sha256() : null, runs = both ? await ownSectors(blob, sectors, signal) : [];
   const hash = new Sha256();
   let rangeIndex = 0, read = 0;
   await readWhole(both ? root : blob, signal, readInSlices === true, (bytes, offset) => {

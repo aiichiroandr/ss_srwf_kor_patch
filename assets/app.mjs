@@ -6508,6 +6508,9 @@ function handleEditorWorkerMessage(event) {
     const release = context.release ?? state.release;
     finishEditorOperation();
     const view = message.view;
+    // The worker read this file whole and found it to be an original or a published BIN. The patch and save workers get
+    // that with the file and do not prove it again.
+    if (SHA256_PATTERN.test(message.proven ?? "") && context.webPortInput instanceof Blob) provenFiles.noteProven(context.webPortInput, message.proven);
     const fromStock = context.origin === "stock";
     const native = view?.baseImageKind === "stock" || view?.provenanceMode === "stock";
     // "공개 패치 일치"는 편집 코어가 공개 해시와 같다고 확인한 이미지에만 붙인다. 정품 원본에서 만든 결과는 고른 릴리스의 해시와

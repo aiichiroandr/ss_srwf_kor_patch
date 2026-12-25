@@ -29,11 +29,13 @@ function fail(code,message){throw Object.assign(Error(message),{code});}
 
 const identity=file=>[file.extentLba,file.byteLength,file.recordLba,file.recordOffset];
 const carriers=session=>[session.file,session.scenario.files.scedata,session.scenario.files.map_map,session.statTables.file];
-function rawMasks(session){
+// `files` as a profile lists them: where each starts and how long it is.
+export function linkedRawMasks(files){
  const ranges=[];
- for(const file of [...carriers(session),session.linkedSettings.points.file])for(let i=0;i<Math.ceil(file.byteLength/SECTOR);i++)ranges.push([(file.extentLba+i)*2352+16,2352-16,255]);
+ for(const [extentLba,byteLength] of files)for(let i=0;i<Math.ceil(byteLength/SECTOR);i++)ranges.push([(extentLba+i)*2352+16,2352-16,255]);
  return ranges.sort((a,b)=>a[0]-b[0]);
 }
+const rawMasks=session=>linkedRawMasks([...carriers(session),session.linkedSettings.points.file].map(identity));
 // The base tables again: additions undone, every record in its own old place.
 function canonicalTables(session,rows,profile){
  const refuse=what=>fail('EDITOR_CUSTOM_PROVENANCE',`F 연동판의 ${what}을 확인하지 못했습니다.`),{decoded,root}=session;

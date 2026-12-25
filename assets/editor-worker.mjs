@@ -17,6 +17,7 @@ import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicec
 import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1&h=1b3d6e24';
 import {isLocalImageId} from './editor-provenance.mjs?v=20261113-alicecopies1&h=c1e4c795';
 import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=a86e2943';
+import {provenAs} from './proven-files.mjs?v=20261113-alicecopies1';
 
 // The worker body takes its scope and the three core operations so that a test can drive it with a fake scope and fake
 // operations. The page's worker starts it below with the real ones.
@@ -345,10 +346,14 @@ export function createEditorWorker(scope, api) {
           tailReferenceBlob: message.tailReferenceBlob,
         });
         requireLive();
+        // The picked file itself, read from front to back and found to be an original or a published BIN: the page
+        // notes it on the object it keeps, and nobody proves that file again.
+        const proven = api.provenAs?.(message.imageBlob);
         scope.postMessage({
           type: "INSPECT_COMPLETE",
           jobId: message.jobId,
           view: result.view,
+          ...(typeof proven === "string" ? { proven } : {}),
         });
         if (editorSession) api.clearSrw4EditorSource?.(editorSession);
         if (editorSession) api.clearFCampaignEditorSource?.(editorSession);
@@ -557,7 +562,7 @@ if (new URL(import.meta.url).searchParams.get('factory') !== '1'
       }
       return inspectPatchedImage(blob,descriptor,options);
     },
-    isNumbersOnly:isScalar,findUnsavedEdit,outputCrc32,
+    isNumbersOnly:isScalar,findUnsavedEdit,outputCrc32,provenAs,
     upgradeNightlyDisc:async(session,options)=>(await loadNightly()).upgradeNightlyMainEditor(session,options),
     exportEditedImage:(session,...args)=>isNightly(session)?nightly.exportNightlyMainEditor(session,...args):exportEditedImage(session,...args),
     preflightEditedImage:(session,...args)=>isNightly(session)?nightly.preflightNightlyMainEditor(session,...args):preflightEditedImage(session,...args),
