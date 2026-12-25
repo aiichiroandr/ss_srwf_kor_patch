@@ -25,3 +25,8 @@ export function joinCrc32(pieces){
  for(const [value,length] of pieces)crc=(multiply(shiftBy(length),crc)^value)>>>0;
  return crc;
 }
+// The CRC-32 of each 4 MB block of a file, in order, kept for the exact Blob it was found for: from the pinned table for a
+// block that is as published, from the bytes for any other.
+const known=new WeakMap();
+export function noteBlockCrcs(blob,crcs){known.set(blob,crcs);}
+export const blockCrcsOf=blob=>known.get(blob);
