@@ -245,7 +245,7 @@ test("six spirit reservations and grouped skill add, remove and swap reach the d
     // the spirit lists were not touched: each is the record's own list
     assert.deepEqual(edit.spirits, listOfSpirits(opened.view, edit.recordIndex), `spirits of ${edit.recordIndex}`);
   }
-  assert.ok(byId("editorDownloadSummary").title.includes(done.result.sha256), `the page prepared the verified download: ${byId("editorError").textContent}`);
+  assert.equal(state.workflowOutput?.bin, done.result.outputBlob, `the page prepared the verified download: ${byId("editorError").textContent}`);
   assert.equal(byId("editorError").hidden, true);
 
   // the disc reads back as the dialog showed it

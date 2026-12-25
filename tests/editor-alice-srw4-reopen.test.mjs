@@ -8,6 +8,7 @@
 // SRWF_GOLDEN_IMAGE_DIR holds final-v0.3-{a,b,c}.bin and SRWF_GOLDEN_SRW4_ROM
 // points at a SRW4 Rev 1 ROM; it asserts statuses and hashes only.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
@@ -48,6 +49,8 @@ test('every provenance mask set of each Final v0.3 base has a pinned ALICE disc 
 });
 
 // -------- real images (optional) --------
+// An edited image goes by a name of its own until its hash is asked for, so two of them are compared by their bytes.
+const hashOf=async blob=>{const hash=createHash('sha256');for await(const part of blob.stream())hash.update(part);return hash.digest('hex');};
 const IMAGE_DIR=process.env.SRWF_GOLDEN_IMAGE_DIR,SRW4=process.env.SRWF_GOLDEN_SRW4_ROM;
 const LANES=['a','b','c'].map(v=>({lane:`final-v0.3-${v}`,releaseId:`srwf-final-20261005-v0-3-${v}`}));
 const available=lane=>Boolean(IMAGE_DIR)&&fs.existsSync(`${IMAGE_DIR}/${lane}.bin`);
@@ -113,6 +116,6 @@ for(const {lane,releaseId} of LANES){
   worker=await open(first.outputBlob,releaseId,{local:true});
   assert.equal(state.editorOutputSwitches.dictionaryPortraits.enabled,true);
   const again=await exportNow(worker,hooks.buildEditorExportRequest());
-  assert.equal(again.sha256,first.sha256);
+  assert.equal(await hashOf(again.outputBlob),await hashOf(first.outputBlob));
  });
 }

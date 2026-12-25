@@ -6,6 +6,7 @@
 // again, applies the preset and exports again: both BINs have the same SHA-256. Also exercises the F-to-Final transfer.
 // Everything asserted is a count, a status or a hash; no name or text of the game appears here.
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
@@ -17,6 +18,8 @@ import { parsePreset } from "../assets/editor-preset.mjs";
 import { verifiedFinalTransfer } from "../assets/editor-f-final-transfer-map.mjs";
 import { installFakeDom, loadHtml } from "./helpers/fake-dom.mjs";
 
+// An edited image goes by a name of its own until its hash is asked for, so two of them are compared by their bytes.
+const hashOf = async (blob) => { const hash = createHash("sha256"); for await (const part of blob.stream()) hash.update(part); return hash.digest("hex"); };
 const IMAGE_DIR = process.env.SRWF_GOLDEN_IMAGE_DIR;
 const LANES = [
   { lane: "final-v0.3-c", gameId: "srwf-final", releaseId: "srwf-final-20261005-v0-3-c" },
@@ -197,7 +200,8 @@ for (const lane of LANES) {
     const edits = makeEdits(lane.gameId);
     assert.equal(state.editorChangeCount, edits);
     const direct = await exportThroughPage(first.worker);
-    assert.notEqual(direct.sha256, first.manifest.target.sha256, "the edits changed the image");
+    const directHash = await hashOf(direct.outputBlob);
+    assert.notEqual(directHash, first.manifest.target.sha256, "the edits changed the image");
     const text = await savePreset();
     presets.set(lane.gameId, text);
     assert.equal(parsePreset(text, { gameId: lane.gameId }).changeCount, edits);
@@ -209,9 +213,9 @@ for (const lane of LANES) {
     byId("editorPresetApplyMatching").click();
     assert.equal(state.editorChangeCount, edits);
     const replayed = await exportThroughPage(second.worker);
-    assert.equal(replayed.sha256, direct.sha256);
+    assert.equal(await hashOf(replayed.outputBlob), directHash);
     assert.equal(replayed.size, direct.size);
-    t.diagnostic(`${lane.lane}: ${edits} edits, exported ${direct.sha256}, replayed ${replayed.sha256}`);
+    t.diagnostic(`${lane.lane}: ${edits} edits, exported and replayed ${directHash}`);
   });
 }
 

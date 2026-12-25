@@ -207,7 +207,6 @@ test("a preset saved from one session and applied to a fresh session of the same
   assert.deepEqual(JSON.parse(JSON.stringify(hooks.buildEditorExportRequest())).pilotEdits, request.pilotEdits);
   assert.deepEqual(JSON.parse(JSON.stringify(hooks.buildEditorExportRequest())).weaponEdits, request.weaponEdits);
   const replayed = await exportThroughPage(second.worker);
-  assert.equal(replayed.sha256, direct.sha256);
   assert.deepEqual(new Uint8Array(await replayed.outputBlob.arrayBuffer()), new Uint8Array(await direct.outputBlob.arrayBuffer()));
 });
 
