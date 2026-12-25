@@ -11,6 +11,14 @@ export function packMeasuredGroups(groups, fits) {
   return pages;
 }
 
+// The stylesheet shows one part of a record at a time in a window this small.
+// The all-in-one desktop screen has no page buttons, so it may only take a
+// window the stylesheet does not page: otherwise the other parts stay hidden.
+export const PAGED_WINDOW = '(max-width: 1099px), (max-height: 719px)';
+export function desktopRecordWindow(matches) {
+  return matches('(min-width: 1100px)') && !matches(PAGED_WINDOW);
+}
+
 // Telemetry changes inside a fixed-size timeline are not changes to the
 // editor's geometry. Repacking them measures every field on every paint.
 export function editorLayoutNeedsMeasure(records) {
@@ -239,7 +247,7 @@ export function createEditorLayout(type, panel, form, onSelect) {
   function update() {
     frame = 0;
     if (panel.hidden || !form.getBoundingClientRect().width) return;
-    const desktopRecord=(type==='unit'||type==='pilot')&&matchMedia('(min-width: 1100px)').matches&&form.clientWidth>=760&&form.clientHeight>=360
+    const desktopRecord=(type==='unit'||type==='pilot')&&desktopRecordWindow(query=>matchMedia(query).matches)&&form.clientWidth>=760&&form.clientHeight>=360
       &&!(type==='pilot'&&(form.dataset.heroSource||form.dataset.alice==='true'))
       &&!(type==='unit'&&!form.querySelector('#unitAnimationPanel')?.hidden&&form.clientHeight<620);
     if(desktopRecord){

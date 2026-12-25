@@ -73,7 +73,6 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-  overscroll-behavior: contain;
   scrollbar-color: #41785a #06101a;
 }
 .battle-preview-gallery[data-view="all"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -86,12 +85,11 @@
   min-width: 0;
   padding: 4px;
   overflow: hidden;
-  overscroll-behavior: contain;
 }
 .battle-preview-canvas { display: block; flex: 0 0 auto; max-width: none; image-rendering: pixelated; image-rendering: crisp-edges; }
 .battle-preview-caption { padding: 2px 4px; color: #a4b8ac; font-size: 10px; line-height: 1.2; }
 
 .weapon-animation-panel[hidden] {display:none !important;}
-#weaponAnimationPanel:has(.battle-preview):not([hidden]) {overflow:auto; overscroll-behavior:contain;}
+#weaponAnimationPanel:has(.battle-preview):not([hidden]) {overflow:auto;}
 #weaponAnimationPanel:has(.battle-preview) {background:#091923; color:#e3f3d5; padding:6px;}
 .battle-preview-explanation {margin: 2px 1px 6px; color: #b8cebd; font-size: 12px;}

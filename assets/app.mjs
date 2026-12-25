@@ -7619,9 +7619,31 @@ function renderEditorRecordNotice(type, row) {
       body.append(" ", button);
     }
     item.append(summary, body);
+    // 누른 직후(그리기 전)와 다른 방법으로 열렸을 때 모두 자리를 맞춘다.
+    summary.addEventListener("click", () => requestAnimationFrame(() => fitRecordNote(item)));
+    item.addEventListener("toggle", () => fitRecordNote(item));
     return item;
   }));
 }
+
+// 설명은 배지 바로 아래에 뜬다. 배지가 줄 오른쪽 끝에 있으면 설명이 화면 밖으로 나가므로, 나간 만큼만 왼쪽으로
+// 당긴다(왼쪽 끝을 넘기지는 않는다). left..right 는 당기기 전 설명의 좌우, width 는 화면 너비.
+function recordNoteShift(left, right, width, edge = 12) {
+  return Math.min(0, Math.max(edge - left, width - edge - right));
+}
+
+function fitRecordNote(item) {
+  const body = item.querySelector(".notice-body");
+  if (!body) return;
+  body.style.removeProperty("--notice-shift");
+  if (!item.open) return;
+  const box = body.getBoundingClientRect();
+  const shift = Math.floor(recordNoteShift(box.left, box.right, document.documentElement.clientWidth));
+  if (shift < 0) body.style.setProperty("--notice-shift", `${shift}px`);
+}
+window.addEventListener("resize", () => {
+  for (const item of elements.editorRecordNotice.querySelectorAll("details[open]")) fitRecordNote(item);
+});
 
 // ---- 레코드 목록: 검색, 선택, 이전·다음, 방향키 -----------------------------------------------------
 // 목록은 탭마다 스크롤되는 listbox 하나다. 선택한 레코드 번호는 state.editorSelected 에만 두고, 목록에 보이는
@@ -8084,11 +8106,21 @@ function setEditorPage(type, page, { focusList = false } = {}) {
   if (previousPage === "list" && page !== "list") editorLayouts.get(type)?.schedule();
   for (const button of ui.panel.querySelectorAll("[data-editor-page]")) {
     button.setAttribute("aria-pressed", String(button.dataset.editorPage === page));
+    if (button.dataset.editorPage === page) keepPageButtonInView(button);
   }
   if (page === "list") {
     if (focusList) focusRecordList(type, { syncSelection: true });
     else revealSelectedOption(type);
   }
+}
+
+// 쪽 버튼이 한 줄에 다 들어가지 않아 줄이 옆으로 스크롤될 때, 고른 쪽의 버튼이 줄 안에 보이게 옆으로만 움직인다.
+function keepPageButtonInView(button) {
+  const row = button.closest?.(".editor-page-switch");
+  if (!row || !(row.scrollWidth > row.clientWidth)) return;
+  const item = button.getBoundingClientRect(), box = row.getBoundingClientRect();
+  if (item.left < box.left) row.scrollLeft -= box.left - item.left;
+  else if (item.right > box.right) row.scrollLeft += item.right - box.right;
 }
 
 // 다른 레코드로 건너뛴다(무기의 사용 기체, 기체의 무기). 검색이나 미사용 토글에 가려져 있으면 풀어 준다.
@@ -12881,6 +12913,7 @@ export const __testHooks = Object.freeze({
   isLockedRecord,
   koreanMessage,
   renderEditorRecordNotice,
+  recordNoteShift,
   failEditorSource,
   endEditorJob,
   renderEditorSource,
