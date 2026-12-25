@@ -3168,6 +3168,8 @@ if __name__ == "__main__":
         # Tests import this same module, so their validated patch descriptors
         # remain available to main(). Nothing is kept from an earlier run.
         sys.modules["scripts.verify_repo"] = sys.modules[__name__]
+        # They read the real payloads as well, so the large ones are inspected first.
+        inspect_large_payloads_in_parallel(repository_files())
         suite = unittest.defaultTestLoader.loadTestsFromName("tests.test_verify_repo")
         result = unittest.TextTestRunner(verbosity=1).run(suite)
         if not result.wasSuccessful():
