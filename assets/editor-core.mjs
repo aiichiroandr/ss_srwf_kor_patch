@@ -1,9 +1,9 @@
-import {normalizeSrw4StartScenario,changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=3dcdc4f3';
+import {normalizeSrw4StartScenario,changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=1abbd57b';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
 import {aliceUnitTargets} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
-import {shippedFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=bbf0284d';
+import {shippedFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=c9f99dcf';
 import {LEGACY_ROBOT_CELLS,syncLegacyRobotCells,normalizeLegacyRobotCells} from './editor-legacy-robot-cells.mjs?v=20261113-alicecopies1&h=3b7e19f0';
-import {inspectFinalOutputSwitches,requestedFinalOutputSwitch,shippedDictionaryImage,writeDictionaryOutputSwitch,writeTitleOutputSwitch} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=5e653285';
+import {inspectFinalOutputSwitches,requestedFinalOutputSwitch,shippedDictionaryImage,writeDictionaryOutputSwitch,writeTitleOutputSwitch} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=e15f94d7';
 import {changeCampaignSaveImage,createFCampaignSourceStore,createFCampaignOwner,createIngameOwner} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1&h=b6cee305';
 import {scenarioIdentityAliases} from './editor-scenario-identities.mjs?v=20261113-alicecopies1&h=fe114a67';
 import {V04_BODIES,V04_TITLE_GLYPHS,pinnedLabelScope} from './nightly-scenario-labels.mjs?v=20261113-alicecopies1&h=8e0ce8ff';
@@ -13,25 +13,25 @@ import {createNightlySrw4MapCodec,nightlySrw4IconId,verifyNightlySrw4Map} from '
 import {createPreviewMediaCache} from './editor-media-cache.mjs?v=20261113-alicecopies1&h=d90d94bb';
 import {inspectDebugEntry,debugEntryRows,setDebugEntry,normalizeDebugEntry} from './editor-debug-entry.mjs?v=20261113-alicecopies1&h=ddbe58f0';
 import {criticalFixRows} from './editor-critical-fix.mjs?v=20261113-alicecopies1&h=7f799995';
-import {inspectCriticalFixImage,criticalFixImage} from './editor-critical-fix-image.mjs?v=20261113-alicecopies1&h=8e29b05c';
-import {collectionImage,hasCollectionImage,collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=ff33628e';
+import {inspectCriticalFixImage,criticalFixImage} from './editor-critical-fix-image.mjs?v=20261113-alicecopies1&h=daa11d1c';
+import {collectionImage,hasCollectionImage,collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=d66a5187';
 import {readAlicePilot,writeAlicePilot,aliceAvailable,alicePortrait,decorateAlicePilot,inspectAliceFace,aliceFaceMasks,aliceFaceRanges,createAliceFaceBuilder,ALICE_ART} from './editor-alice.mjs?v=20261113-alicecopies1&h=5e09df47';
 import {ALICE_CREW_DEFAULTS,aliceCrewConfig,aliceEditorRow} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 import {ALICE_F_PROFILE,aliceFAvailable,isAliceFBase} from './editor-alice-f-profile.mjs?v=20261113-alicecopies1&h=8494b176';
 import {readAliceFV2Storage} from './editor-alice-f-storage.mjs?v=20261113-alicecopies1&h=6edb7f6e';
-import {prepareAliceFV2Export,finalizeAliceFV2Export} from './editor-alice-f-v2-image.mjs?v=20261113-alicecopies1&h=95f64a42';
-import {changeAliceFImage} from './editor-alice-f-image.mjs?v=20261113-alicecopies1&h=831721eb';
+import {prepareAliceFV2Export,finalizeAliceFV2Export} from './editor-alice-f-v2-image.mjs?v=20261113-alicecopies1&h=9254c317';
+import {changeAliceFImage} from './editor-alice-f-image.mjs?v=20261113-alicecopies1&h=2a16b992';
 import {normalizeAliceFV2Native} from './editor-alice-f-v2-code.mjs?v=20261113-alicecopies1&h=4dfe67c9';
 import {aliceFFaceMasks} from './editor-alice-f-face-masks.mjs?v=20261113-alicecopies1&h=068b581f';
 import {makeAliceFFirstClearConfig} from './editor-alice-f-first-clear.mjs?v=20261113-alicecopies1&h=2da535be';
 import {createSavePilotCatalog} from './editor-save-pilot-init.mjs?v=20261113-alicecopies1&h=d2e9c294';
-import {hasAliceCrewImage,normalizeAliceCrewImage,applyAliceCrewImage} from './editor-alice-crew-image.mjs?v=20261113-alicecopies1&h=68751ff5';
-import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=d2ffccd8';
+import {hasAliceCrewImage,normalizeAliceCrewImage,applyAliceCrewImage} from './editor-alice-crew-image.mjs?v=20261113-alicecopies1&h=9210f071';
+import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=eafc9b2d';
 import {readGlyphAdditions,writeGlyphAdditions} from './editor-glyphs.mjs?v=20261113-alicecopies1&h=8023bba2';
 import {readWeaponNames,writeWeaponNames} from './editor-weapon-names.mjs?v=20261113-alicecopies1&h=7d1d11ba';
 import { snapshotPilotObjectiveContext } from './editor-scenario-pilot-context.mjs?v=20261113-alicecopies1&h=32a3b066';
-import { EVENT_PHASE_FIELDS } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=1ecf8017';
-import { CRITERIA_FIELDS } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=bb030d4c';
+import { EVENT_PHASE_FIELDS } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=02db7163';
+import { CRITERIA_FIELDS } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=689bb12b';
 import { STOCK_EDITOR_TARGETS, STOCK_EDITOR_PROFILES } from "./editor-stock-profiles.mjs?v=20261113-alicecopies1&h=590c3f4d";
 import { TERRAIN_EDITOR_PROFILES } from "./editor-terrain-profiles.mjs?v=20261113-alicecopies1&h=102e2aab";
 import { readTerrainTable, terrainDecodedMasks, updateTerrainRecords } from "./editor-terrain.mjs?v=20261113-alicecopies1&h=debf0f56";
@@ -41,8 +41,8 @@ import { ACCEPTED_EDITOR_TARGETS, EDITOR_PROVENANCE_PROFILES } from "./editor-pr
 // empty; only the isolated local review workspace overrides it with its own
 // review candidates. They are never accepted releases or release approval.
 import { Crc32, noteBlobCrc32 } from "./crc32.mjs?v=20261113-alicecopies1&h=dbb17890";
-import { UNHASHED_IMAGE, immutableBytesHash, immutableImageHash, noteImageDigest, noteImageOrigin } from "./editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29";
-import { writtenImageId } from "./output-crc.mjs?v=20261113-alicecopies1";
+import { UNHASHED_IMAGE, immutableBytesHash, immutableImageHash, noteImageDigest, noteImageOrigin } from "./editor-provenance.mjs?v=20261113-alicecopies1&h=c1e4c795";
+import { writtenImageId } from "./output-crc.mjs?v=20261113-alicecopies1&h=1b3d6e24";
 import { Sha256, pauseForMessages } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
 import { FINAL_PILOT_NAME_MAP, F_NAME_SUPPLEMENT } from "./editor-pilot-name-map.mjs?v=20261113-alicecopies1&h=d4edfa29";
 import { F_NAME_MAP, FINAL_NAME_MAP } from "./editor-name-map.mjs?v=20261113-alicecopies1&h=a28dce75";
@@ -53,7 +53,7 @@ import { PILOT_LADDER_FAMILIES, isWeaponRequiredSkillEditable, pilotSkillFamily,
 import { ownData, ownEntry, readDenseList } from "./editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d";
 import { LOCKED_UNIT_ABILITY_IDS, findUnitAbilityLockViolation, unitAbilityLocks } from "./editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88";
 import { UNIT_LOCK_LAYOUTS } from "./editor-lock-layout.mjs?v=20261113-alicecopies1&h=fbc80acc";
-import { EDITOR_FIELD_BOUNDS, isScreenFieldEditAllowed, screenFieldLimit } from "./editor-fields.mjs?v=20261113-alicecopies1&h=233bfe32";
+import { EDITOR_FIELD_BOUNDS, isScreenFieldEditAllowed, screenFieldLimit } from "./editor-fields.mjs?v=20261113-alicecopies1&h=ad850e48";
 import { PUBLIC_EDITOR_FEATURES } from "./editor-public-features.mjs?v=20261113-alicecopies1&h=2b81fdf6";
 import { readUpgradeCosts, updateUpgradeCosts, upgradeCostDecodedMasks } from "./editor-costs.mjs?v=20261113-alicecopies1&h=77dd3ab4";
 import { readRewardTable, rewardDecodedMasks, updateRewardRecords } from "./editor-rewards.mjs?v=20261113-alicecopies1&h=2d9efdf8";
@@ -72,26 +72,26 @@ import { WEAPON_POST_MOVE_PROFILES } from './editor-weapon-post-move-profiles.mj
 import {KILL_EXPERIENCE_PROFILES} from './editor-kill-experience-profiles.mjs?v=20261113-alicecopies1&h=61dcd834';
 import {readMapIcons} from './editor-map-icons.mjs?v=20261113-alicecopies1&h=4c8aee96';
 import {createSrw4SourceStore} from './editor-srw4-source.mjs?v=20261113-alicecopies1&h=cb8a6014';
-import { createUnitStorage, normalizeUnitStorage, repackUnitAdditions } from './editor-unit-storage.mjs?v=20261113-alicecopies1&h=1b47200d';
+import { createUnitStorage, normalizeUnitStorage, repackUnitAdditions } from './editor-unit-storage.mjs?v=20261113-alicecopies1&h=6c87eb5c';
 import { UNIT_STORAGE_PROFILES } from './editor-unit-storage-profiles.mjs?v=20261113-alicecopies1&h=2aeb6e00';
-import {normalizeUnitRestorations,repackUnitRestorations,appendConstructedUnitTable,UNUSED_UNIT_PRESETS} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=53917f77';
-import {hasSpawnCapacityImage,normalizeSpawnCapacityImage,applySpawnCapacityImage} from './editor-spawn-capacity-image.mjs?v=20261113-alicecopies1&h=f5d625f8';
+import {normalizeUnitRestorations,repackUnitRestorations,appendConstructedUnitTable,UNUSED_UNIT_PRESETS} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=3f9ff0a4';
+import {hasSpawnCapacityImage,normalizeSpawnCapacityImage,applySpawnCapacityImage} from './editor-spawn-capacity-image.mjs?v=20261113-alicecopies1&h=a798a79c';
 import {spawnCapacityInfo} from './editor-spawn-capacity.mjs?v=20261113-alicecopies1&h=f6fad460';
 import {requireTsrExportSize,requireTsrInspectionSize,requireTsrRuntimeSize,requireFixedTsrRoots,tsrRuntimeLimit} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
-import {compactUnitStorage,expandCompactUnitStorage,isFinalInlineUnitStorage,isFinalReferenceInlineUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=1a383687';
-import {packFInlineAuxiliary,expandFInlineAuxiliary} from './editor-f-inline.mjs?v=20261113-alicecopies1&h=3de2a3f1';
+import {compactUnitStorage,expandCompactUnitStorage,isFinalInlineUnitStorage,isFinalReferenceInlineUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=584650da';
+import {packFInlineAuxiliary,expandFInlineAuxiliary} from './editor-f-inline.mjs?v=20261113-alicecopies1&h=2f3e0bb4';
 import {NAME_GAP_BYTES,readGapNames,writeGapNames} from './nightly-name-gaps.mjs?v=20261113-alicecopies1&h=f1a798be';
 import {packFinalInlineAuxiliary,expandFinalInlineAuxiliary} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1&h=274c3cde';
 import {WEAPON_POST_MOVE_OFFSET, WEAPON_POST_MOVE_MASK} from "./editor-weapon-post-move.mjs?v=20261113-alicecopies1&h=e54f966a";
-import {readWeaponCloneManifest,writeWeaponCloneManifest,markWeaponClones,applyWeaponCloneRecords,normalizeWeaponClones,isWeaponClonePreimage,requireWeaponCloneScreenFields} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=74082f78';
+import {readWeaponCloneManifest,writeWeaponCloneManifest,markWeaponClones,applyWeaponCloneRecords,normalizeWeaponClones,isWeaponClonePreimage,requireWeaponCloneScreenFields} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=8e0907eb';
 import {repairBattleSceneLabels,normalizeBattleSceneLabels,requireSingleByteFontPreserved} from './editor-battle-scene-labels.mjs?v=20261113-alicecopies1&h=9e243d2b';
-import {editorStorageBudget,withDiskBudget} from './editor-storage-budget.mjs?v=20261113-alicecopies1&h=17e01715';
+import {editorStorageBudget,withDiskBudget} from './editor-storage-budget.mjs?v=20261113-alicecopies1&h=1cf395ff';
 import {createBattleComponentCodec} from './editor-battle-components.mjs?v=20261113-alicecopies1&h=7af0053e';
 import {createBattleHandPointCodec} from './editor-battle-handpoints.mjs?v=20261113-alicecopies1&h=6566079f';
 import {createBattleMotionCodec} from './editor-battle-motion.mjs?v=20261113-alicecopies1&h=834898cd';
 import {createBattleBeamBankCodec} from './editor-battle-beam-bank.mjs?v=20261113-alicecopies1&h=9f4db0cd';
 import {transformExSBeamBank} from './editor-exs-beam-geometry.mjs?v=20261113-alicecopies1&h=7c8d85f6';
-import {exSCruiserRole,cruiserRole,cruiserGroup} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=a10473a4';
+import {exSCruiserRole,cruiserRole,cruiserGroup} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=75f5d4e1';
 import {validateEditorExportSafety,validateEditorOutputSafety} from './editor-export-safety.mjs?v=20261113-alicecopies1&h=fc0d1dbb';
 
 const battleComponentCodec=createBattleComponentCodec({decode:decompressTsr,encode:compressTsr});
@@ -3140,7 +3140,7 @@ export function deriveTailProfile(extent, streamEnd) {
 
 // v0.4 discs have their own exact sizes. `nightly` names the layout and exists
 // only in the v0.4 trust, so no v0.3 image can take these branches.
-const nightlyAliceNative=()=>import('./nightly-alice-native.mjs?v=20261113-alicecopies1&h=a222f889');
+const nightlyAliceNative=()=>import('./nightly-alice-native.mjs?v=20261113-alicecopies1&h=f18536b3');
 function nightlyLayoutOf(trust,blob){
   return Object.values(trust.targets).find(target=>target.nightly&&target.size===blob.size)?.nightly??null;
 }
@@ -3164,7 +3164,7 @@ async function createProfile(trust, session, options = {}) {
   }
   if (session.linked) {
     const rows = buildEditorRows(session.root, session.decoded, session.descriptor.gameId, null, session.weaponClones, {exsBeamPose:true});
-    return (await import('./nightly-linked-provenance.mjs?v=20261113-alicecopies1&h=cc6a6878')).createLinkedProfile(session, rows, options);
+    return (await import('./nightly-linked-provenance.mjs?v=20261113-alicecopies1&h=bbcdbab0')).createLinkedProfile(session, rows, options);
   }
   const file = session.file;
   const allocatedSectors = Math.ceil(file.byteLength / SECTOR_USER_SIZE);
@@ -3183,7 +3183,7 @@ async function createProfile(trust, session, options = {}) {
   }
   rawMasks.sort((a, b) => a[0] - b[0]);
   const scenario = session.scenario;
-  const scenarioModule = scenario ? await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=8bf94cd2') : null;
+  const scenarioModule = scenario ? await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=b76168dd') : null;
   const completeRawMasks = scenario ? scenarioModule.mergeFullByteMasks([...rawMasks,
     ...scenarioModule.scenarioRawMasks(scenario.files, scenario.inspected)]) : rawMasks;
   const decodedMasks = editorDecodedMasks(session.root, session.descriptor.gameId, {weaponPostMove: options.weaponPostMove === true});
@@ -3458,7 +3458,7 @@ async function establishEditorProvenance(trust, blob, actualHash, descriptor, re
         if (referenceFiles.scedata.extentLba !== scenario.files.scedata.extentLba || referenceFiles.scedata.byteLength !== scenario.files.scedata.byteLength) continue;
         const reference = await readCdUserExtent(options.tailReferenceBlob, referenceFiles.scedata.extentLba, referenceFiles.scedata.byteLength,
           { mode: scenario.inspected.scope.scenario.sectorMode, signal: options.signal, checksum: true });
-        const { validateScenarioRebase } = await import('./editor-scenario-archive.mjs?v=20261113-alicecopies1&h=fec9e081');
+        const { validateScenarioRebase } = await import('./editor-scenario-archive.mjs?v=20261113-alicecopies1&h=baa62553');
         try { validateScenarioRebase(reference, scenario.scenarioBytes, profile.scenarioScopes, scenario.inspected.scope, descriptor.gameId, scenario.inspected.archive.scenarioLayout); }
         catch (error) { if (options.signal?.aborted) throw error; continue; }
         rebasedScenario = true;
@@ -3477,7 +3477,7 @@ async function establishEditorProvenance(trust, blob, actualHash, descriptor, re
       // carrier additionally masked; its entire decoded scope was checked above.
       // Cross-feature combinations need their own reference-mask proof.
       if (faceMask) continue;
-      const { cdCarrierRawMasks, mergeFullByteMasks } = await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=8bf94cd2');
+      const { cdCarrierRawMasks, mergeFullByteMasks } = await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=b76168dd');
       const masks = mergeFullByteMasks([...profile.rawMasks, ...cdCarrierRawMasks(scenario.files.scedata,
         scenario.inspected.scope.scenario.sectorMode, [[0, scenario.files.scedata.byteLength, 255]])]);
       if (await immutableImageHash(canonicalImage, masks, options) !== await immutableImageHash(options.tailReferenceBlob, masks, options)) continue;
@@ -3501,11 +3501,11 @@ async function establishEditorProvenance(trust, blob, actualHash, descriptor, re
 }
 
 async function establishLinkedProvenance(trust,candidate,actualHash,gameId,rows,streamEnd,options){
-  const {LINKED_FIXED_UNITS,LINKED_TSR_BYTES,linkedUnitStorage}=await import('./nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=e26409b8');
+  const {LINKED_FIXED_UNITS,LINKED_TSR_BYTES,linkedUnitStorage}=await import('./nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=24b96841');
   const accepted=ownEntry(trust.targets,actualHash),shared={collectionUnlock:candidate.linkedSettings.collection,baseDecodedLength:LINKED_TSR_BYTES};
   if(accepted?.gameId===gameId&&accepted.size===candidate.sourceBlob.size)return {...shared,baseTargetSha256:actualHash,mode:'accepted',
     unitStorage:linkedUnitStorage(candidate.decoded,candidate.root,rows.units),unitRestorations:LINKED_FIXED_UNITS};
-  const {matchLinkedProfile}=await import('./nightly-linked-provenance.mjs?v=20261113-alicecopies1&h=cc6a6878');
+  const {matchLinkedProfile}=await import('./nightly-linked-provenance.mjs?v=20261113-alicecopies1&h=bbcdbab0');
   const match=await matchLinkedProfile(trust.profiles,candidate,rows,streamEnd,options);
   if(!match)fail('EDITOR_CUSTOM_PROVENANCE','이 BIN은 최신 v0.4 연동판을 편집한 파일로 확인되지 않습니다.');
   requireLatestEditorBase(trust,gameId,match.profile.baseTargetSha256);
@@ -3830,7 +3830,7 @@ async function inspectWithTrust(trust, blob, descriptor, options = {}) {
     }
   }else if(files.face){earlyFaceBytes=await readMode1UserExtent(blob,files.face.extentLba,files.face.byteLength,{signal,checksum:true});}
   // The F-linked v0.4 disc keeps its own compact form of ALICE and the clones.
-  const linkedCodec=nightly==='linked'?await import('./nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=e26409b8'):null;
+  const linkedCodec=nightly==='linked'?await import('./nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=24b96841'):null;
   const linkedTsr=linkedCodec?.readLinkedTsr(storedDecoded)??null;
   const aliceRead=linkedTsr?linkedTsr.alice:fv2State
     ? {decoded:fv2State.decoded,enabled:fv2State.registered,faceInstalled:true,version:4,crew:fv2State.crew,faceId:338,faceCopiesNeedFix:false}
@@ -3905,7 +3905,7 @@ async function inspectWithTrust(trust, blob, descriptor, options = {}) {
   if (scenarioEnabled) onProgress?.({ phase: "scenario-data", indeterminate: true });
   let dialogueSpeakers={speakerOptions:[],diagnostics:null};
   if(scenarioEnabled){
-    const {readDialogueSpeakerOptions}=await import('./editor-dialogue-speakers.mjs?v=20261113-alicecopies1&h=203e8def');
+    const {readDialogueSpeakerOptions}=await import('./editor-dialogue-speakers.mjs?v=20261113-alicecopies1&h=f97ad769');
     const faceBytes=inspectedFaceBytes??(files.face?await readMode1UserExtent(blob,files.face.extentLba,files.face.byteLength,{signal,checksum:false}):null);
     inspectedFaceBytes=faceBytes;
     try{dialogueSpeakers=readDialogueSpeakerOptions(root,faceBytes,{gameId:descriptor.gameId});}
@@ -3914,7 +3914,7 @@ async function inspectWithTrust(trust, blob, descriptor, options = {}) {
   const scenario = scenarioEnabled ? await inspectDiscScenario(trust, blob, actualHash, descriptor.gameId, files, units, pilots, signal, aliceFInspection, glyphState.glyphMap, dialogueSpeakers.speakerOptions, root, nightly) : null;
   const statTables=nightly?await readStatTables(blob,storedDecoded,signal,nightly):null;
   const linked=linkedTsr?scenario.linked:null;
-  const linkedSettings=linked?await (await import('./nightly-linked-settings.mjs?v=20261113-alicecopies1&h=1386a0d0')).readLinkedSettings(blob,{alice:linkedTsr.alice,tables:decoded,scenario:linked.scenario},signal):null;
+  const linkedSettings=linked?await (await import('./nightly-linked-settings.mjs?v=20261113-alicecopies1&h=a61ea44e')).readLinkedSettings(blob,{alice:linkedTsr.alice,tables:decoded,scenario:linked.scenario},signal):null;
   // On the F-linked disc the switch is only the value its settings screen (Y+START) starts with.
   const switchedFix=await inspectCriticalFixImage(blob,{gameId:descriptor.gameId,signal,nightly});
   const criticalFix=linked?Object.freeze({...switchedFix,enabled:linkedSettings.critical}):switchedFix;
@@ -4006,7 +4006,7 @@ async function inspectWithTrust(trust, blob, descriptor, options = {}) {
   }
   for (const row of units) row.weaponAdditionLimit = unitStorage?.expandable.includes(row.recordIndex) ? Math.max(0,16-row.weaponList.entries.length) : 0;
   const baseIdentity = ownEntry(trust.targets, provenance.baseTargetSha256);
-  const scenarioProfile=linked?(await import('./nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=4f679e70')).linkedLabelProfile(scenario.inspected.scope):trust.profiles.find(profile=>profile.baseTargetSha256===provenance.baseTargetSha256&&profile.scenarioScopes);
+  const scenarioProfile=linked?(await import('./nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=8600f149')).linkedLabelProfile(scenario.inspected.scope):trust.profiles.find(profile=>profile.baseTargetSha256===provenance.baseTargetSha256&&profile.scenarioScopes);
   // A v0.4 disc also answers to the row identities stored in v0.3 presets.
   const scenarioAliases=(kind,row)=>nightly
     ?scenarioIdentityAliases(scenarioProfile??{scenarioScopes:scenario.inspected.scope},kind,row,PRODUCTION_TRUST.profiles.find(profile=>profile.baseTargetSha256===V03_FINAL_HASH))
@@ -4230,7 +4230,7 @@ function scenarioFileIdentity(files) {
 }
 
 async function inspectDiscScenario(trust, blob, actualHash, gameId, files, units, pilots, signal, aliceFInspection, glyphMap=new Map(), speakerOptions=[], reinforcementRoot=null, nightly=null) {
-  const { inspectScenarioScopes } = await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=8bf94cd2');
+  const { inspectScenarioScopes } = await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=b76168dd');
   const identity = scenarioFileIdentity(files), target = ownEntry(trust.targets, actualHash);
   let scenarioLayout;
   if (nightly === 'linked') scenarioLayout = 'latest';
@@ -4253,13 +4253,13 @@ async function inspectDiscScenario(trust, blob, actualHash, gameId, files, units
   if(nightly==='linked'){
     // Its files hold F's and Final's stages. The readers see Final's part in the
     // layout of the standalone disc; the F part never reaches them.
-    const linked=await import('./nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=4f679e70');
+    const linked=await import('./nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=8600f149');
     linkedFiles=Object.freeze({scenario:storedScenarioBytes,map:mapBytes});
     linkedStart=await linked.projectLinkedScenario(storedScenarioBytes,{signal});
     scenarioInput=linkedStart.bytes;mapBytes=linked.projectLinkedMaps(mapBytes);bankBytes=linked.projectLinkedBanks(bankBytes);
   }
   if(aliceFInspection){
-    const {normalizeAliceFScenario}=await import('./editor-alice-f-scenario.mjs?v=20261113-alicecopies1&h=3ec46ee0');
+    const {normalizeAliceFScenario}=await import('./editor-alice-f-scenario.mjs?v=20261113-alicecopies1&h=e3641bda');
     aliceF=await normalizeAliceFScenario(storedScenarioBytes,{gameId:'srwf-f',developmentOnly:true,baseSha256:ALICE_F_PROFILE.baseSha256[0],signal});
     scenarioInput=aliceF.bytes;
   }
@@ -5158,7 +5158,7 @@ async function exportEditedDataImage(session, request, { signal, onProgress, tes
   if (session.scenario && (deploymentEdits.length || eventEdits.length || deadlineEdits.length || reinforcementEdits.length || dialogueEdits.length || rosterLevelEdits.length || mapEdits.length)) {
     const current = session.scenario, gameId = session.descriptor.gameId;
     const [{ repackScenarioDeployments }, { repackMapTiles }] = await Promise.all([
-      import('./editor-deployments.mjs?v=20261113-alicecopies1&h=8822241a'), import('./editor-map-archive.mjs?v=20261113-alicecopies1&h=97e6a0be'),
+      import('./editor-deployments.mjs?v=20261113-alicecopies1&h=b11943da'), import('./editor-map-archive.mjs?v=20261113-alicecopies1&h=257498e4'),
     ]);
     [scenarioChange, mapChange] = await Promise.all([
       deploymentEdits.length || eventEdits.length || deadlineEdits.length || reinforcementEdits.length || dialogueEdits.length || rosterLevelEdits.length ? repackScenarioDeployments(current.scenarioBytes, gameId, current.inspected.maps, current.tables,
@@ -5299,7 +5299,7 @@ async function exportEditedDataImage(session, request, { signal, onProgress, tes
   // actual output tables, including the TSR-only export path.
   if(tsrChanged&&session.scenario&&(session.scenario.inspected.reinforcements.some(row=>row.enabled===1)||reinforcementEdits.some(row=>row.enabled===1))){
     const current=session.scenario;
-    const {inspectScenarioScopes}=await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=8bf94cd2');
+    const {inspectScenarioScopes}=await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=b76168dd');
     inspectScenarioScopes({gameId:session.descriptor.gameId,
       scenarioBytes:scenarioChange?.bytes??current.scenarioBytes,mapBytes:mapChange?.bytes??current.mapBytes,
       // The authenticated type census includes independent unused slots.
@@ -5315,7 +5315,7 @@ async function exportEditedDataImage(session, request, { signal, onProgress, tes
   if(handPointPlan?.entries.length)storageBudget=Object.freeze({...storageBudget,rows:Object.freeze([...storageBudget.rows,Object.freeze({id:'battle-handpoints',label:'기체별 무기 부착 좌표',usedBytes:handPointPlan.limitBytes-handPointPlan.remaining,limitBytes:handPointPlan.limitBytes,remainingBytes:handPointPlan.remaining,fixed:false})])});
   if(motionPlan?.enabled)storageBudget=Object.freeze({...storageBudget,rows:Object.freeze([...storageBudget.rows,Object.freeze({id:'battle-motion',label:'전투 사출 연출',usedBytes:motionPlan.bytes.length-motionPlan.remaining,limitBytes:motionPlan.bytes.length,remainingBytes:motionPlan.remaining,fixed:false})])});
   if(scenarioChanged){
-    const {readScenarioArchive}=await import('./editor-scenario-archive.mjs?v=20261113-alicecopies1&h=fec9e081');
+    const {readScenarioArchive}=await import('./editor-scenario-archive.mjs?v=20261113-alicecopies1&h=baa62553');
     const archive=readScenarioArchive(scenarioChange.bytes,session.descriptor.gameId,{scenarioLayout:session.scenario.inspected.archive.scenarioLayout});
     const rows=archive.bodies.filter(b=>scenarioChange.changedBodies.includes(b.physicalIndex)).map(b=>Object.freeze({id:`scenario-${b.physicalIndex}`,label:`시나리오 슬롯 ${b.slots.map(n=>n+1).join('/')} 압축`,usedBytes:b.streamEnd,limitBytes:b.end-b.start,remainingBytes:b.end-b.start-b.streamEnd,fixed:false}));
     storageBudget=Object.freeze({...storageBudget,rows:Object.freeze([...storageBudget.rows,...rows]),scenarioBodies:rows.length});
@@ -5347,13 +5347,13 @@ async function exportEditedDataImage(session, request, { signal, onProgress, tes
     const graphics=await writeBattleComponents(outputBlob);
     outputBlob=graphics.outputBlob;bytesChanged+=graphics.changedSectors.length*SECTOR_SIZE;
   }
-  const { inspectScenarioScopes } = await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=8bf94cd2');
+  const { inspectScenarioScopes } = await import('./editor-scenario-provenance.mjs?v=20261113-alicecopies1&h=b76168dd');
   const checked = inspectScenarioScopes({ gameId: session.descriptor.gameId,
     scenarioBytes: scenarioChange?.bytes ?? current.scenarioBytes, mapBytes: mapChange?.bytes ?? current.mapBytes,
     bankBytes: current.bankBytes, tables: current.tables, sectorMode: current.inspected.scope.scenario.sectorMode,
     scenarioLayout: current.inspected.archive.scenarioLayout,glyphMap });
   if (stableScopeJson(checked.scope) !== stableScopeJson(current.inspected.scope)) {
-    const { validateScenarioRebase } = await import('./editor-scenario-archive.mjs?v=20261113-alicecopies1&h=fec9e081');
+    const { validateScenarioRebase } = await import('./editor-scenario-archive.mjs?v=20261113-alicecopies1&h=baa62553');
     try { validateScenarioRebase(current.scenarioBytes, scenarioChange?.bytes, current.inspected.scope, checked.scope,
       session.descriptor.gameId, current.inspected.archive.scenarioLayout); }
     catch { fail('EDITOR_OUTPUT_INTERNAL', 'Scenario/map output changed an immutable byte or editable range.'); }
@@ -5384,7 +5384,7 @@ function requestedCriticalFix(session,request){
 // The F-linked v0.4 disc is written by its own module with these same checks.
 const LINKED_WRITERS=Object.freeze({setExsBeamPose,snapshotScenarioEdits,requireEffectiveDataTopology,writeEditedTsrImage,finishEditedImage,customOutputReceipt,stableScopeJson,decompressTsr});
 
-const exportLinked=async(session,request,options)=>(await import('./nightly-linked-editor.mjs?v=20261113-alicecopies1&h=c4227423')).exportLinkedImage(session,request,options,LINKED_WRITERS);
+const exportLinked=async(session,request,options)=>(await import('./nightly-linked-editor.mjs?v=20261113-alicecopies1&h=e60a731f')).exportLinkedImage(session,request,options,LINKED_WRITERS);
 // The F-linked disc before the Fourth stages are put behind the edits. Those
 // share its fixed file sizes, so the storage check goes through them as well;
 // only the finished image is hashed, checked and given a receipt.
@@ -5488,7 +5488,7 @@ export async function exportEditedImage(session,request,options={}) {
  if(session.descriptor.gameId==='srwf-f'&&ownEntry(PRODUCTION_TRUST.targets,session.descriptor.baseTargetSha256)?.gameId==='srwf-f'){
   const capFiles=await locateIsoFiles(written.outputBlob,options.signal,['SCEDATA.BIN']);
   const capBytes=await readCdUserExtent(written.outputBlob,capFiles.scedata.extentLba,capFiles.scedata.byteLength,{signal:options.signal});
-  const {readScenarioArchive}=await import('./editor-scenario-archive.mjs?v=20261113-alicecopies1&h=fec9e081');
+  const {readScenarioArchive}=await import('./editor-scenario-archive.mjs?v=20261113-alicecopies1&h=baa62553');
   const capArchive=readScenarioArchive(capBytes,'srwf-f');
   if(capArchive.bodies.some(body=>body.decoded.length>0x8000))fail('EDITOR_SCENARIO_RUNTIME_CAPACITY','F scenario exceeds the 32 KiB runtime arena.');
  }
@@ -5513,7 +5513,7 @@ export async function preflightEditedImage(session,request,options={}){
    ?validateEditorExportSafety(session,request)
    :Object.freeze({warnings:Object.freeze([])});
  requestedCriticalFix(session,request);
- if(session.linked)return Object.freeze({...await (await import('./nightly-linked-editor.mjs?v=20261113-alicecopies1&h=c4227423')).preflightLinkedImage(session,request,options,LINKED_WRITERS),safetyWarnings:safety.warnings});
+ if(session.linked)return Object.freeze({...await (await import('./nightly-linked-editor.mjs?v=20261113-alicecopies1&h=e60a731f')).preflightLinkedImage(session,request,options,LINKED_WRITERS),safetyWarnings:safety.warnings});
  requestedFinalOutputSwitch(session,request,'dictionaryPortraits');requestedFinalOutputSwitch(session,request,'titleLogo');
  const value=ownData(request,'collectionUnlock');
  if(Object.hasOwn(request??{},'collectionUnlock')&&typeof value!=='boolean')fail('EDITOR_REQUEST_INVALID','Collection unlock must be a boolean own data value.');

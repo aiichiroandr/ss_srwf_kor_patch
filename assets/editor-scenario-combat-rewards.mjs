@@ -1,4 +1,4 @@
-import {isFieldValueInBounds} from './editor-fields.mjs?v=20261113-alicecopies1&h=233bfe32';
+import {isFieldValueInBounds} from './editor-fields.mjs?v=20261113-alicecopies1&h=ad850e48';
 
 const controls=Object.freeze([
  {id:'scenarioKillMoney',kind:'unit',field:'killMoney',label:'격추 자금'},

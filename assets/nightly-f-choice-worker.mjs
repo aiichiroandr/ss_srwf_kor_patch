@@ -1,11 +1,11 @@
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=0b22673c';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=f9e4a1b6';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {parsePatchV3Native,buildV3Download,readV3SourceAhead,isVerifiedBuiltV3Blob,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=88a39233';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=96747e47';
-import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=cf2f5df6';
+import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1&h=1b3d6e24';
 import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=2cf28340';
-import {hashNightlyBlob,isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3db9a494';
+import {hashNightlyBlob,isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=f16632bb';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 const linkedSha='2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004';
 const linkedSrw4Sha='a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91';
@@ -73,7 +73,7 @@ const quiet={stage(){},progress(){}};
 async function openLinkedTarget(srw4,tools){
  const {signal,progress=()=>{}}=tools,base=srw4?await linkedWithSrw4(tools):{outputBlob:linkedBaseBlob,targetSha256:linked.baseSha256,bytesChanged:0};
  tools.stage('linked-read');
- const {inspectNightlyEditorImage}=await import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=e72c4944');
+ const {inspectNightlyEditorImage}=await import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=2359894d');
  return {base,target:await inspectNightlyEditorImage(base.outputBlob,{sha256:base.targetSha256,signal,onProgress:progress})};
 }
 // It does not depend on the edits. So it is opened while the editor's worker is still writing them, and kept for that one
@@ -108,9 +108,9 @@ async function carryEditedSolo({edited,allowPartial},tools){
  if(!(blob instanceof Blob)||sha256!==null&&!/^[0-9a-f]{64}$/.test(sha256))throw Error('완결편 편집본을 읽지 못했습니다.');
  const hashed=async()=>sha256??=await hashNightlyBlob(blob,signal,{onProgress:reading('linked-read')});
  const [{inspectNightlyEditorImage},{exportEditedImage},{planLinkedCarry},{SOLO_TERRAIN_BASE},{findUnsavedEdit}]=await Promise.all([
-  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=e72c4944'),import('./editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32'),
-  import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=80558338'),import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=8b1bdd2b'),
-  import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=761f794d'),
+  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=2359894d'),import('./editor-core.mjs?v=20261113-alicecopies1&h=ec4667f1'),
+  import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=db3f0c77'),import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=8b1bdd2b'),
+  import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=a86e2943'),
  ]);
  stage('linked-read');
  const view=edited.view??(await inspectNightlyEditorImage(blob,{sha256:await hashed(),signal,onProgress:reading('linked-read')})).view;
@@ -244,7 +244,7 @@ self.onmessage=async({data:m})=>{
     // values. A file that does not pass, or cannot be read that way, is hashed whole and refused by that, as before.
     let proven=false;
     try{
-     const {pinnedImage,provePinned}=await import('./pinned-proof.mjs?v=20261113-alicecopies1'),image=pinnedImage(NIGHTLY.target.sha256);
+     const {pinnedImage,provePinned}=await import('./pinned-proof.mjs?v=20261113-alicecopies1&h=ca3d918a'),image=pinnedImage(NIGHTLY.target.sha256);
      proven=Boolean(image)&&await provePinned(base,image,{signal,onProgress:({processed,total})=>progress({phase:'linked-recovery',processed,total})});
     }catch{signal.throwIfAborted();}
     const verified=await openNightlyEditor(base,null,{signal,expectSha256:NIGHTLY.target.sha256,

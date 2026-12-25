@@ -12,11 +12,11 @@ import {
   prepareFCampaignEditorSource,
   attachFCampaignEditorSource,
   clearFCampaignEditorSource,
-} from "./editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32";
-import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=782f20c7';
-import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1';
-import {isLocalImageId} from './editor-provenance.mjs?v=20261113-alicecopies1&h=917f4d29';
-import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=761f794d';
+} from "./editor-core.mjs?v=20261113-alicecopies1&h=ec4667f1";
+import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=4bf801be';
+import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1&h=1b3d6e24';
+import {isLocalImageId} from './editor-provenance.mjs?v=20261113-alicecopies1&h=c1e4c795';
+import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=a86e2943';
 
 // The worker body takes its scope and the three core operations so that a test can drive it with a fake scope and fake
 // operations. The page's worker starts it below with the real ones.
@@ -543,7 +543,7 @@ function makeError(code, message) {
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
   let nightly;
-  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=cff41e52').then(module=>nightly=module);
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=2a1cf164').then(module=>nightly=module);
   const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
   // Numbers-only sessions of older builds stop here; the current v0.4 builds
   // run through the stable core and share its preview and dialogue readers.
@@ -563,7 +563,7 @@ if (new URL(import.meta.url).searchParams.get('factory') !== '1'
     preflightEditedImage:(session,...args)=>isNightly(session)?nightly.preflightNightlyMainEditor(session,...args):preflightEditedImage(session,...args),
     readEditorSourceImage:session=>isScalar(session)?null:readEditorSourceImage(session),
     previewEditorRecord:(session,...args)=>isNightly(session)?nightly.previewNightlyMainRecord(session,...args):previewEditorRecord(session,...args),
-    previewEditorBattle:(session,...args)=>isScalar(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=c1537749').then(m=>m.previewEditorBattle(session,...args)),
+    previewEditorBattle:(session,...args)=>isScalar(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=a93f1d49').then(m=>m.previewEditorBattle(session,...args)),
     readBattleDialogue:(session,...args)=>isScalar(session)?unsupportedNightly():readBattleDialogue(session,...args),
     prepareSrw4EditorSource:(blob,options)=>isNightly(options.session)?nightly.prepareNightlyMainSrw4(blob,options):prepareSrw4EditorSource(blob,options),
     preflightSrw4HandPoints:(session,...args)=>isScalar(session)?unsupportedNightly():preflightSrw4HandPoints(session,...args),

@@ -14,11 +14,11 @@
 // are computed. With the listed positions inverted, this view is the same for
 // every older build, so the source hash of the patch proves the input and its
 // target hash proves the result.
-import {compressTsr,createMode1Sector,decodeFramedLz,decompressTsr,readCdUserExtent,repackTsr,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=cc2c1f32';
+import {compressTsr,createMode1Sector,decodeFramedLz,decompressTsr,readCdUserExtent,repackTsr,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=ec4667f1';
 import {packedTokenWriter,readPackedTokens} from './editor-kom-recovery.mjs?v=20261113-alicecopies1&h=0dba6e27';
 import {base64ToBytes,bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3db9a494';
+import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=f16632bb';
 import {PATCH_HEADER_SIZE,buildVerifiedPatchedBlob,inflateZlib,parsePatch,readSafeU64} from './patch-core.mjs?v=20261113-alicecopies1&h=9e965855';
 
 export const SECTOR=2352,DATA=2048;

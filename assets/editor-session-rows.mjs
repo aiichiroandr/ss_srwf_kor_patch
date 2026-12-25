@@ -2,8 +2,8 @@
 // The page and the F-link worker share this, so a value carried to another
 // build is judged and written exactly as if it had been typed on the screen.
 import {ALICE_EDITOR_FIELDS,aliceCrewRequest} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
-import {EVENT_PHASE_FIELDS} from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=1ecf8017';
-import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=bb030d4c';
+import {EVENT_PHASE_FIELDS} from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=02db7163';
+import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=689bb12b';
 import {TERRAIN_FIELDS} from './editor-terrain.mjs?v=20261113-alicecopies1&h=debf0f56';
 import {REWARD_FIELDS} from './editor-rewards.mjs?v=20261113-alicecopies1&h=2d9efdf8';
 import {UNIT_WEAPON_FIELDS,isUnitWeaponField,unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
