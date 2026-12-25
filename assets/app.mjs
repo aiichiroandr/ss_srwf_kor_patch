@@ -435,6 +435,8 @@ const elements = {
   workflowFolderSave: byId("workflowFolderSave"),
   workflowFolderStatus: byId("workflowFolderStatus"),
   workflowSaveStopped: byId("workflowSaveStopped"),
+  workflowSaveFeedback: byId("workflowSaveFeedback"),
+  editorStorageProgress: byId("editorStorageProgress"),
   workflowBackEditor: byId("workflowBackEditor"),
   workflowBackSetup: byId("workflowBackSetup"),
   languageKorean: byId("languageKorean"),
@@ -1668,13 +1670,29 @@ for (const radio of [elements.languageKorean, elements.languageOriginal]) radio.
   clearWorkflowDirectOutput();
   updateControls();
 });
-byId("workflowSaveFeedback").append(elements.editorProgressPanel, elements.editorDownloadActions, elements.editorError);
+elements.workflowSaveFeedback.append(elements.editorProgressPanel, elements.editorDownloadActions, elements.editorError);
+// The progress has two places on the save card. A build shows it first in the feedback block, above the buttons. The
+// capacity check that the reader starts from the list shows it in the list, under the button just pressed: nothing
+// above that button changes height, so neither the button nor the page moves while the check runs, and the stylesheet
+// keeps the block out of sight for the first moment, so a check that is over at once does not move the rows either.
+function placeEditorProgress(inList = false) {
+  const panel = elements.editorProgressPanel, slot = elements.editorStorageProgress;
+  if (inList) {
+    if (panel.parentNode !== slot) slot.append(panel);
+  } else if (panel.parentNode === slot) {
+    // It leaves the list hidden, so its return is no appearance; whoever shows it next does that afterwards.
+    panel.hidden = true;
+    elements.workflowSaveFeedback.prepend(panel);
+  }
+  slot.hidden = !inList;
+}
 // The save card can be taller than the screen, so the progress, the downloads or an error can appear outside it.
 // A block is brought into view once, when it appears; later updates leave the reader's scroll position alone.
 // Not an appearance: a block that was shown when the changes began (the second phase of a build hides the progress
-// and shows it again in one go), the progress of the capacity check (it is gone in a moment and the reader has just
-// pressed the button beside the list), and a block that is gone again a moment later. The moment is a set time, not a
-// count of frames: two frames can follow each other within a millisecond.
+// and shows it again in one go) and a block that is gone again a moment later. The moment is a set time, not a count
+// of frames: two frames can follow each other within a millisecond. The progress of a capacity check started from the
+// list is not in this block at all (placeEditorProgress), so nothing scrolls for it; the room check that runs before
+// a build is, and it is brought into view like the build it leads to.
 const FEEDBACK_REVEAL_DELAY_MS = 150;
 function feedbackToReveal(records, host) {
   const hiddenBefore = new Map();
@@ -1687,9 +1705,9 @@ function feedbackToReveal(records, host) {
     .map(([node]) => node).at(-1) ?? null;
 }
 if (typeof globalThis.MutationObserver === "function") {
-  const feedback = byId("workflowSaveFeedback");
+  const feedback = elements.workflowSaveFeedback;
   new globalThis.MutationObserver((records) => {
-    if (state.workflowStage !== "save" || state.editorOperation === "PREFLIGHT") return;
+    if (state.workflowStage !== "save") return;
     const node = feedbackToReveal(records, feedback);
     if (!node) return;
     globalThis.setTimeout(() => {
@@ -5393,6 +5411,7 @@ function clearEditorState() {
   state.editorVisible = { unit: [], pilot: [], weapon: [] };
   state.editorPage = { unit: "main", pilot: "main", weapon: "main" };
   clearEditorDownloads();
+  placeEditorProgress(false);
   elements.editorProgressPanel.hidden = true;
   elements.editorProgressPanel.setAttribute("aria-busy", "false");
   elements.editorCancelButton.hidden = true;
@@ -6917,7 +6936,8 @@ function setEditorOutputProgressValue(percent) {
   }
 }
 
-function showEditorOutputProgress(title, detail, percent = null) {
+function showEditorOutputProgress(title, detail, percent = null, { inList = false } = {}) {
+  placeEditorProgress(inList);
   elements.editorProgressTitle.textContent = title;
   elements.editorProgressDetail.textContent = detail;
   setEditorOutputProgressValue(percent);
@@ -6937,6 +6957,7 @@ function finishEditorOperation() {
   state.editorExportCancelling = false;
   roomChecked?.();
   roomChecked = null;
+  placeEditorProgress(false);
   elements.editorProgressPanel.setAttribute("aria-busy", "false");
   elements.editorCancelButton.hidden = true;
   elements.editorCancelButton.disabled = true;
@@ -10958,7 +10979,7 @@ function buildEditorExportRequest() {
   });
 }
 
-function checkEditorStorage(){if(scalarNightly())return;return startEditorOutputJob('PREFLIGHT');}
+function checkEditorStorage(){if(scalarNightly())return;return startEditorOutputJob('PREFLIGHT',{inList:true});}
 function exportEditorImage(){
   // No file is made as if it had the edits that still wait in their list.
   if(editorChanges.waiting()){editorChanges.open();return;}
@@ -10992,7 +11013,7 @@ function showEditorValidationError(title){
     },
   });
 }
-async function startEditorOutputJob(type) {
+async function startEditorOutputJob(type, { inList = false } = {}) {
   if (!state.editorSessionToken || !state.release || state.editorBusy) return;
   if (!validateEditorForms({report:false})) {
     showEditorValidationError(type==='PREFLIGHT'?'저장 공간을 확인할 수 없습니다':'저장할 수 없습니다');
@@ -11026,7 +11047,7 @@ async function startEditorOutputJob(type) {
   if(type==='PREFLIGHT')editorStorageUI.pending();
   setEditorStatus(type==='PREFLIGHT'?'저장 공간을 계산하고 있습니다.':"개인 수정 BIN/CUE를 만들고 있습니다.");
   showEditorOutputProgress(type==='PREFLIGHT'?'저장 공간을 계산하고 있습니다':"수정 데이터를 반영하고 있습니다",
-    "압축·디스크 무결성 확인 중", 0);
+    "압축·디스크 무결성 확인 중", 0, { inList });
   updateControls();
   try {
     const forLinkedDisc = type === "EXPORT" && !upgradeSaveJob && mountedSoloEditor() && optionalFLinked();
@@ -11171,7 +11192,12 @@ async function completeUpgradeSave(result,{context,file}){
       if(!controller.signal.aborted)upgradeSaveDialog.showModal();
       return;
     }finally{
-      if(state.workflowZipController===controller)state.workflowZipController=null;
+      if(state.workflowZipController===controller){
+        state.workflowZipController=null;
+        // As in prepareNightlyZip: only the stop button leaves this controller in place when it is aborted. The built
+        // disc is dropped with the check, so the card says the build was stopped.
+        if(controller.signal.aborted)showSaveStopped(SAVE_STOPPED.build);
+      }
       updateControls();
     }
   }

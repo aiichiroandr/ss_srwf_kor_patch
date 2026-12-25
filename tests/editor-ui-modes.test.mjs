@@ -2002,6 +2002,46 @@ test("the save card says a build was stopped until a new build starts, a notice 
  } finally { reset(); }
 });
 
+// The capacity check is started from the list, below the buttons. Its progress is shown there, under the button that
+// was pressed, so nothing above that button changes height; a build shows its progress first in the feedback block.
+test("the capacity check shows its progress in the list, a build shows it in the feedback block", async () => {
+ reset(); await openSession("patched", viewFor());
+ try {
+  hooks.navigateWorkflow("save");
+  const panel = byId("editorProgressPanel"), slot = byId("editorStorageProgress"), feedback = byId("workflowSaveFeedback");
+  const editor = workerNamed("srwf-local-data-editor");
+  const stop = (type) => editor.emit({type:"CANCELLED", jobId:editor.last(type).jobId});
+  assert.equal(slot.parentNode, byId("editorStorageBudget"));
+  assert.equal(panel.parentNode, feedback);
+  assert.equal(slot.hidden, true);
+
+  byId("editorStorageCheck").click();
+  assert.equal(state.editorOperation, "PREFLIGHT");
+  assert.equal(panel.parentNode, slot, "the progress of the check is in the list");
+  assert.equal(panel.hidden, false);
+  assert.equal(slot.hidden, false);
+  stop("PREFLIGHT");
+  assert.equal(panel.parentNode, feedback, "and goes back when the check is over");
+  assert.equal(feedback.children.indexOf(panel), 0, "to its place before the downloads and a notice");
+  assert.equal(panel.hidden, true);
+  assert.equal(slot.hidden, true);
+
+  byId("workflowSaveButton").click();
+  assert.equal(state.editorOperation, "EXPORT");
+  assert.equal(panel.parentNode, feedback, "the progress of a build is above the buttons");
+  assert.equal(panel.hidden, false);
+  assert.equal(slot.hidden, true);
+  stop("EXPORT");
+
+  byId("editorStorageCheck").click();
+  assert.equal(panel.parentNode, slot);
+  byId("workflowBackEditor").click();
+ } finally {
+  reset();
+  assert.equal(byId("editorProgressPanel").parentNode, byId("workflowSaveFeedback"), "a reset leaves the progress in the feedback block");
+ }
+});
+
 test("a stopped F-linked build is stated on the save card as well", async () => {
  reset();
  try {

@@ -1120,8 +1120,10 @@ body[data-mode="editor"] #patchRegion {
   display: none;
 }
 
-/* Side by side, a folder card whose content is taller than the row (a long reason on a short window) scrolls inside the
-   card; the centring gives way instead of pushing the top rows out of the card. */
+/* Side by side, a folder card whose content is taller than the row (a long reason on a short window) must not push its
+   top rows out of the card: the centring gives way. On the setup step, the only place the card is shown, it grows
+   with its content instead of scrolling (body[data-view="setup"] .workflow-zone above), so this is what holds before
+   the step is known. */
 @media (min-width: 761px) and (min-height: 481px), (min-width: 961px) {
   .source-zone.workflow-zone {
     overflow-y: auto;
@@ -1281,15 +1283,26 @@ body[data-mode="editor"] #patchRegion {
 
 #workflowSetupFeedback:not(:has(.editor-error:not([hidden]))) { display: none; }
 
-/* A block of the save card that is brought into view stops a little short of the screen's edge. Flush against the top
-   edge, the page ended 24px off when the capacity check showed and hid its progress above that block. */
+/* A block of the save card that is brought into view stops a little short of the screen's edge. */
 #workflowSaveFeedback > * { scroll-margin-block: 8px; }
 
-/* On a touch screen the stop button and the buttons of a notice are a finger wide and high on the two steps that scroll
-   with the page (the editor screen has a fixed height and keeps its compact ones). */
-@media (pointer: coarse) {
-  #workflowSaveFeedback .editor-cancel-button,
+/* The capacity check started from the list shows its progress here, under the button that was pressed, so nothing
+   above that button changes height. The block takes no room for the first moment: most checks are over before that,
+   and the rows below must not jump down and back for them. The wait restarts each time the slot is shown. */
+#editorStorageProgress { max-height: 0; overflow: hidden; visibility: hidden; animation: storage-progress-late 0s linear .3s forwards; }
+#editorStorageProgress > .editor-progress { margin-top: 10px; color: #29323c; background: #e7eae3; border-color: #9ca69e; }
+#editorStorageProgress .editor-progress-actions span { color: #505e58; }
+#editorStorageProgress .editor-cancel-button { color: #29323c; background: #d7ddd4; border-color: #9ca69e; }
+@keyframes storage-progress-late { to { max-height: none; overflow: visible; visibility: visible; } }
+
+/* On a touch screen the controls of the two steps that scroll with the page are a finger high: the stop button, the
+   buttons of a notice, and on the save card the downloads, the buttons beside them and the save link's file fields
+   (the editor screen has a fixed height and keeps its compact ones). Any touch screen counts, also beside a mouse. */
+@media (any-pointer: coarse) {
+  .workflow-save .editor-cancel-button,
   :is(#workflowSaveFeedback, #workflowSetupFeedback) .editor-error-close { min-width: 44px; min-height: 44px; }
+  .workflow-save :is(.download-link, .workflow-copy-hash, .workflow-folder-save, .editor-budget-heading button) { min-height: 44px; }
+  .workflow-save .save-auto-carryover :is(summary, input[type="file"]) { padding-block: 11px; }
 }
 
 .editor-error {

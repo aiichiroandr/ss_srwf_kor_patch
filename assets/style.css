@@ -2936,10 +2936,10 @@ main {
   align-self: start;
 }
 
-/* The card keeps its content height but never grows past its grid area.
-   When stacked selectors make it taller than a short screen allows, its
-   lower rows scroll inside the card instead of being clipped by the
-   workspace or hidden under the next zone. */
+/* The card keeps its content height. On the setup step, which scrolls with
+   the page, it grows with its content and has nothing to scroll (see
+   body[data-view="setup"] .workflow-zone in editor-runtime.css); the scroll
+   here only holds before the step is known. */
 .release-card.workflow-zone {
   height: auto;
   max-height: 100%;
@@ -3459,8 +3459,9 @@ main {
   }
 }
 
-/* Keep all controls reachable when the font selector adds a row on a short
-   desktop or a phone in landscape. Normal-height layouts remain unchanged. */
+/* A fallback for before the step is known. On the setup step the cards grow
+   with their content and the page scrolls, so no card is a scroller there
+   (see body[data-view="setup"] .workflow-zone in editor-runtime.css). */
 @media (min-width: 761px) and (max-height: 720px) and (min-height: 481px), (min-width: 961px) and (max-height: 720px) {
   .workflow-zone {
     overflow-y: auto;
