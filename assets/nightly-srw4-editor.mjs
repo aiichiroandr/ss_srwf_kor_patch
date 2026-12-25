@@ -7,7 +7,7 @@ import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
 import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=3dcdc4f3';
 import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&h=8c979408';
-import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=df9f6e73';
+import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=fbb09db2';
 import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=998dbebf';
 import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
 import {installLinkedSrw4Map} from './nightly-srw4-render.mjs?v=20261113-alicecopies1&h=2cf3a4f5';

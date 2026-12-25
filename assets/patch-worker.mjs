@@ -7,17 +7,17 @@ import {
   parsePatch,
   provenAs,
   verifySourceBlob,
-} from "./patch-core.mjs?v=20261113-alicecopies1&h=cdad1628";
+} from "./patch-core.mjs?v=20261113-alicecopies1&h=9e965855";
 import {
   PATCH_FORMAT_V2,
   PATCH_V2_LIMITS,
   applyPatchV2ToWritable,
   buildVerifiedPatchedBlobV2,
   parsePatchV2,
-} from "./patch-core-v2.mjs?v=20261113-alicecopies1&h=29fdca2c";
+} from "./patch-core-v2.mjs?v=20261113-alicecopies1&h=41ea33b4";
 import { sha256Hex } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
-import { PINNED_BLOCK_BYTES } from "./pinned-images.mjs?v=20261113-alicecopies1";
-import { pinnedImage, provePinned } from "./pinned-proof.mjs?v=20261113-alicecopies1";
+import { PINNED_BLOCK_BYTES } from "./pinned-images.mjs?v=20261113-alicecopies1&h=6a8a68c3";
+import { pinnedImage, provePinned } from "./pinned-proof.mjs?v=20261113-alicecopies1&h=ca3d918a";
 
 let activeJob = null;
 let preparedSource = null;

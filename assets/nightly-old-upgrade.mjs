@@ -18,8 +18,8 @@ import {compressTsr,createMode1Sector,decodeFramedLz,decompressTsr,readCdUserExt
 import {packedTokenWriter,readPackedTokens} from './editor-kom-recovery.mjs?v=20261113-alicecopies1&h=0dba6e27';
 import {base64ToBytes,bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=da1ea8fd';
-import {PATCH_HEADER_SIZE,buildVerifiedPatchedBlob,inflateZlib,parsePatch,readSafeU64} from './patch-core.mjs?v=20261113-alicecopies1&h=cdad1628';
+import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3db9a494';
+import {PATCH_HEADER_SIZE,buildVerifiedPatchedBlob,inflateZlib,parsePatch,readSafeU64} from './patch-core.mjs?v=20261113-alicecopies1&h=9e965855';
 
 export const SECTOR=2352,DATA=2048;
 const HEAD=16,MAX_UNPACKED=1024*1024;

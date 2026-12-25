@@ -1,5 +1,5 @@
 import { Sha256, pauseForMessages, sha256Hex } from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import { noteProven, provenAs } from './proven-files.mjs?v=20261113-alicecopies1';
+import { noteProven, provenAs } from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
 
 export { Sha256, sha256Hex, noteProven, provenAs };
 

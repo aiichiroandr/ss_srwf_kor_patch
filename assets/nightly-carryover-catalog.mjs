@@ -52,7 +52,7 @@ export async function readNightlyCarryoverCatalog(blob,{signal,expectSha256,veri
  let baseHash=targetHash;
  if(!NIGHTLY_HASHES.has(targetHash)){
   // Any other build, and an edited image of any, proves which one it is.
-  const {isReadFailure,proveNightlyBase}=await import('./nightly-migration.mjs?v=20261113-alicecopies1&h=da1ea8fd');
+  const {isReadFailure,proveNightlyBase}=await import('./nightly-migration.mjs?v=20261113-alicecopies1&h=3db9a494');
   baseHash=await proveNightlyBase(blob,{signal}).then(({profile})=>profile.sha256,reason=>{
    signal?.throwIfAborted();
    if(isReadFailure(reason))throw reason;

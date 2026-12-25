@@ -46,7 +46,7 @@ export async function readReceivingCatalog(blob){
  catch(error){
   if(stopped(error))throw refusal(error);
   if(blob.size!==NIGHTLY_SIZES.linked)throw Error('최신 v0.4에서 저장한 완결편 BIN이 아닙니다. 롬 에디터에서 최신 v0.4로 옮겨 저장한 뒤 다시 선택하세요.',{cause:error});
-  const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=df9f6e73');
+  const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=fbb09db2');
   try{return await readNightlyCarryoverCatalog(blob);}
   catch(reason){throw stopped(reason)?refusal(reason):Error('완결편 BIN을 확인하지 못했습니다. 이 사이트에서 만들거나 저장한 v0.4 F 연동 BIN을 그대로 골라 주세요. 원본 파일은 바뀌지 않았습니다.',{cause:reason});}
  }

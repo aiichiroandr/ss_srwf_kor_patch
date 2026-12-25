@@ -5,8 +5,8 @@ import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-
 import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-alicecopies1&h=080b965e';
 import {buildGameZip,buildSaveZip,publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=2cf28340';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
-import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=1553ff9c';
-import * as provenFiles from './proven-files.mjs?v=20261113-alicecopies1';
+import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=88a39233';
+import * as provenFiles from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
 import {BUILDS_WITHOUT_UPDATE,chooseNightlyEditorFiles,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=4b6e2b69';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&h=0ee37694';
@@ -906,7 +906,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=0b9a463f',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=17f1feb1',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(worker===optionalFWorker&&m.type==='proven'){
@@ -1088,7 +1088,7 @@ async function looksLikeFinalStock(blob,signal,onPercent){
  // A file that was read whole and found to be the original needs no second look.
  if(provenFiles.provenAs(blob)===SOLO.source.sha256)return true;
  // The browser's own digest, and the table of blocks, are loaded only for somebody who links F.
- const {looksLikePinned,pinnedImage}=await import('./pinned-proof.mjs?v=20261113-alicecopies1');
+ const {looksLikePinned,pinnedImage}=await import('./pinned-proof.mjs?v=20261113-alicecopies1&h=ca3d918a');
  const image=pinnedImage(SOLO.source.sha256);
  return Boolean(image)&&looksLikePinned(blob,image,{signal,onProgress:({processed,total})=>onPercent(Math.floor(100*processed/total))});
 }
@@ -1659,7 +1659,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=c3fde5a1",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=1928050e",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin){
  void autoCarryover.start({bin,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -1893,7 +1893,7 @@ function openUpgradedRom(candidate,image){
 // only a worker that stops reporting progress is given up.
 const UPGRADE_BUILD_IDLE_MS = 120000;
 function buildUpgradeBase(release, sourceFile, donorFile, onProgress = () => {}) {
-  const worker = new Worker(new URL("./patch-worker-v3.mjs?v=20261113-alicecopies1&h=81282039",import.meta.url),{type:"module"});
+  const worker = new Worker(new URL("./patch-worker-v3.mjs?v=20261113-alicecopies1&h=c711ddc6",import.meta.url),{type:"module"});
   const jobId=createJobId(), key=releaseKey(release);
   return new Promise((resolve,reject)=>{
     let timeout=0;
@@ -4520,7 +4520,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=696dd1a0',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=2f676097',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -4590,7 +4590,7 @@ function continueEditorPlan(plan, note) {
 }
 
 function createEditorBuildWorker(release) {
-  return new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=81282039" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=bb20689c`, import.meta.url), {
+  return new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=c711ddc6" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=1b0f284b`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -5967,7 +5967,7 @@ function getPatchWorker() {
     return state.worker;
   }
 
-  const worker = new Worker(new URL(`./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=bb20689c`, import.meta.url), {
+  const worker = new Worker(new URL(`./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=1b0f284b`, import.meta.url), {
     type: "module",
     name: "srwf-local-patcher",
   });
@@ -6072,7 +6072,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=696dd1a0`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=2f676097`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();

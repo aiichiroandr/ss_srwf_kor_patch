@@ -2,7 +2,7 @@ import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicec
 import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=18e42f8c';
 import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {noteProven,provenAs} from './proven-files.mjs?v=20261113-alicecopies1';
+import {noteProven,provenAs} from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
 export {noteProven,provenAs};
 
 // Bounded subset of RFC 3284 VCDIFF: default table, no secondary codecs,
@@ -319,7 +319,7 @@ function planDonorRefs(refs){
 // The blocks of the original that the published disc has unchanged at the same place, by the digests of both. A window
 // that is such a block's own bytes needs no digest of its own: the block was proven and the two digests are equal.
 async function unchangedBlocks(plan,step){
- const same=new Set(),{PINNED_BLOCK_BYTES,PINNED_IMAGES}=await import('./pinned-images.mjs?v=20261113-alicecopies1');
+ const same=new Set(),{PINNED_BLOCK_BYTES,PINNED_IMAGES}=await import('./pinned-images.mjs?v=20261113-alicecopies1&h=6a8a68c3');
  const image=PINNED_IMAGES.find(image=>image.sha256===plan.targetSha256&&image.size===plan.targetSize);
  if(!image||step!==PINNED_BLOCK_BYTES||typeof atob!=='function')return same;
  const raw=atob(image.hashes.replaceAll('-','+').replaceAll('_','/'));
