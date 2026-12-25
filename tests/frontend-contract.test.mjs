@@ -4584,8 +4584,8 @@ test("the Nightly notice states the F requirement up front and folds the in-game
   const notice = html.match(/<section class="nightly-notice" id="nightlyNotice"[\s\S]*?<\/section>/)?.[0];
   assert.ok(notice);
   const [visible, folded] = notice.split('<details class="nightly-controls">');
-  assert.match(visible, /기본 결과는 완결편 단독입니다\. F 연동은 3단계 롬 에디터의 기타 탭에서 합니다\./);
-  assert.match(visible, /F 본편 정품\(Rev B 21M\) Track 1 또는 전체 트랙 합본 BIN이 필요합니다\. 기존 F 연동 BIN은 F 본편 원본 대신 쓸 수 없습니다\./);
+  assert.match(visible, /기본: 완결편 단독 · F 연동은 3단계 에디터 기타 탭/);
+  assert.match(visible, /F 본편 정품 Rev B 21M Track 1 또는 합본 BIN 필요, 기존 F 연동 BIN 불가/);
   assert.match(folded, /<summary>게임 안 조작·지급 안내<\/summary>/);
   assert.match(folded, /Y\+L로 맵 HP\/EN 설정/);
   assert.match(folded, /「표시방법」 창.*방향키로 2×2.*3×3.*외곽선 1px.*OFF.*바로 적용됩니다.*B로 닫아도 선택이 유지됩니다/);

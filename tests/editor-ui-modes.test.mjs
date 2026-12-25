@@ -1067,7 +1067,7 @@ test("main entry card distinguishes ROM edit, save edit and skip-to-save with co
   assert.equal(byId("workflowWeaponCount").textContent, "5개");
   assert.match(byId("workflowOpenEditorDesc").textContent, /수치/);
   assert.match(byId("saveEditorOpenDesc").textContent, /세이브/);
-  assert.match(byId("workflowSkipEditorDesc").textContent, /바로 저장하지 않고 BIN\/CUE 저장 단계로 이동/);
+  assert.match(byId("workflowSkipEditorDesc").textContent, /편집 없이 BIN\/CUE 저장 단계로 이동/);
 
   // Opening details stays user-controlled and resets when a new image or clear happens.
   details.open = true;
@@ -1172,7 +1172,7 @@ test("skip-to-save copy reflects included edits only when the save route keeps t
   hooks.syncModeUi();
   const stockEditor = workerNamed("srwf-local-data-editor");
   assert.equal(byId("workflowSkipEditor").textContent, "편집 없이 저장");
-  assert.equal(byId("workflowSkipEditorDesc").textContent, "바로 저장하지 않고 BIN/CUE 저장 단계로 이동합니다.");
+  assert.equal(byId("workflowSkipEditorDesc").textContent, "편집 없이 BIN/CUE 저장 단계로 이동");
 
   byId("workflowSkipEditor").click();
   await settle();
@@ -1187,7 +1187,7 @@ test("skip-to-save copy reflects included edits only when the save route keeps t
   setHp(1234);
   byId("setupToggle").click();
   assert.equal(byId("workflowSkipEditor").textContent, "현재 편집 포함 저장");
-  assert.match(byId("workflowSkipEditorDesc").textContent, /현재 편집한 변경 1건을 포함한 BIN\/CUE 저장 단계로 이동/);
+  assert.match(byId("workflowSkipEditorDesc").textContent, /변경 1건 포함 · BIN\/CUE 저장 단계로 이동/);
   assert.doesNotMatch(byId("editorEntryNote").textContent, /편집 없이/);
 
   byId("workflowSkipEditor").click();
@@ -1201,7 +1201,7 @@ test("skip-to-save copy reflects included edits only when the save route keeps t
   setHp(1000);
   byId("setupToggle").click();
   assert.equal(byId("workflowSkipEditor").textContent, "편집 없이 저장");
-  assert.equal(byId("workflowSkipEditorDesc").textContent, "바로 저장하지 않고 BIN/CUE 저장 단계로 이동합니다.");
+  assert.equal(byId("workflowSkipEditorDesc").textContent, "편집 없이 BIN/CUE 저장 단계로 이동");
 
   // Patched image: clean -> edit HP 1234 -> setup copy includes edits -> EXPORT HP 1234.
   reset();
@@ -1212,7 +1212,7 @@ test("skip-to-save copy reflects included edits only when the save route keeps t
   setHp(1234);
   byId("setupToggle").click();
   assert.equal(byId("workflowSkipEditor").textContent, "현재 편집 포함 저장");
-  assert.match(byId("workflowSkipEditorDesc").textContent, /변경 1건을 포함한 BIN\/CUE 저장 단계/);
+  assert.match(byId("workflowSkipEditorDesc").textContent, /변경 1건 포함 · BIN\/CUE 저장 단계로 이동/);
   byId("workflowSkipEditor").click();
   await settle();
   assert.match(byId("workflowSaveSummary").textContent, /변경 1건/);
@@ -1236,7 +1236,7 @@ test("skip-to-save copy reflects included edits only when the save route keeps t
   state.release = releaseFor("a");
   hooks.syncModeUi();
   assert.equal(byId("workflowSkipEditor").textContent, "편집 없이 저장");
-  assert.equal(byId("workflowSkipEditorDesc").textContent, "바로 저장하지 않고 BIN/CUE 저장 단계로 이동합니다.");
+  assert.equal(byId("workflowSkipEditorDesc").textContent, "편집 없이 BIN/CUE 저장 단계로 이동");
   answer = false;
   byId("workflowSkipEditor").click();
   await settle();
@@ -1248,7 +1248,7 @@ test("skip-to-save copy reflects included edits only when the save route keeps t
   hooks.syncModeUi();
   assert.equal(byId("workflowOpenEditor").disabled, true);
   assert.equal(byId("workflowSkipEditor").textContent, "편집 없이 저장");
-  assert.equal(byId("workflowSkipEditorDesc").textContent, "선택한 이전 버전 한글 패치의 BIN/CUE 저장 단계로 이동합니다.");
+  assert.equal(byId("workflowSkipEditorDesc").textContent, "선택한 이전 버전 패치 저장 단계로 이동");
 
   state.release = releaseFor("c");
   hooks.syncModeUi();
@@ -1326,10 +1326,11 @@ test("Nightly save separates reopened edits from this session and explains how t
   byId("editorExportButton").click();
   assert.equal(worker.last("export").srw4Enabled, true);
   assert.deepEqual(worker.last("export").edits, [{kind:"unit", id:1, field:"hp", value:2999}]);
-  assert.match(summary.textContent, /F 연동 · 제4차 연동 · 저장본 편집 1건\(기본판 대비\) · 이번 변경 0건/);
+  assert.match(summary.textContent, /^v0\.4 Nightly · /);
+  assert.match(summary.textContent, /F 연동 · 제4차 연동 · 저장본 1건 · 변경 0건/);
   assert.match(byId("originLine").textContent, /^입력 BIN · .*단독/);
   assert.ok(summary.title.includes(summary.textContent));
-  assert.match(intro.textContent, /원본은 바뀌지 않습니다\. 저장한 BIN을 다시 열어 이어서 편집/);
+  assert.match(intro.textContent, /원본은 유지되며 저장한 BIN을 다시 열어 이어서 편집/);
   assert.doesNotMatch(intro.textContent, /미편집 BIN/);
   worker.emit({type:"cancelled", job:worker.last("export").job});
   for (const [hp, remaining] of [[3100,1], [1000,0]]) {
@@ -1340,7 +1341,7 @@ test("Nightly save separates reopened edits from this session and explains how t
    input.dispatchEvent({type:"input",target:input});
    byId("editorExportButton").click();
    assert.equal(worker.last("export").edits.length, remaining);
-   assert.ok(summary.textContent.endsWith(`저장본 편집 ${remaining}건(기본판 대비) · 이번 변경 1건`), summary.textContent);
+   assert.ok(summary.textContent.endsWith(`저장본 ${remaining}건 · 변경 1건`), summary.textContent);
    worker.emit({type:"cancelled", job:worker.last("export").job});
   }
   reset();
@@ -1348,7 +1349,7 @@ test("Nightly save separates reopened edits from this session and explains how t
   chooseOriginal();
   await hooks.prepareWorkflow("save");
   assert.equal(summary.textContent, "원본 언어 · 변경 0건");
-  assert.match(intro.textContent, /원본은 바뀌지 않습니다\. 저장한 BIN과 CUE를 함께 선택/);
+  assert.match(intro.textContent, /원본은 유지되며 저장한 BIN·CUE를 다시 열어 이어서 편집/);
   assert.doesNotMatch(intro.textContent, /미편집 BIN/);
  } finally { reset(); }
 });
@@ -1368,7 +1369,7 @@ test("Nightly repair counts pilot and weapon edits once per revision without rep
   const editor = workerNamed("srwf-local-data-editor");
   const job = editor.last("EXPORT");
   assert.deepEqual(job.request.nightlyEdits, []);
-  assert.match(byId("workflowSaveSummary").textContent, /1화 멈춤 자동 수정 · 저장본 편집 2건\(기본판 대비\) · 이번 변경 0건/);
+  assert.match(byId("workflowSaveSummary").textContent, /1화 멈춤 자동 수정 · 저장본 2건 · 변경 0건/);
   const afterSave = reads;
   hooks.syncModeUi();
   hooks.syncModeUi();
@@ -1641,8 +1642,8 @@ test("F link: save descriptions and the Nightly status follow the real output, s
  try {
   hooks.syncModeUi();
   assert.doesNotMatch(fourthNotes(), /기존 인터미션/);
-  assert.match(byId("workflowSkipEditorDesc").textContent, /완결편 단독 BIN\/CUE를 만들어 ZIP/);
-  assert.match(byId("workflowLanguageNote").textContent, /완결편 단독 BIN\/CUE를 만듭니다/);
+  assert.match(byId("workflowSkipEditorDesc").textContent, /완결편 단독 BIN\/CUE ZIP 저장/);
+  assert.match(byId("workflowLanguageNote").textContent, /완결편 단독 BIN\/CUE · Mona12\(c\) 고정/);
   // The notice already says the default is solo and where the F link is: no second copy.
   assert.equal(byId("nightlyFileStatus").textContent, "");
   const donorInput = byId("nightlyFChoiceFile");
@@ -1652,15 +1653,15 @@ test("F link: save descriptions and the Nightly status follow the real output, s
   worker.emit({ type: "connected", job: worker.last("connect").job, sha256: NIGHTLY.target.sha256 });
   assert.equal(byId("nightlyFChoiceOpen").textContent, "F 연동 해제");
   const desc = byId("workflowSkipEditorDesc").textContent;
-  assert.match(desc, /F 연동 BIN\/CUE를 만들어 ZIP/);
+  assert.match(desc, /F 연동 BIN\/CUE ZIP 저장/);
   assert.doesNotMatch(desc, /완결편 단독/);
   assert.equal(byId("nightlyNotice").hidden, false);
   assert.match(byId("nightlyFileStatus").textContent, /F 연동 확인됨/);
-  assert.match(byId("workflowLanguageNote").textContent, /F 연동 BIN\/CUE를 만듭니다/);
+  assert.match(byId("workflowLanguageNote").textContent, /F 연동 BIN\/CUE · Mona12\(c\) 고정/);
   assert.match(fourthNotes(), /기존 인터미션.*다시 일반 저장/);
   byId("nightlyFChoiceOpen").click();
   assert.doesNotMatch(fourthNotes(), /기존 인터미션/);
-  assert.match(byId("workflowSkipEditorDesc").textContent, /완결편 단독 BIN\/CUE를 만들어 ZIP/);
+  assert.match(byId("workflowSkipEditorDesc").textContent, /완결편 단독 BIN\/CUE ZIP 저장/);
  } finally { reset(); }
 });
 

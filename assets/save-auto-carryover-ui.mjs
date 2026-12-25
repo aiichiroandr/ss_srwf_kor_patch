@@ -98,7 +98,7 @@ export function createAutoCarryoverUI({root,status,details,fInput,saveInput,slot
   try{const found=await findAutomaticCarryoverInputs(handles,{rememberedF,stale:()=>ticket!==seq});
    if(ticket!==seq)return;detected=found;pending=false;
    if(detected.f&&detected.save)run(ticket);
-   else status.textContent=found.ambiguous?'후보가 여러 개입니다. 필요한 경우 F 연동 BIN과 세이브를 골라 주세요.':'4차 연동 세이브가 있는 경우 아래에서 연결할 수 있습니다. 일반 승계에는 이 기능이 필요 없습니다.';
+   else status.textContent=found.ambiguous?'후보가 여러 개입니다. 필요한 경우 F 연동 BIN과 세이브를 골라 주세요.':'4차 연동 세이브가 있으면 연결 (일반 승계 불필요)';
   }catch{if(ticket===seq){pending=false;status.textContent='같은 폴더의 세이브를 확인하지 못했습니다. 필요한 경우 파일을 골라 주세요.';}}
  },pending:()=>pending,result:()=>companion});
 }

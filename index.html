@@ -100,7 +100,7 @@
                   <span class="zone-state" id="editorSourceState" role="status" aria-live="polite">선택 대기</span>
                 </div>
                 <div class="saturn-disc" aria-hidden="true"><span class="saturn-disc-label">SEGA SATURN</span><span class="saturn-disc-hub"></span><span class="saturn-disc-caption">COMPACT DISC</span></div>
-                <p class="editor-source-help" id="editorSourceHelp">정품 원본·한글 패치본·개인 편집본 폴더를 선택하세요. 파일은 이 기기 안에서만 확인합니다.</p>
+                <p class="editor-source-help" id="editorSourceHelp">원본·패치·편집 폴더 선택 (기기 안에서만 처리)</p>
                 <button class="file-button" type="button" id="editorSourceButton" disabled>
                   <span class="button-symbol" aria-hidden="true">＋</span>
                   <span id="editorSourceButtonText">폴더 찾기</span>
@@ -146,7 +146,7 @@
                 <legend>한글화 여부</legend>
                 <label title="한글 패치 적용"><input type="radio" name="workflow-language" id="languageKorean" value="korean" aria-label="한글 패치 적용" checked><span>한글 패치</span></label>
                 <label title="원본 언어 유지"><input type="radio" name="workflow-language" id="languageOriginal" value="original"><span>원본 언어 유지</span></label>
-                <p id="workflowLanguageNote">게임 파일을 연 뒤 한글 패치 적용 여부를 선택하세요.</p>
+                <p id="workflowLanguageNote">파일을 열면 한글화 여부를 선택할 수 있습니다.</p>
               </fieldset>
               <div class="selector-grid">
                 <div>
@@ -178,10 +178,8 @@
                 </div>
               </div>
               <section class="nightly-notice" id="nightlyNotice" hidden aria-label="Nightly 안내">
-                <strong>Nightly · 안정판 아님</strong>
-                <span>수시 갱신되는 검수판입니다. 플레이 전 세이브를 백업하세요.</span>
-                <span>기본 결과는 완결편 단독입니다. F 연동은 3단계 롬 에디터의 기타 탭에서 합니다.</span>
-                <span id="nightlyDonorNeed">F 연동에는 F 본편 정품(Rev B 21M) Track 1 또는 전체 트랙 합본 BIN이 필요합니다. 기존 F 연동 BIN은 F 본편 원본 대신 쓸 수 없습니다.</span>
+                <strong>Nightly 검수판 · 세이브 백업 권장</strong>
+                <span id="nightlyDonorNeed">기본: 완결편 단독 · F 연동은 3단계 에디터 기타 탭 (F 본편 정품 Rev B 21M Track 1 또는 합본 BIN 필요, 기존 F 연동 BIN 불가)</span>
                 <details class="nightly-controls">
                   <summary>게임 안 조작·지급 안내</summary>
                   <span>단독판 HUD 수정판은 첫 전투 맵에서 아군·적군 기체색이 켜집니다. Y+L로 맵 HP/EN 설정, Y+R로 기체색 설정을 엽니다.</span>
@@ -471,11 +469,14 @@
               </nav>
               <section class="editor-storage-budget" id="editorStorageBudget" aria-labelledby="editorStorageHeading" hidden>
                 <div class="editor-budget-heading"><h4 id="editorStorageHeading">롬 내부 용량</h4><button type="button" id="editorStorageCheck" disabled>롬 용량 확인</button></div>
-                <p id="editorStorageStatus" role="status">편집한 데이터가 롬의 용량 한도에 맞는지 확인합니다.</p>
-                <div class="editor-budget-grid" id="editorStorageRows"></div>
-                <p id="editorStorageNote"></p>
+                <p id="editorStorageStatus" role="status">롬 용량 한도 확인 전입니다.</p>
+                <details class="editor-budget-details" id="editorStorageDetails" hidden>
+                  <summary id="editorStorageSummary">세부 용량 보기</summary>
+                  <div class="editor-budget-grid" id="editorStorageRows"></div>
+                  <p id="editorStorageNote"></p>
+                </details>
               </section>
-              <p class="editor-intro" id="workflowSaveIntro">원본은 바뀌지 않습니다. 저장한 BIN과 CUE를 함께 선택하거나 같은 폴더에서 열면 편집을 이어갈 수 있습니다.</p>
+              <p class="editor-intro" id="workflowSaveIntro">원본은 유지되며 저장한 BIN·CUE를 다시 열어 이어서 편집합니다.</p>
             </section>
 
             <section class="editor-region" id="editorRegion" hidden aria-label="게임 데이터 에디터">

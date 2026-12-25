@@ -33,6 +33,22 @@ test('budget display marks a checked result stale after editing and handles zero
  ui.invalidate();assert.equal(root.dataset.state,'stale');assert.match(status.textContent,/다시 확인/);ui.pending();ui.cancelled();assert.equal(list.children.length,0);
  ui.reset('이전 F 꼬리를 복구해야 합니다.');assert.equal(root.dataset.state,'warning');assert.match(note.textContent,/복구/);ui.reset();assert.equal(note.textContent,'');
 });
+test('collapsible details stay folded when within budget and expand on over-budget or warning',()=>{
+ const doc=new FakeDocument(),root=doc.createElement('section'),status=doc.createElement('p'),list=doc.createElement('div'),note=doc.createElement('p');
+ const details=doc.createElement('details'),summary=doc.createElement('summary');
+ details.hidden=true;details.open=false;
+ const ui=createEditorStorageUI({root,status,list,note,details,summary});
+ const row=(label,usedBytes,limitBytes)=>({label,usedBytes,limitBytes,remainingBytes:limitBytes-usedBytes,fixed:false});
+ ui.show({schema:'srwf.editor-storage-budget.v1',canExport:true,rows:[row('게임 RAM',100,120),row('TSR',200,500)],metadata:{nameBytes:16,glyphBytes:0,glyphCount:0}},1);
+ assert.equal(details.hidden,false);assert.equal(details.open,false);
+ assert.match(summary.textContent,/2항목/);assert.match(summary.textContent,/최소 여유 20 B/);
+ ui.show({schema:'srwf.editor-storage-budget.v1',canExport:false,rows:[row('게임 RAM',130,120)],metadata:{nameBytes:16,glyphBytes:0,glyphCount:0}},2);
+ assert.equal(details.hidden,false);assert.equal(details.open,true);
+ assert.match(summary.textContent,/초과 10 B/);
+ ui.pending();assert.equal(details.hidden,true);assert.equal(details.open,false);
+ ui.reset('복구 필요');assert.equal(details.hidden,false);assert.equal(details.open,true);
+ ui.reset();assert.equal(details.hidden,true);assert.equal(details.open,false);
+});
 test('reserved hero-head padding is never advertised as room for learning additions',()=>{
  const profile=PILOT_LAYOUT_PROFILES['srwf-final'],segment=new Uint8Array(profile.tableLength),v=new DataView(segment.buffer);
  profile.offsets.forEach((at,id)=>v.setInt32(id*4,at-id*4));

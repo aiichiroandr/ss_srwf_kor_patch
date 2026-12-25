@@ -6693,3 +6693,169 @@ body[data-view="editor"] .editor-tab-row > .editor-tab { min-height:32px; paddin
 #upgradeSaveDialog .editor-filter-tools { flex-wrap: wrap; justify-content: flex-start; margin: 0; }
 #upgradeSaveDialog .editor-search-actions { display: flex; justify-content: flex-start; }
 #upgradeSaveSelect { max-width: 100%; }
+
+/* Compact setup & save vertical budget (isolated block to avoid conflicts with landscape media edits). */
+.site-header .brand-copy span { white-space: nowrap; font-size: 11px; }
+@media (min-width: 761px) and (max-width: 1120px) and (min-height: 481px) {
+  .site-header { gap: 16px; }
+  .site-header .local-pill { display: none; }
+}
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+  .site-header { min-height: 48px; padding: 8px 12px; gap: 8px; }
+  .site-header .brand-copy strong { font-size: 13.5px; }
+  .site-header .header-status { gap: 5px; }
+  .site-header .user-guide-open,
+  .site-header .saturn-theme-toggle { padding-inline: 8px; font-size: 12px; }
+}
+
+/* Keep Korean words intact on wrap across setup/save cards and progress banners. */
+body:is([data-view="setup"], [data-view="save"]) :is(p, span, strong, summary, li, dd, dt, h3, h4, button, a) {
+  word-break: keep-all;
+}
+
+/* Setup view vertical tightening (target: fit inside 1440x900 & 980x760, ~1 screen on phone390). */
+body[data-view="setup"] .patch-section { padding: 14px 18px 20px; }
+body[data-view="setup"] .patch-console { padding-bottom: 12px; }
+body[data-view="setup"] .patch-console::after { margin-inline: 22px; padding-top: 8px; }
+body[data-view="setup"] .saturn-fascia { min-height: 54px; padding: 12px 22px 10px; gap: 16px; }
+body[data-view="setup"] .saturn-wordmark > span:last-child > span { font-size: 20px; margin-top: 1px; }
+body[data-view="setup"] .saturn-planet { width: 32px; height: 32px; }
+body[data-view="setup"] .saturn-planet::after { inset: 10px -10px; }
+body[data-view="setup"] .saturn-fascia-copy { padding-left: 16px; }
+body[data-view="setup"] .saturn-fascia-copy strong { font-size: 14px; margin-top: 2px; }
+body[data-view="setup"] .patch-workspace { gap: 12px; padding: 8px 18px 12px; }
+body[data-view="setup"] .workflow-zone { min-height: 0; padding: 14px 16px; }
+body[data-view="setup"] :is(.card-heading, .zone-heading) { padding-bottom: 8px; }
+body[data-view="setup"] .workflow-language { margin: 10px 0 6px; gap: 6px; }
+body[data-view="setup"] .workflow-language label { min-height: 44px; padding: 5px 8px; font-size: 13px; }
+body[data-view="setup"] .workflow-language p { margin-top: 2px; font-size: 11.5px; line-height: 1.35; }
+body[data-view="setup"] .field-label { margin: 10px 0 4px; }
+body[data-view="setup"] .select-wrap select { min-height: 44px; padding-block: 6px; }
+body[data-view="setup"] .font-preview-row { margin-top: 4px; gap: 6px; }
+body[data-view="setup"] .nightly-notice { margin-top: 8px; padding: 7px 10px; gap: 2px; font-size: 12px; line-height: 1.38; }
+body[data-view="setup"] .nightly-notice .nightly-controls summary { min-height: 28px; display: inline-flex; align-items: center; }
+body[data-view="setup"] .patch-note-toggle { margin-top: 8px; min-height: 38px; padding: 6px 12px; }
+body[data-view="setup"] .patch-note-toggle small { display: none; }
+body[data-view="setup"] #editorSourceRegion .source-zone-body > p { margin: 10px 0 10px; font-size: 12px; line-height: 1.35; }
+body[data-view="setup"] .saturn-disc { width: 92px; height: 92px; margin: 10px auto 0; }
+body[data-view="setup"] .source-zone .card-feedback { min-height: 20px; padding-top: 6px; }
+body[data-view="setup"] #editorEntryRegion .workflow-status-strip { margin-top: 8px; padding: 5px 8px; }
+body[data-view="setup"] #editorEntryRegion .workflow-action-list { gap: 7px; margin-top: 8px; }
+body[data-view="setup"] #editorEntryRegion .workflow-action-item.is-skip { padding-top: 7px; margin-top: 1px; }
+body[data-view="setup"] #editorEntryRegion .workflow-action-desc { font-size: 11px; line-height: 1.3; }
+body[data-view="setup"] .saturn-mini-frame { transform: scale(0.84); transform-origin: top center; margin-top: 4px; margin-bottom: -18px; }
+
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+  body[data-view="setup"] .patch-section { padding: 8px 10px 14px; }
+  body[data-view="setup"] .patch-console { padding-bottom: 10px; border-radius: 14px 14px 18px 18px; }
+  body[data-view="setup"] .patch-console::after { margin-inline: 14px; padding-top: 6px; font-size: 8px; }
+  body[data-view="setup"] .saturn-fascia { min-height: 44px; padding: 10px 14px 8px; }
+  body[data-view="setup"] .patch-workspace { gap: 8px; padding: 0 10px 10px; }
+  body[data-view="setup"] .workflow-zone { padding: 12px 13px; }
+  body[data-view="setup"] #editorSourceRegion { padding-bottom: 12px; }
+  body[data-view="setup"] .saturn-disc { display: none !important; }
+  body[data-view="setup"] .saturn-mini-frame { display: none !important; }
+  body[data-view="setup"] #editorEntryRegion[data-session-ready="false"] { padding-block: 10px; }
+  body[data-view="setup"] #editorEntryRegion[data-session-ready="false"] .zone-heading { border-bottom: 0; padding-bottom: 0; }
+  body[data-view="setup"] #editorSourceRegion .source-zone-body > p { margin: 8px 0; text-align: left; }
+  body[data-view="setup"] .source-zone .card-feedback { min-height: 0; padding-top: 0; }
+  body[data-view="setup"] .nightly-notice .nightly-controls summary { min-height: 44px; display: inline-flex; align-items: center; }
+  body[data-view="setup"] .patch-note-toggle { min-height: 44px; }
+}
+
+/* Save view vertical tightening & single-line summary + collapsible compact storage budget. */
+body[data-view="save"] .patch-section { padding: 10px 12px 16px; }
+body[data-view="save"] .workflow-save { padding: 12px 14px; gap: 8px; }
+body[data-view="save"] #workflowSaveSummary {
+  font-size: clamp(11.5px, 3.1vw, 13.5px);
+  letter-spacing: -0.02em;
+  line-height: 1.35;
+}
+body[data-view="save"] .workflow-output-methods { font-size: 12px; line-height: 1.35; }
+body[data-view="save"] .save-auto-carryover { padding: 7px 10px; font-size: 12px; line-height: 1.35; }
+body[data-view="save"] .save-auto-carryover p { margin-bottom: 2px; }
+body[data-view="save"] .workflow-save-navigation { padding-top: 8px; margin-top: 0; gap: 6px 12px; }
+body[data-view="save"] .workflow-save-navigation .workflow-folder-save { min-height: 44px; padding: 6px 14px; }
+body[data-view="save"] .workflow-save .editor-intro { font-size: 11.5px; line-height: 1.35; }
+body[data-view="save"] .editor-storage-budget { margin: 4px 0 0; padding: 9px 11px; }
+body[data-view="save"] .editor-budget-heading { gap: 8px; }
+body[data-view="save"] .editor-budget-heading h4 { font-size: 13.5px; }
+body[data-view="save"] .editor-budget-heading button { min-height: 44px; padding: 6px 12px; font-size: 12.5px; }
+body[data-view="save"] .editor-storage-budget > p[role="status"] { margin: 4px 0 0; font-size: 12px; line-height: 1.35; }
+body[data-view="save"] .editor-budget-details { margin-top: 6px; border-top: 1px solid rgba(180, 201, 212, 0.22); padding-top: 5px; }
+body[data-view="save"] .editor-budget-details[hidden] { display: none; }
+body[data-view="save"] .editor-budget-details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #b4c9d4;
+  cursor: pointer;
+  list-style: none;
+}
+body[data-view="save"] .editor-budget-details > summary::-webkit-details-marker { display: none; }
+body[data-view="save"] .editor-budget-details > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 1.8px solid currentColor;
+  border-bottom: 1.8px solid currentColor;
+  transform: rotate(45deg);
+  margin-right: 2px;
+  flex: 0 0 auto;
+}
+body[data-view="save"] .editor-budget-details[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+body[data-view="save"] .editor-budget-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 5px 12px;
+  margin-top: 6px;
+}
+body[data-view="save"] .editor-budget-row { padding: 3px 0; gap: 2px; }
+body[data-view="save"] .editor-budget-row-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; min-width: 0; }
+body[data-view="save"] .editor-budget-row strong { font-size: 11px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body[data-view="save"] .editor-budget-row span { font-size: 10.5px; flex: 0 0 auto; white-space: nowrap; }
+body[data-view="save"] .editor-budget-row progress {
+  height: 5px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+body[data-view="save"] .editor-budget-row progress::-webkit-progress-bar {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+body[data-view="save"] .editor-budget-row progress::-webkit-progress-value {
+  background: #8ed566;
+  border-radius: 999px;
+}
+body[data-view="save"] .editor-budget-row progress::-moz-progress-bar {
+  background: #8ed566;
+  border-radius: 999px;
+}
+body[data-view="save"] .editor-budget-row[data-state="error"] progress::-webkit-progress-value { background: #ff7b6b; }
+body[data-view="save"] .editor-budget-row[data-state="error"] progress::-moz-progress-bar { background: #ff7b6b; }
+body[data-view="save"] .editor-budget-details #editorStorageNote { margin: 6px 0 0; font-size: 11px; color: #9eb6c3; line-height: 1.35; }
+body[data-view="save"] .editor-budget-details #editorStorageNote:empty { display: none; }
+@media (max-width: 760px), (max-width: 960px) and (max-height: 480px) {
+  body[data-view="save"] .editor-budget-grid { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+  body[data-view="save"] .editor-budget-details > summary { min-height: 44px; }
+  body[data-view="save"] .save-auto-carryover summary { min-height: 44px; display: flex; align-items: center; gap: 6px; list-style: none; }
+  body[data-view="save"] .save-auto-carryover summary::-webkit-details-marker { display: none; }
+  body[data-view="save"] .save-auto-carryover summary::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-right: 1.8px solid currentColor;
+    border-bottom: 1.8px solid currentColor;
+    transform: rotate(-45deg);
+    flex: 0 0 auto;
+  }
+  body[data-view="save"] .save-auto-carryover details[open] > summary::before { transform: rotate(45deg); }
+  body[data-view="save"] #workflowCopyHash,
+  body[data-view="save"] .workflow-save-navigation :is(button, a) { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+}

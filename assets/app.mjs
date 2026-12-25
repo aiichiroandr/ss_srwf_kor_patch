@@ -470,8 +470,8 @@ const elements = {
 
 const workflowSaveIntro = byId("workflowSaveIntro");
 const standardSaveIntro = workflowSaveIntro.textContent;
-const nightlySaveIntro = "원본은 바뀌지 않습니다. 저장한 BIN을 다시 열면 이어서 편집할 수 있습니다.";
-const scalarNightlySaveIntro = "원본은 바뀌지 않습니다. 저장한 BIN을 다시 열어 이어서 편집할 수 있습니다.";
+const nightlySaveIntro = "원본은 유지되며 저장한 BIN을 다시 열어 이어서 편집합니다.";
+const scalarNightlySaveIntro = "원본은 유지되며 저장한 BIN을 다시 열어 이어서 편집합니다.";
 
 // The editor's folder card. In editor mode it takes the place of the patcher's folder card (same position, same shape, one
 // button, one folder picker); only the wording differs. It has its own nodes so that a patch job that is still running while
@@ -1646,7 +1646,7 @@ elements.workflowSkipEditor.addEventListener("click", () => {
 byId("editorUpgradeFolderButton").addEventListener("click",()=>{void chooseUpgradeOriginal();});
 byId("nightlyFTrack").addEventListener("change",updateControls);
 elements.workflowSaveButton.addEventListener("click", exportEditorImage);
-const editorStorageUI=createEditorStorageUI({added:()=>addedAmounts(),root:elements.editorStorageBudget,status:byId('editorStorageStatus'),list:byId('editorStorageRows'),note:byId('editorStorageNote')});
+const editorStorageUI=createEditorStorageUI({added:()=>addedAmounts(),root:elements.editorStorageBudget,status:byId('editorStorageStatus'),list:byId('editorStorageRows'),note:byId('editorStorageNote'),details:byId('editorStorageDetails'),summary:byId('editorStorageSummary')});
 elements.editorStorageCheck.addEventListener('click',checkEditorStorage);
 elements.workflowFolderSave.addEventListener("click", saveWorkflowFolder);
 elements.workflowCopyHash.addEventListener("click", async () => {
@@ -3390,10 +3390,10 @@ function nightlySaveChanges(preparingNightly) {
     nightlySaveCount = {token, revision, total: nightlyEditsFrom("nightlyStock")?.length};
   }
   const current = fromEditor ? state.editorChangeCount : 0;
-  if (fromEditor && state.editorNightlyFull) return `${state.editorDisc?.kind === "personal" ? "저장된 편집 유지 · " : ""}이번 변경 ${current.toLocaleString()}건`;
+  if (fromEditor && state.editorNightlyFull) return `${state.editorDisc?.kind === "personal" ? "편집 유지 · " : ""}변경 ${current.toLocaleString()}건`;
   const total = fromEditor ? nightlySaveCount.total : 0;
-  const saved = total == null ? "저장본 편집 건수 확인 불가" : `저장본 편집 ${total.toLocaleString()}건(기본판 대비)`;
-  return `${saved} · 이번 변경 ${current.toLocaleString()}건`;
+  const saved = total == null ? "저장본 확인 불가" : `저장본 ${total.toLocaleString()}건`;
+  return `${saved} · 변경 ${current.toLocaleString()}건`;
 }
 
 function enterWorkflowSave({ setupReturnTarget = null } = {}) {
@@ -3545,14 +3545,14 @@ function syncModeUi() {
     elements.languageKorean.checked = state.workflowBaseKind !== "stock";
   }
   elements.workflowLanguageNote.textContent = pendingStock ? "원본 확인 중 · 적용 여부를 미리 선택하세요."
-    : !loaded ? "게임 파일을 연 뒤 한글 패치 적용 여부를 선택하세요."
-    : stock ? (korean ? editable ? "선택한 한글 패치를 적용한 뒤 편집하거나 바로 저장합니다." : "이전 승인 버전은 편집 없이 패치만 저장할 수 있습니다." : "한글 패치 없이 게임 데이터만 편집합니다.")
-    : "이 파일의 언어와 기존 변경값을 유지합니다. 한글화 여부를 바꾸려면 정품 원본을 다시 여세요.";
+    : !loaded ? "파일을 열면 한글화 여부를 선택할 수 있습니다."
+    : stock ? (korean ? editable ? "한글 패치 적용 후 편집하거나 바로 저장합니다." : "이전 버전은 편집 없이 패치만 저장합니다." : "한글 패치 없이 데이터만 편집합니다.")
+    : "파일 언어와 기존 변경값을 유지합니다.";
   elements.workflowOpenEditor.textContent = setupGameId === "srwf-final" ? "F완결편 롬 에디터 열기" : "F 롬 에디터 열기";
   elements.workflowOpenEditor.disabled = !loaded || busy || !editable;
   elements.workflowOpenEditorDesc.textContent = loaded && !editable
-    ? "이전 승인 버전은 편집을 지원하지 않습니다. 편집 없이 저장만 사용할 수 있습니다."
-    : "기체·파일럿·무기·맵 수치를 직접 편집합니다.";
+    ? "이전 승인 버전은 편집 미지원 (저장만 가능)"
+    : "기체·파일럿·무기·맵 수치 편집";
   const saveEntry = byId("saveEditorOpen");
   if (saveEntry) {
     saveEntry.textContent = setupGameId === "srwf-final" ? "F완결편 세이브 데이터 열기" : "F 세이브 데이터 열기";
@@ -3560,8 +3560,8 @@ function syncModeUi() {
     saveEntry.disabled = !loaded || busy || !editable;
     elements.saveEditorAction.hidden = saveEntry.hidden;
     elements.saveEditorOpenDesc.textContent = loaded && !editable
-      ? "이전 승인 버전에서는 세이브 편집을 열 수 없습니다."
-      : "카트리지 세이브의 레벨·자금·개조·파츠를 수정합니다.";
+      ? "이전 승인 버전은 세이브 편집 미지원"
+      : "세이브 레벨·자금·개조·파츠 편집";
   }
   const keepsCurrentEdits = workflowSaveKeepsCurrentEdits();
   const nightly=stockChoices && korean && state.release?.nightly === true;
@@ -3584,12 +3584,12 @@ function syncModeUi() {
     if(saveEntry)saveEntry.disabled=busy||(requireDonor&&!donorMatchesSize);
     elements.workflowOpenEditorDesc.textContent=(scalarNightly()?"이전 v0.4 빌드라 기체·파일럿·무기 수치와 이동 후 사용(P)만 편집합니다."
         +(mountedSoloEditor()?"":" 여기서 바꾼 수치는 F 편과, F에서 완결편으로 넘어간 뒤에는 적용되지 않습니다. 최신 v0.4에서는 모두 적용됩니다.")
-      :"기체·파일럿·무기·개조비·지형·맵 배치를 편집합니다.")
-      +((nightly&&state.release.solo)||mountedSoloEditor()?" F 연동도 에디터의 기타 탭에서 합니다.":"");
-    if(scalarNightly())elements.saveEditorOpenDesc.textContent="일반 저장의 자금·총 턴 수·파일럿 레벨과 경험치를 편집합니다.";
+      :"기체·파일럿·무기·개조비·지형·맵 배치 편집")
+      +((nightly&&state.release.solo)||mountedSoloEditor()?" (F 연동: 기타 탭)":"");
+    if(scalarNightly())elements.saveEditorOpenDesc.textContent="자금·총 턴·파일럿 레벨/경험치 편집";
   }
   if(nightly){
-    elements.workflowLanguageNote.textContent=state.release.solo&&!optionalFLinked()?"완결편 단독 BIN/CUE를 만듭니다. 폰트는 Mona12(c) 고정입니다.":"이 빌드는 F 연동 BIN/CUE를 만듭니다. 폰트는 Mona12(c) 고정입니다.";
+    elements.workflowLanguageNote.textContent=state.release.solo&&!optionalFLinked()?"완결편 단독 BIN/CUE · Mona12(c) 고정":"F 연동 BIN/CUE · Mona12(c) 고정";
     elements.workflowSessionBrief.textContent="F 완결편 정품 원본 · v0.4 Nightly";
     elements.workflowEditorHeading.textContent="3. 게임 데이터 편집";
   }
@@ -3609,16 +3609,16 @@ function syncModeUi() {
   // (see the EXPORT branch), so the wording follows the F link, not the release.
   const soloSession = (nightly && state.release.solo) || mountedSoloEditor();
   const nightlyKind = !soloSession ? "" : optionalFLinked() ? "F 연동 " : "완결편 단독 ";
-  const saveDestination = makesNightlyOutput ? `${nightlyKind}BIN/CUE를 만들어 ZIP으로 내려받습니다.` : "BIN/CUE 저장 단계로 이동합니다.";
+  const saveDestination = makesNightlyOutput ? `${nightlyKind}BIN/CUE ZIP 저장` : "BIN/CUE 저장 단계로 이동";
   elements.workflowSkipEditorDesc.textContent = upgradeCustom
     ? editorUpgradeCandidate.view?"추가 편집 없이 기존 값을 v0.4 단독판에 옮깁니다."+upgradeNeedText(editorUpgradeCandidate)
       :!editorUpgradeCandidate.update?`초기 v0.4 빌드라 최신 ${editorUpgradeCandidate.linked?"F 연동판":"단독판"}을 정품 원본으로 새로 만들어 바꾼 수치를 옮깁니다. 최신 빌드에서는 v0.3과 같은 항목을 모두 편집합니다.${upgradeNeedText(editorUpgradeCandidate)}`
       :`고른 BIN만으로 최신 ${editorUpgradeCandidate.linked?"F 연동판":"단독판"}${editorUpgradeCandidate.numbers.srw4Installed?"(제4차 기체 포함)":""}을 만들어 바꾼 수치를 옮깁니다. 최신 빌드에서는 v0.3과 같은 항목을 모두 편집합니다.`
     : loaded && !editable
-    ? "선택한 이전 버전 한글 패치의 BIN/CUE 저장 단계로 이동합니다."
+    ? "선택한 이전 버전 패치 저장 단계로 이동"
     : keepsCurrentEdits
-      ? `현재 편집한 변경 ${state.editorChangeCount.toLocaleString()}건을 포함한 ${saveDestination}`
-      : makesNightlyOutput ? saveDestination : "바로 저장하지 않고 BIN/CUE 저장 단계로 이동합니다.";
+      ? `변경 ${state.editorChangeCount.toLocaleString()}건 포함 · ${saveDestination}`
+      : makesNightlyOutput ? saveDestination : "편집 없이 BIN/CUE 저장 단계로 이동";
   const preparingNightly = pendingNightlyBuild();
   elements.workflowSaveButton.disabled = !loaded || busy || (preparingNightly && !state.release.solo && !donorMatchesSize) || state.editorDownloadUrls.length > 0;
   const creatingOutput = state.editorBusy && (state.editorOperation === "EXPORT" || optionalFJob?.exporting)
@@ -3634,7 +3634,7 @@ function syncModeUi() {
   elements.workflowFolderSave.disabled = busy;
   elements.workflowBackEditor.disabled = busy || (state.workflowDirectOutput && !state.release?.nightly) || (preparingNightly && !state.release.solo && !donorMatchesSize);
   elements.workflowBackSetup.disabled = busy;
-  const saveLanguage = preparingNightly ? (state.release.solo&&!optionalFLinked()?"v0.4 Nightly 한글 패치 · 완결편 단독":"v0.4 Nightly 한글 패치 · F 연동 예정") : editorOutputBaseText() + (
+  const saveLanguage = preparingNightly ? (state.release.solo&&!optionalFLinked()?"v0.4 Nightly · 완결편 단독":"v0.4 Nightly · F 연동 예정") : editorOutputBaseText().replace(/^v0\.4 Nightly 한글 패치(?=$| ·)/, "v0.4 Nightly") + (
     (!mountedSoloEditor()&&state.editorProvenance === "nightly-linked") || state.workflowDirectOutput && state.release?.nightly && !state.release.solo ? " · F 연동" : ""
   );
   const srw4 = state.editorProvenance === "nightly-linked" && (state.editorSrw4Connected || state.editorNightlySrw4
@@ -3766,8 +3766,8 @@ function canChooseEditorSource() {
 
 // 폴더 카드의 설명. 버전과 폰트는 박아 두지 않고 게임의 최신 공개 패치(고른 폰트)에서 읽는다. 문장마다 한 줄이다.
 function editorSourceHelpText() {
-  if (!state.fileSystemSupported) return "정품 원본·한글 패치본·개인 편집본을 고르세요. 여러 트랙은 CUE와 연결된 BIN을 함께 고르세요.\n결과는 새 파일로 다운로드합니다.";
-  return "정품 원본·한글 패치본·개인 편집본 폴더를 선택하세요.\n파일은 이 기기 안에서만 확인합니다.";
+  if (!state.fileSystemSupported) return "원본·패치·편집 파일 선택 (다중 트랙은 CUE·BIN 함께)";
+  return "원본·패치·편집 폴더 선택 (기기 안에서만 처리)";
 }
 
 const EDITOR_SOURCE_ZONE = Object.freeze({ idle: "active", working: "busy", ready: "complete", error: "error" });
@@ -11096,8 +11096,8 @@ function installWorkflowOutput(output, { zip = false } = {}) {
   }
   elements.workflowOutputMethods.textContent = zip
     ? output.companion ? output.companion.note
-      : `${state.fileSystemSupported ? "‘폴더에 저장’은 BIN과 CUE를 바로 저장합니다. " : ""}받은 ZIP을 풀면 같은 폴더에 BIN과 CUE가 들어 있습니다.`
-    : "‘폴더에 저장’은 두 파일을 함께 저장합니다. 다운로드로 받으려면 BIN과 CUE를 모두 받아 이름을 바꾸지 말고 같은 폴더에 두세요.";
+      : `${state.fileSystemSupported ? "‘폴더에 저장’ 또는 " : ""}ZIP 해제로 BIN·CUE를 같은 폴더에 저장`
+    : "‘폴더에 저장’ 또는 BIN·CUE를 같은 폴더에 저장";
   elements.editorDownloadActions.hidden = zip;
 }
 
