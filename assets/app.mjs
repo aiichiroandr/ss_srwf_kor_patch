@@ -47,7 +47,7 @@ import { screenFieldLimit, screenFieldOverflows } from './editor-fields.mjs?v=20
 import { unitsOfWeapon, weaponOwnership } from './editor-weapon-links.mjs?v=20261113-alicecopies1&h=561183bd';
 import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1&h=24640298';
 import { directoryForGame, editorDirectoryFromFiles, directDiscFiles, selectFolderDisc } from "./mixed-game-folder.mjs?v=20261113-alicecopies1&h=5227b069";
-import { createEditorLayout, PHONE_LAYOUT_QUERY } from "./editor-layout.mjs?v=20261113-alicecopies1&h=b9d843c8";
+import { createEditorLayout, PHONE_LAYOUT_QUERY } from "./editor-layout.mjs?v=20261113-alicecopies1&h=364cc95a";
 import { createEntityArtwork } from './editor-entity-art.mjs?v=20261113-alicecopies1&h=58141442';
 import { createSkillPagination } from "./editor-skill-pagination.mjs?v=20261113-alicecopies1&h=865661b7";
 import { gameplayHelp, fieldHelp } from "./editor-help.mjs?v=20261113-alicecopies1&h=f759111f";
@@ -124,8 +124,8 @@ import { createRewardEditor } from "./editor-reward-ui.mjs?v=20261113-alicecopie
 import { additionTexts, bringsAdditions, countAdditions, nightlyRoomText } from "./nightly-limits.mjs?v=20261113-alicecopies1&h=9b8e6229";
 import { buildSessionRequest, outputSwitchKey, outputSwitchRows, prepareSessionRows, sessionFieldsFor } from "./editor-session-rows.mjs?v=20261113-alicecopies1&h=9cfabd6d";
 import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=c9986c22";
-import { createScenarioEditor } from "./editor-scenario-ui.mjs?v=20261113-alicecopies1&h=de6ed53e";
-import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=880f80f1";
+import { createScenarioEditor } from "./editor-scenario-ui.mjs?v=20261113-alicecopies1&h=76857fd6";
+import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=1632ce4f";
 import { findPatchedEditorImage } from "./editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63";
 import { normalizeSelectedSource, normalizeSourceDirectory, discSetForExpectedSize } from "./disc-source.mjs?v=20261113-alicecopies1&h=d4fa8d62";
 import {

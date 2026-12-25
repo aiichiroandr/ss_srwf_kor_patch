@@ -1,6 +1,6 @@
 import {screenFieldLimit} from './editor-fields.mjs?v=20261113-alicecopies1&h=233bfe32';
 import { filterFields, filterField, gradeChoices, gradeText, filterValue, isValidCondition, matchesConditions, isValidBulkValue, planBulkEdit, applyBulkEdit, undoBulkEdit, MAX_EDITOR_CONDITIONS } from "./editor-filter.mjs?v=20261113-alicecopies1&h=b72de323";
-import { packMeasuredGroups } from "./editor-layout.mjs?v=20261113-alicecopies1&h=b9d843c8";
+import { packMeasuredGroups } from "./editor-layout.mjs?v=20261113-alicecopies1&h=364cc95a";
 import { criticalChoices, criticalPercentLabel, criticalValues } from "./editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4";
 
 const KINDS = ["unit", "pilot", "weapon"];
