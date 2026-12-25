@@ -790,11 +790,11 @@
     },
     "assets/pinned-images.mjs": {
       "bytes": 79453,
-      "sha256": "21552dc7cb1792c02b8ab5ca38e2d0ffe980dda2bf0d40e3e96579949f7b2a4c"
+      "sha256": "bf0cc1e08674b3342e061fb9dc31650d977c4fab93f82a2c2fef9afded88cca9"
     },
     "assets/pinned-proof.mjs": {
       "bytes": 3752,
-      "sha256": "f919743a9932965d125adb73eb09af3d61596a70be83885dda734c7e39f0642e"
+      "sha256": "b17c37d3014614a36a3c89aa7cf2e52ef7a9658319f3a698ee781bdbfa4ab4ad"
     },
     "assets/proven-files.mjs": {
       "bytes": 487,
