@@ -24,7 +24,7 @@ import {parsePackage,provenance} from './helpers/vcdiff-provenance.mjs';
 //    signature. The stored constant must equal the hash of the record, and
 //    every CRC that covers the edited blocks must still match.
 //
-// Golden lanes read SRWF_GOLDEN_NIGHTLY_DIR/linked.bin and linked-srw4.bin.
+// Golden lanes read SRWF_GOLDEN_NIGHTLY_DIR/linked.bin and linked4.bin.
 // The disc-free test follows the pinned bytes through the published package.
 const root=fileURLToPath(new URL('..',import.meta.url));
 const RAW=2352, C6X_LBA=258095, C6B_LBA=2835, EXT_LBA=274005, C6X_SIZE=0x1f000;
@@ -164,7 +164,7 @@ function check(image){
  assert.ok(c6x.subarray(0x94a0,0x94e0).equals(Buffer.concat([sha(raw),sha(record)])),'resident SHA pair');
 }
 const dir=process.env.SRWF_GOLDEN_NIGHTLY_DIR;
-for(const lane of ['linked','linked-srw4']){
+for(const lane of ['linked','linked4']){
  const image=dir&&join(dir,lane+'.bin');
  test(`golden Nightly ${lane}: resident block outside the battle buffers, B6AT constant and pins`,
   {skip:!image||!existsSync(image)},()=>check(image));

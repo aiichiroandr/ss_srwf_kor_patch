@@ -29,7 +29,7 @@ test('Nightly keeps previous clean F and Fourth-linked discs distinct and eligib
 });
 
 const dir=process.env.SRWF_GOLDEN_NIGHTLY_DIR;
-for(const lane of ['linked','linked-srw4']){
+for(const lane of ['linked','linked4']){
  const path=dir&&join(dir,lane+'.bin');
  test('golden Nightly '+lane+': movies, replay list, map and reinforcement guards',{skip:!path||!existsSync(path)},async()=>{
   const disc=await openAsBlob(path);
