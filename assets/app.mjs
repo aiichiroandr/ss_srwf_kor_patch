@@ -4602,10 +4602,13 @@ function dropEditorBuildAhead() {
   state.editorBuildAhead?.worker.terminate();
   state.editorBuildAhead = null;
 }
+// The patches of F v0.5 are 70 MB. Somebody on a phone's data who still changes the font or the release must not pay for two.
+const AHEAD_PATCH_MAX = 32 * 1024 * 1024;
 function loadEditorBuildPatchAhead() {
   const release = state.release, stock = state.workflowStockSelection?.blob;
   const key = release && state.availability === "ready" && stock instanceof Blob && stock.size === release.source.size
     && Boolean(state.editorSessionToken) && !state.editorBuild && !state.editorBuildWorker
+    && !(release.descriptor?.patchSize > AHEAD_PATCH_MAX)
     && (release.solo || !release.nightly || nightlyDonorSizeOk(activeNightlyDonor()?.size))
     && !(state.workflowDirectOutput && state.workflowOutput?.sha256 === release.target.sha256)
     && workflowPreparationAction() === "rebuild" ? releaseKey(release) : null;

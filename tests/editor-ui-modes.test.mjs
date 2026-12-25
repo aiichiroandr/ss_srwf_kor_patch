@@ -218,6 +218,13 @@ test("one public workflow opens a folder before choosing language, editing or sa
  assert.equal(byId("workflowSaveRegion").hidden,true);
 });
 
+test("a patch as large as those of F v0.5 is not fetched before a button asks for it",async()=>{
+ reset(); await openSession("stock",nativeView()); hooks.syncModeUi();
+ assert.ok(state.editorBuildAhead,"a small one is");
+ state.editorBuildAheadTried=null; state.release={...state.release,descriptor:{...state.release.descriptor,patchSize:69592331}}; hooks.updateControls();
+ assert.equal(state.editorBuildAhead,null); assert.equal(workerNamed("srwf-local-editor-build").terminated,true);
+});
+
 test("stock inspection does not patch or open the editing screen automatically",async()=>{
  reset(); await openSession("stock",nativeView()); hooks.syncModeUi();
  assert.equal(byId("editorEntryRegion").dataset.sessionReady,"true");
