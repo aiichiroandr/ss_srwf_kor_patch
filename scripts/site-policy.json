@@ -581,12 +581,12 @@
       "sha256": "2d188b5d99f68053d1dde93fb9a495070f4b20fc382c54eca08b7f4260ce402d"
     },
     "assets/editor-animation.mjs": {
-      "bytes": 14076,
-      "sha256": "1754f38ded64be84b470fc6d33efcee66c300a674102cd301757b80bce4630aa"
+      "bytes": 14126,
+      "sha256": "d7a827eea8d165483b772a7853db50a15fdeebcfe1388385003bfda677e8dc90"
     },
     "assets/editor-preview-resources.mjs": {
       "bytes": 6349,
-      "sha256": "21ca4e8354e484e8520e61b3ab3348c1000fb94ad9a79efdbd338d72ffe36f04"
+      "sha256": "afb65aae5ebc112b622d7f9298c7c839418b21f6bc6f1e780dd3dd8c0e96bad2"
     },
     "docs/RELEASE_ARCHIVE_20261128.json": {
       "bytes": 9369,

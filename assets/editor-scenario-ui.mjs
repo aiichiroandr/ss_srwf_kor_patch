@@ -1,4 +1,4 @@
-import { packMeasuredGroups, SHORT_SCREEN_QUERY, SIDEWAYS_PHONE_QUERY } from './editor-layout.mjs?v=20261113-alicecopies1&h=fd4d1ccf';
+import { packMeasuredGroups, SHORT_SCREEN_QUERY, SIDEWAYS_PHONE_QUERY } from './editor-layout.mjs?v=20261113-alicecopies1&h=59ab2f03';
 import {createScenarioPlacementList} from './editor-scenario-placement-list.mjs?v=20261113-alicecopies1&h=2ac76a23';
 import { createScenarioTilePicker } from './editor-scenario-tile-picker.mjs?v=20261113-alicecopies1&h=7567af04';
 import { paintTilePreview } from './editor-map-graphics.mjs?v=20261113-alicecopies1&h=a58980b1';

@@ -1,5 +1,5 @@
 import { GUIDE_SECTIONS } from "./user-guide-catalog.mjs?v=20261113-alicecopies1&h=241c3d5a";
-import { PHONE_LAYOUT_QUERY } from "./editor-layout.mjs?v=20261113-alicecopies1&h=fd4d1ccf";
+import { PHONE_LAYOUT_QUERY } from "./editor-layout.mjs?v=20261113-alicecopies1&h=59ab2f03";
 
 // Read the visible workflow only. The manual never changes the user's editor session or file selection.
 const CASES = new Set(["stock", "native", "patched", "personal"]);

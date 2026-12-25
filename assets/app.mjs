@@ -13,7 +13,7 @@ import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicec
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1&h=c079b3de';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=e3951a5c';
 import {PUBLIC_EDITOR_FEATURES} from './editor-public-features.mjs?v=20261113-alicecopies1&h=2b81fdf6';
-import {editorReviewSupport} from './editor-review-support.mjs?v=20261113-alicecopies1&h=66dda3c5';
+import {editorReviewSupport} from './editor-review-support.mjs?v=20261113-alicecopies1&h=e6a87b96';
 import {createMiscExamples} from './editor-misc-examples.mjs?v=20261113-alicecopies1&h=a9fc870e';
 import {decodeMapIcon} from './editor-map-icons.mjs?v=20261113-alicecopies1&h=4c8aee96';
 import {exSBeamCloneIds,freshExSBeamCloneIds} from './editor-exs-beam-ui.mjs?v=20261113-alicecopies1&h=bf899f39';
@@ -47,13 +47,13 @@ import { screenFieldLimit, screenFieldOverflows } from './editor-fields.mjs?v=20
 import { unitsOfWeapon, weaponOwnership } from './editor-weapon-links.mjs?v=20261113-alicecopies1&h=561183bd';
 import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1&h=24640298';
 import { directoryForGame, editorDirectoryFromFiles, directDiscFiles, selectFolderDisc } from "./mixed-game-folder.mjs?v=20261113-alicecopies1&h=5227b069";
-import { createEditorLayout, PHONE_LAYOUT_QUERY } from "./editor-layout.mjs?v=20261113-alicecopies1&h=364cc95a";
+import { createEditorLayout, PHONE_LAYOUT_QUERY } from "./editor-layout.mjs?v=20261113-alicecopies1&h=59ab2f03";
 import { createEntityArtwork } from './editor-entity-art.mjs?v=20261113-alicecopies1&h=58141442';
 import { createSkillPagination } from "./editor-skill-pagination.mjs?v=20261113-alicecopies1&h=865661b7";
 import { gameplayHelp, fieldHelp } from "./editor-help.mjs?v=20261113-alicecopies1&h=f759111f";
 import { eventFlagInfo } from "./editor-event-flags.mjs?v=20261113-alicecopies1&h=13edb206";
-import { animationChoices,animationDefaultPilot, createInlineAnimationPreview } from "./editor-animation.mjs?v=20261113-alicecopies1&h=9afd1c82";
-import {createPreviewResources} from './editor-preview-resources.mjs?v=20261113-alicecopies1&h=d6f54a49';
+import { animationChoices,animationDefaultPilot, createInlineAnimationPreview } from "./editor-animation.mjs?v=20261113-alicecopies1&h=1d5e54b4";
+import {createPreviewResources} from './editor-preview-resources.mjs?v=20261113-alicecopies1&h=9fdc469d';
 import {
   canStep,
   filterRecords,
@@ -124,8 +124,8 @@ import { createRewardEditor } from "./editor-reward-ui.mjs?v=20261113-alicecopie
 import { additionTexts, bringsAdditions, countAdditions, nightlyRoomText } from "./nightly-limits.mjs?v=20261113-alicecopies1&h=9b8e6229";
 import { buildSessionRequest, outputSwitchKey, outputSwitchRows, prepareSessionRows, sessionFieldsFor } from "./editor-session-rows.mjs?v=20261113-alicecopies1&h=9cfabd6d";
 import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=c9986c22";
-import { createScenarioEditor } from "./editor-scenario-ui.mjs?v=20261113-alicecopies1&h=76857fd6";
-import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=1632ce4f";
+import { createScenarioEditor } from "./editor-scenario-ui.mjs?v=20261113-alicecopies1&h=953d1474";
+import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=37e88c1d";
 import { findPatchedEditorImage } from "./editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63";
 import { normalizeSelectedSource, normalizeSourceDirectory, discSetForExpectedSize } from "./disc-source.mjs?v=20261113-alicecopies1&h=d4fa8d62";
 import {

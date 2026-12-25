@@ -1,5 +1,5 @@
-import {unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=1dcf3c30';
-import { PHONE_LAYOUT_QUERY } from './editor-layout.mjs?v=20261113-alicecopies1&h=fd4d1ccf';
+import {unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=a10473a4';
+import { PHONE_LAYOUT_QUERY } from './editor-layout.mjs?v=20261113-alicecopies1&h=59ab2f03';
 
 // A per-launch channel transfers browser-owned Blobs; no ROM URL or persistence.
 export function validateAnimationRuntime(descriptor) {
