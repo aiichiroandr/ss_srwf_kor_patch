@@ -1,8 +1,8 @@
-import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&h=821a2ce0';
+import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&h=d62408f5';
 import {findPatchedEditorImage} from './editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63';
 // Semantic transfer only: old disc offsets and compressed bytes are never copied.
-import {buildPreset,parsePreset,serializePreset,PRESET_TABLE_KEYS} from './editor-preset.mjs?v=20261113-alicecopies1&h=363d46b8';
-import {inspectMigrationImage,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
+import {buildPreset,parsePreset,serializePreset,PRESET_TABLE_KEYS} from './editor-preset.mjs?v=20261113-alicecopies1&h=44c79543';
+import {inspectMigrationImage,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=e0d0e9e3';
 import {constructUnitRow,unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=11931cbf';
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function extractMigrationPreset(base,edited){

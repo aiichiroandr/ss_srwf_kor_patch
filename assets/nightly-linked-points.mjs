@@ -10,7 +10,7 @@
 // length, so the lists cannot grow past the bank. That makes the room for the
 // new units; the rest of the file is not touched. Behind the lists' own length the
 // editor's format is named (SRWBAP0n): 7 with the beam pose, 5 without.
-import {locateIsoFiles,readCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
+import {locateIsoFiles,readCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=e0d0e9e3';
 import {BATTLE_HAND_POINTS,BATTLE_MUZZLE_POINTS_V5,BATTLE_MUZZLE_POINTS_V7} from './editor-battle-handpoints.mjs?v=20261113-alicecopies1&h=6566079f';
 import {dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';

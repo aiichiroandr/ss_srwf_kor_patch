@@ -2,8 +2,8 @@
 // This is not a claim about later story joins or other scenarios.
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {immutableBytesHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=fc1c851e';
-import {dataRecordOffsets} from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
-import {readReinforcementPairOptions,inspectReinforcementPairLocalRisks} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=45b07bb9';
+import {dataRecordOffsets} from './editor-core.mjs?v=20261113-alicecopies1&h=e0d0e9e3';
+import {readReinforcementPairOptions,inspectReinforcementPairLocalRisks} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=1c511ca9';
 // Each row carries its own proof-derived reserve. A caller cannot lower it.
 // F1 initialization precedes body34's remaining three C7/CA01 pairs.
 const F_PROFILES=Object.freeze([
@@ -21,6 +21,13 @@ const profileFor=(body,gameId)=>gameId==='srwf-f'?F_PROFILES.find(p=>p.physicalI
 export function reinforcementSourceCapacity(body,gameId){return profileFor(body,gameId)?.capacityRequirements;}
 const COMMON_HASH='b7175cfbe8e0dfef455cf8bf9eebd8798cf21fbffe9a0af08b78c340f3244c06';
 const TYPES_HASH='2efd8cb89d8abccd4b77128db6205128f519afd96b5ce8e18b58c2236a6185b5';
+const typeSignature=bytes=>Uint8Array.from(dataRecordOffsets(bytes,48).records.flatMap(r=>[r.recordIndex>>>8,r.recordIndex&255,bytes[r.start+7],bytes[r.start+8]&0x30]));
+// Everything the reinforcement readers take from the unit, pilot and weapon tables. Two sets of tables with the same
+// answer here read a scenario the same way, whatever else was edited in them.
+export function reinforcementTableEvidence(root,gameId){
+ const pairs=readReinforcementPairOptions(root,{gameId});
+ return JSON.stringify([root[0].bytes.length,sha256Hex(root[0].bytes),sha256Hex(typeSignature(root[27].bytes)),pairs.pilots,pairs.units]);
+}
 export function inspectReinforcementSourceProfile(body,gameId,root){
  const profile=profileFor(body,gameId);
  if(!profile||body.decoded?.length!==profile.length||root?.[0]?.bytes?.length!==72959)return null;
@@ -30,8 +37,7 @@ export function inspectReinforcementSourceProfile(body,gameId,root){
  const b=body.decoded;
  if(profile.entries.some(p=>b[p]>=profile.width||b[p+1]>=profile.height||!(b[p+6]<48||b[p+6]===255))||profile.joins.some(p=>(b[p+3]>>>1)<1||(b[p+3]>>>1)>99))return null;
  const bytes=root?.[27]?.bytes;if(!(bytes instanceof Uint8Array))return null;
- const table=dataRecordOffsets(bytes,48),signature=Uint8Array.from(table.records.flatMap(r=>[r.recordIndex>>>8,r.recordIndex&255,bytes[r.start+7],bytes[r.start+8]&0x30]));
- if(sha256Hex(signature)!==TYPES_HASH)return null;
+ if(sha256Hex(typeSignature(bytes))!==TYPES_HASH)return null;
  return profile;
 }
 

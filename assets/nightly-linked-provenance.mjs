@@ -3,7 +3,7 @@
 // everything else is compared byte by byte, and inside those files everything but
 // the editable values is compared after decoding. Switches are set back and units,
 // weapons and names that were added are undone first.
-import {dataRecordOffsets,editorDecodedMasks,readCdUserExtent,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
+import {dataRecordOffsets,editorDecodedMasks,readCdUserExtent,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=e0d0e9e3';
 import {normalizeDebugEntry} from './editor-debug-entry.mjs?v=20261113-alicecopies1&h=ddbe58f0';
 import {immutableBytesHash,immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=fc1c851e';
 import {normalizePilotLayout} from './editor-pilot-layout.mjs?v=20261113-alicecopies1&h=88dbc8a1';
@@ -11,12 +11,12 @@ import {normalizeUnitRestorations} from './editor-unit-restoration.mjs?v=2026111
 import {normalizeUnitStorage} from './editor-unit-storage.mjs?v=20261113-alicecopies1&h=363d8247';
 import {normalizeWeaponClones} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=452f3ad6';
 import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=635f74e8';
-import {shippedDictionaryImage} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=713b32fc';
-import {shippedFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=586e4b38';
+import {shippedDictionaryImage} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=0ae9f014';
+import {shippedFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=1df5bf6e';
 import {statModuleBytes} from './nightly-stat-tables.mjs?v=20261113-alicecopies1&h=3ac35100';
-import {pointListDigest,writePointLists} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=c3fc6a39';
-import {setIntermissionGrant,shippedGrantBodies,shippedSettingsImage} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=31cf6f44';
-import {linkedMapDigest,linkedScenarioDigest} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=be98e192';
+import {pointListDigest,writePointLists} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=cf422d9d';
+import {setIntermissionGrant,shippedGrantBodies,shippedSettingsImage} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=73e796c2';
+import {linkedMapDigest,linkedScenarioDigest} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=92ab3303';
 import {LINKED_TSR_BYTES,LINKED_FIXED_UNITS,aliceDigest,isShippedClone,isShippedUnit,linkedUnitStorage,storeLinkedTsr} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=3bb962e8';
 import {bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';

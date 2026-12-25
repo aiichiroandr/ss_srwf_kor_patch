@@ -1,4 +1,4 @@
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=e0d0e9e3';
 import {dictionaryAdditionsExecState,setDictionaryAdditionsExec} from './editor-dictionary-additions.mjs?v=20261113-alicecopies1&h=702e9913';
 export async function changeDictionaryAdditionImage(blob,{gameId,alice=false,units=false,signal}={}){
  if(gameId!=='srwf-final'||blob.size<8*1024*1024)return {outputBlob:blob,changedSectors:[]};

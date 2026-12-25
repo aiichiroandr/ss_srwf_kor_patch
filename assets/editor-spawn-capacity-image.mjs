@@ -1,9 +1,9 @@
 // Exact native-query overlay for personal editor images. This does not enable
 // a reinforcement event or relax any immutable-disc mask. The core inspector
 // can hash the normalized image using its existing accepted profile.
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=e0d0e9e3';
 import {spawnCapacityInfo} from './editor-spawn-capacity.mjs?v=20261113-alicecopies1&h=f6fad460';
-import {normalizeSpawnCapacityWithOverlays as normalizeSpawnCapacity,applySpawnCapacityWithOverlays as applySpawnCapacity} from './editor-native-overlays.mjs?v=20261113-alicecopies1&h=8230c92e';
+import {normalizeSpawnCapacityWithOverlays as normalizeSpawnCapacity,applySpawnCapacityWithOverlays as applySpawnCapacity} from './editor-native-overlays.mjs?v=20261113-alicecopies1&h=ec40fec1';
 
 // Discovery only; every matching image still needs exact file normalization
 // and the ordinary immutable-disc/TSR checks. This avoids opening EXEC in

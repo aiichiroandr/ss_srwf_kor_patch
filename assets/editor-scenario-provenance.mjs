@@ -1,13 +1,14 @@
 // Bounded decoded changes accompany the compressed carrier masks. A carrier
 // mask alone never authorizes scenario code, map headers or graphic-bank edits.
-import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=b2294d18';
-import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=6976fe85';
-import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=e1c6cd21';
+import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=7dfa5b9a';
+import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=de2534db';
+import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=ca867b67';
 import { immutableBytesHash } from './editor-provenance.mjs?v=20261113-alicecopies1&h=fc1c851e';
 import { Sha256 } from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=00a0112a';
-import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=5a26e478';
+import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=39ad3c0e';
+import { normalizeScenarioDialogues } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=2c08f627';
 
+import { reinforcementTableEvidence } from './editor-scenario-reinforcement-profile.mjs?v=20261113-alicecopies1&h=ee80b490';
 import {buildRegionContexts} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=7afce688';
 const digestJson = value => new Sha256().update(new TextEncoder().encode(JSON.stringify(value))).hex();
 export function mergeFullByteMasks(ranges) {
@@ -93,6 +94,40 @@ export function inspectScenarioScopes({ gameId, scenarioBytes, mapBytes, bankByt
   };
   const reinforcements=validateScenarioReinforcements(rawReinforcements,deployments);
   return { archive, rawArchive, rosterLevels:deployments.rosterLevels, dialogues:dialogue.dialogues, dialogueEdits:dialogue.dialogueEdits, dialogueCoverage:dialogue.dialogueCoverage, regionContexts:canonicalRegionContexts, deadlines, reinforcements, eventCriteria, eventPhases, maps, banks, deployments, scope, scenarioCarrierMasks, mapCarrierMasks };
+}
+
+// Reading the scenarios takes most of the time it takes to open a disc, and a save opens its result once or twice more to
+// check it. What inspectScenarioScopes returns depends on its input alone, so while a disc is open, another one whose
+// scenario files, maps and table evidence are the same to the byte gets that disc's answer. The digests are of the files
+// as they were just read from the new disc: any difference, in one byte, and it is read anew.
+const known = new Map(), derived = new WeakMap();
+async function scopesKey({ gameId, scenarioBytes, mapBytes, bankBytes, sectorMode, tables, scenarioLayout, glyphMap }) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle || !tables?.reinforcementRoot || typeof WeakRef !== 'function') return null;
+  let rest;
+  try {
+    const { reinforcementRoot, ...counts } = tables;
+    rest = JSON.stringify([gameId, sectorMode, scenarioLayout, counts, glyphMap ? [...glyphMap] : null, reinforcementTableEvidence(reinforcementRoot, gameId)]);
+  } catch { return null; }
+  const parts = await Promise.all([scenarioBytes, mapBytes, bankBytes, new TextEncoder().encode(rest)].map(bytes => subtle.digest('SHA-256', bytes)));
+  return parts.map(part => Array.from(new Uint8Array(part), byte => byte.toString(16).padStart(2, '0')).join('')).join('.');
+}
+export async function inspectScenarioScopesOnce(input) {
+  const key = await scopesKey(input), before = key && known.get(key)?.deref();
+  if (before) return before;
+  const inspected = inspectScenarioScopes(input);
+  if (key) {
+    for (const [name, ref] of known) if (!ref.deref()) known.delete(name);
+    known.set(key, new WeakRef(inspected));
+  }
+  return inspected;
+}
+// A further reading of the same inspection (its roster catalogue, its display rows), made once.
+export function derivedOnce(inspected, name, make) {
+  if (!derived.has(inspected)) derived.set(inspected, new Map());
+  const made = derived.get(inspected);
+  if (!made.has(name)) made.set(name, make());
+  return made.get(name);
 }
 
 export function scenarioRawMasks(files, inspected) {
