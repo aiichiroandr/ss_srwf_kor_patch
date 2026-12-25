@@ -6707,6 +6707,13 @@ body[data-view="editor"] .editor-tab-row > .editor-tab { min-height:32px; paddin
   .site-header .user-guide-open,
   .site-header .saturn-theme-toggle { padding-inline: 8px; font-size: 12px; }
 }
+@media (max-width: 400px) {
+  .site-header { padding-inline: 8px; gap: 5px; }
+  .site-header .brand-copy strong { font-size: 12.5px; letter-spacing: -0.03em; max-width: none; }
+  .site-header .header-status { gap: 4px; }
+  .site-header .saturn-theme-toggle { padding-inline: 5px; }
+  .site-header .user-guide-open { padding-inline: 6px; font-size: 11px; }
+}
 
 /* Keep Korean words intact on wrap across setup/save cards and progress banners. */
 body:is([data-view="setup"], [data-view="save"]) :is(p, span, strong, summary, li, dd, dt, h3, h4, button, a) {

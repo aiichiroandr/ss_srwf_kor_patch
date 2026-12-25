@@ -3392,7 +3392,7 @@ function nightlySaveChanges(preparingNightly) {
   const current = fromEditor ? state.editorChangeCount : 0;
   if (fromEditor && state.editorNightlyFull) return `${state.editorDisc?.kind === "personal" ? "편집 유지 · " : ""}변경 ${current.toLocaleString()}건`;
   const total = fromEditor ? nightlySaveCount.total : 0;
-  const saved = total == null ? "저장본 확인 불가" : `저장본 ${total.toLocaleString()}건`;
+  const saved = total == null ? "저장본 건수 모름" : `저장본 ${total.toLocaleString()}건`;
   return `${saved} · 변경 ${current.toLocaleString()}건`;
 }
 
@@ -11096,8 +11096,8 @@ function installWorkflowOutput(output, { zip = false } = {}) {
   }
   elements.workflowOutputMethods.textContent = zip
     ? output.companion ? output.companion.note
-      : `${state.fileSystemSupported ? "‘폴더에 저장’ 또는 " : ""}ZIP 해제로 BIN·CUE를 같은 폴더에 저장`
-    : "‘폴더에 저장’ 또는 BIN·CUE를 같은 폴더에 저장";
+      : "ZIP을 풀면 BIN과 CUE가 함께 들어 있습니다."
+    : "BIN과 CUE는 이름을 바꾸지 말고 같은 폴더에 두세요.";
   elements.editorDownloadActions.hidden = zip;
 }
 
