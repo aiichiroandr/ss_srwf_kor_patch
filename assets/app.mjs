@@ -6755,7 +6755,7 @@ function installEditorRows(view) {
   // adds them to it.
   byId('dictionaryPortraitLabel').textContent=view.nightlyFull===true?'인물사전에 숨은 주인공 8명 표시':'숨은 주인공 초상·추가 사전 항목 표시';
   byId('dictionaryPortraitNote').textContent=view.nightlyFull!==true?'완결편 BIN에 적용 · 기본은 꺼짐입니다. 저장된 파일럿 자료는 바뀌지 않습니다.'
-   :`인물사전 목록 끝에 기본 주인공 8명을 넣습니다. ${view.linkedDisc===true?'제4차 기체 7종과 ALICE 항목은 이 연동판에 이미 들어 있습니다.'
+   :`인물사전 목록 끝에 기본 주인공 8명을 넣고, 목록 맨 앞 내 주인공 항목의 얼굴이 다른 인물로 나오는 것을 바로잡습니다. ${view.linkedDisc===true?'제4차 기체 7종과 ALICE 항목은 이 연동판에 이미 들어 있습니다.'
     :'제4차 기체를 넣은 BIN에서는 로봇대도감에 그 기체도, ALICE를 등록한 BIN에서는 인물사전에 ALICE도 나옵니다. 사전 메뉴가 잠겨 있으면 위의 전체 열람을 함께 켜세요.'}`;
   syncOutputSwitchControls();
   state.editorDebugRows=view.gameId==='srwf-final'&&view.debugEntry?.available===true

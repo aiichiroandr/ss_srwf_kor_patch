@@ -7,6 +7,14 @@
 // "heroes": the shipped one plus the list wrapper that names the eight default
 // protagonists. The game's own catalog never lists them, on any version.
 //
+// The list always starts with the player's own protagonist and partner, pilots
+// 303 and 302. The game takes that page's portrait from the pilot record, and
+// with the first of the eight as protagonist the record of 303 says portrait 0,
+// which is another character. "heroes" therefore also carries a chooser that
+// passes the portrait of the protagonist the page describes. The switch as
+// first published had the list wrapper alone ("listed"); such a disc reads as
+// switched on and the next save completes it.
+//
 // Every form is rebuilt from the disc's own streams and must have its pinned
 // hash. File length, LBA, the overlays behind the window and TSR never change.
 import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=8cffa7f6';
@@ -24,7 +32,7 @@ export const NIGHTLY_DICTIONARY=Object.freeze({
   [0x8278c,0x06004cc8,s=>s.alice?0x2029f600:0x2029f200],
   [0x82790,0x06015ff4,()=>0x2029f240],
   [0x82824,0x06015ff4,()=>0x2029f240],
-  [0x8282c,0x06014860,()=>0x2029f500],
+  [0x8282c,0x06014860,s=>s.slots?0x2029fc80:0x2029f500],
   [0x825e0,0x06015ebc,()=>0x2029f980],
   [0x82b10,0x06004cc8,s=>s.units?0x2029f640:0x06004cc8],
   [0xb7fe0,0x06085b54,s=>s.heroes?(s.alice?0x2029fc18:0x2029fc10):s.alice?0x2029f8c0:0x06085b54],
@@ -36,8 +44,10 @@ function invalid(message='v0.4 도감의 연결 코드나 데이터가 확인된
 
 // EXEC ----------------------------------------------------------------------
 const value=(cell,state)=>state.enabled?cell[2](state):cell[1];
-const STATES=[{enabled:false,heroes:false,alice:false,units:false},
- ...[false,true].flatMap(heroes=>[false,true].flatMap(alice=>[false,true].map(units=>({enabled:true,heroes,alice,units}))))].map(Object.freeze);
+// heroes = the list wrapper, slots = the portrait chooser for pilots 303 and 302.
+const STATES=[{enabled:false,heroes:false,slots:false,alice:false,units:false},
+ ...[[false,false],[true,false],[true,true]].flatMap(([heroes,slots])=>[false,true].flatMap(alice=>[false,true].map(units=>({enabled:true,heroes,slots,alice,units}))))].map(Object.freeze);
+const formOf=state=>!state.enabled?'plain':!state.heroes?'shipped':state.slots?'heroes':'listed';
 export function nightlyDictionaryExecState(exec){
  if(!(exec instanceof Uint8Array)||exec.length!==EXEC_BYTES)return null;
  const v=dataView(exec);
@@ -113,14 +123,14 @@ function plainSections(sections,form,data){
  const [voice,persons,robots,lines]=sections,first=voice.slice(0,data.originalRaw[0]);dataView(first).setUint32(ALICE_CELL,4);
  return [first,persons.slice(0,data.originalRaw[1]),robots.slice(0,data.originalRaw[2]),lines];
 }
-// `bytes` may be in any of the three forms. The caller checks the hash.
+// `bytes` may be in any of the forms. The caller checks the hash.
 export async function composeNightlyDictionaryWindow(bytes,form,data=NIGHTLY_DICTIONARY_DATA,{signal,from='plain'}={}){
  const streams=splitWindow(bytes),plain=plainSections(streams.slice(0,4).map(decode),from,data);let next;
  if(form==='plain'){
   const stock=new Map(data.stockTokens.map(([i,recipe,last])=>[i,[base64UrlToBytes(recipe),last]]));
   next=[restoreCompressionRecipe(plain[0],...stock.get(0)),await pack(plain[1],signal),await pack(plain[2],signal),restoreCompressionRecipe(plain[3],...stock.get(3))];
  }else{
-  const persons=withTail(plain[1],data.persons,data);if(form==='heroes')put(persons,[data.heroList]);
+  const persons=withTail(plain[1],data.persons,data);if(form!=='shipped')put(persons,form==='heroes'?[data.heroList,data.slotPortrait]:[data.heroList]);
   next=await Promise.all([withAliceVoice(plain[0],data),persons,withTail(plain[2],data.robots,data),plain[3]].map(section=>pack(section,signal)));
  }
  return joinWindow([...next,...streams.slice(4)],data.windowBytes);
@@ -141,13 +151,13 @@ async function readImage(blob,{signal}={}){
  const [execBytes,slot]=await Promise.all([exec,window].map(file=>readCdUserExtent(blob,file.extentLba,file.byteLength,{signal})));
  const state=nightlyDictionaryExecState(execBytes),form=nightlyDictionaryWindowForm(slot);
  // A hook without the data it jumps into would run zeros; both must agree.
- if(!state||!form||state.heroes!==(form==='heroes')||state.enabled!==(form!=='plain')||!state.heroes&&form!==OFF[disc]
-  ||disc==='linked'&&!(state.alice&&state.units))return null;
+ if(!state||form!==formOf(state)||!state.heroes&&form!==OFF[disc]||disc==='linked'&&!(state.alice&&state.units))return null;
  return {disc,exec,execBytes,window,slot,state,form};
 }
+// `outdated` is present only on a disc that has the switch in its first form.
 export async function inspectNightlyDictionaryImage(blob,options={}){
  const image=await readImage(blob,options);
- return image?Object.freeze({available:true,enabled:image.state.heroes,alice:image.state.alice,units:image.state.units})
+ return image?Object.freeze({available:true,enabled:image.state.heroes,alice:image.state.alice,units:image.state.units,...(image.form==='listed'?{outdated:true}:{})})
   :Object.freeze({available:false,enabled:false});
 }
 // alice/units name what this very export really installs. The F-linked disc has
@@ -156,8 +166,8 @@ export async function changeNightlyDictionaryImage(blob,{enabled=false,alice=fal
  const image=await readImage(blob,{signal});
  if(!image){if(enabled)invalid();return {outputBlob:blob,changedSectors:[],previous:null};}
  const {disc,state}=image,previous=state,linked=disc==='linked';
- const want=enabled?{enabled:true,heroes:true,alice:linked||alice,units:linked||units}
-  :linked?{enabled:true,heroes:false,alice:true,units:true}:STATES[0];
+ const want=enabled?{enabled:true,heroes:true,slots:true,alice:linked||alice,units:linked||units}
+  :linked?{enabled:true,heroes:false,slots:false,alice:true,units:true}:STATES[0];
  const form=enabled?'heroes':OFF[disc],exec=setNightlyDictionaryExec(image.execBytes,want);
  let outputBlob=blob;const changedSectors=[];
  const write=async(file,bytes)=>{const r=await rewriteCdUserExtent(outputBlob,file,bytes,{signal});outputBlob=r.outputBlob;changedSectors.push(...r.changedSectors);};

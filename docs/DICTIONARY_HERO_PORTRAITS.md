@@ -95,3 +95,26 @@ Korean text, no disc bytes). The switch adds the eight default protagonists to
 the end of the person list and is off on the shipped discs. The F-linked discs
 already ship the entries of the seven imported forms and of ALICE; on a
 standalone disc those follow the units and the ALICE registration of the file.
+
+## v0.4: the protagonist's own page (2026-12-25)
+
+The person list starts with the player's protagonist (pilot 303) and partner
+(302). The detail header 0x06086608 takes their voice actor and text from the
+choice in the game state (`*0x060B8570`: +0x4D5/+0x4D6 for 303, +0x4D9/+0x4DA
+for 302) but the portrait from the face field of the pilot record in RAM
+(0x060867E4). With the first protagonist as the player's own, record 303 in
+RAM is a plain copy of the template record 304, whose face field is 0, the
+first portrait of FACE.BIN: the page shows that character's picture. The
+unpatched Japanese disc and every v0.4 disc with the switch off do the same.
+
+With the switch on, EXEC literal 0x0608682C now points at a chooser at
+0x2029FC80 (`scripts/build_dictionary_slot_portrait.py`, 96 bytes of DIC S1).
+For 303 and 302 it reads the choice the header reads and passes portrait
+0x131 + 2 * choice, the one the 304..318 pages show, then goes on to
+0x2029F500. Other pages are untouched. `tests/nightly-dictionary-portrait.test.mjs`
+runs it for every choice.
+
+The switch as first published had the list wrapper alone. Its window hash and
+cells stay known (`listed`): such a disc opens with the switch on, and any
+save that keeps it on writes the present form. With the switch off nothing on
+a disc changes.

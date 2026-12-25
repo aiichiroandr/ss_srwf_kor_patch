@@ -1,20 +1,23 @@
 // The v0.4 dictionary switch: the eight default protagonists in the person
-// list. The F-linked discs ship the unit and ALICE entries; on a standalone
-// disc they come with the switch.
+// list, and the player's own protagonist with a portrait of their own. The
+// F-linked discs ship the unit and ALICE entries; on a standalone disc they
+// come with the switch.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {asset,core,discBlob,have,inspectBlob,openDisc,reopen,requestFor,sessionOf} from './helpers/nightly-golden.mjs';
 
 const {NIGHTLY_DICTIONARY:N,composeNightlyDictionaryWindow,nightlyDictionaryExecState,nightlyDictionaryWindowForm,setNightlyDictionaryExec}=await asset('nightly-dictionary.mjs'),
  {NIGHTLY_DICTIONARY_DATA:D}=await asset('nightly-dictionary-data.mjs'),{writeDictionaryOutputSwitch}=await asset('editor-dictionary-options.mjs'),
- {planLinkedCarry}=await asset('nightly-linked-carry.mjs'),{SOLO_TERRAIN_BASE}=await asset('nightly-editor-profiles.mjs');
+ {planLinkedCarry}=await asset('nightly-linked-carry.mjs'),{SOLO_TERRAIN_BASE}=await asset('nightly-editor-profiles.mjs'),{hashNightlyBlob}=await asset('nightly-linked-trust.mjs');
 const invalid={code:'EDITOR_DICTIONARY_PORTRAIT_INVALID'};
 function stockExec(){const bytes=new Uint8Array(758232),view=new DataView(bytes.buffer);for(const [at,value] of [...N.queue,...N.cells])view.setUint32(at,value);return bytes;}
 
 test('every state of the nine EXEC cells reads back and is undone exactly; nothing else is accepted',()=>{
- const base=stockExec();
- for(const heroes of [false,true])for(const alice of [false,true])for(const units of [false,true]){
-  const want={enabled:true,heroes,alice,units},out=setNightlyDictionaryExec(base,want);
+ const base=stockExec(),seen=new Set();
+ // No list wrapper, the wrapper alone (as first published), the wrapper with the portrait chooser.
+ for(const [heroes,slots] of [[false,false],[true,false],[true,true]])for(const alice of [false,true])for(const units of [false,true]){
+  const want={enabled:true,heroes,slots,alice,units},out=setNightlyDictionaryExec(base,want);
+  seen.add(Buffer.from(out).toString('latin1'));
   assert.deepEqual({...nightlyDictionaryExecState(out)},want);
   assert.deepEqual(setNightlyDictionaryExec(out,{enabled:false}),base);
   for(const [at] of N.cells){
@@ -22,10 +25,11 @@ test('every state of the nine EXEC cells reads back and is undone exactly; nothi
    assert.equal(nightlyDictionaryExecState(bad),null);assert.throws(()=>setNightlyDictionaryExec(bad,want),invalid);
   }
  }
+ assert.equal(seen.size,12,'every state has cells of its own');
  for(const [at] of N.queue){const bad=base.slice();bad[at]^=1;assert.equal(nightlyDictionaryExecState(bad),null);}
 });
 test('the authored parts stay behind the stock text and never overlap',()=>{
- for(const segments of [[...D.persons,D.heroList],D.robots]){
+ for(const segments of [[...D.persons,D.heroList,D.slotPortrait],D.robots]){
   let end=D.tailStart;
   for(const [at,text] of [...segments].sort((a,b)=>a[0]-b[0])){assert.ok(at>=end);end=at+Buffer.from(text,'base64url').length;assert.ok(end<=D.sectionBytes);}
  }
@@ -39,24 +43,39 @@ test('a v0.4 save asks for the entries of what it really installs, and v0.3 code
 });
 
 const readWindow=async(name,disc)=>core.readCdUserExtent(await discBlob(name),N.extents[disc],D.windowBytes,{});
-test('the windows of both discs convert into each other byte for byte',{skip:!have('solo','linked')},async()=>{
+test('the windows of both discs and both forms of the switch convert into each other byte for byte',{skip:!have('solo','linked')},async()=>{
  const plain=await readWindow('solo','solo'),shipped=await readWindow('linked','linked');
  assert.equal(nightlyDictionaryWindowForm(plain),'plain');assert.equal(nightlyDictionaryWindowForm(shipped),'shipped');
- const forms={plain,shipped,heroes:await composeNightlyDictionaryWindow(plain,'heroes')};
+ const forms={plain,shipped,listed:await composeNightlyDictionaryWindow(plain,'listed'),heroes:await composeNightlyDictionaryWindow(plain,'heroes')};
+ for(const form of Object.keys(forms))assert.equal(nightlyDictionaryWindowForm(forms[form]),form);
  for(const from of Object.keys(forms))for(const to of Object.keys(forms))
   assert.deepEqual(await composeNightlyDictionaryWindow(forms[from],to,undefined,{from}),forms[to],`${from} -> ${to}`);
 });
 const save=(disc,extra)=>core.exportEditedImage(disc.session,requestFor(sessionOf(disc.view),extra),{});
+// What the site saved from each published disc while the switch had the list wrapper alone.
+const FIRST={solo:'cc00e76789cfbba8aab98e31ac5b9e45acf84cf91beb260777d65222aac3e780',solo4:'020cf6479041d83a23535b903f41b1c680f9d70f86b4388dfc01f210ed2314fe',
+ linked:'5b50b66660f2be27a8e77ba1e452017858e85efab2cfcf182dd227bcd9d7d4f0',linked4:'8c806398ba91ba9a9f8933e6861635f2f05775adf9d94ad95c42e4a80bf815b8'};
 for(const [name,has] of [['solo',{alice:false,units:false}],['solo4',{alice:false,units:true}],['linked',{alice:true,units:true}],['linked4',{alice:true,units:true}]]){
  test(`${name}: the hidden heroes are off as shipped and switch both ways`,{skip:!have(name)},async()=>{
   const disc=await openDisc(name),{available,enabled}=disc.view.dictionaryPortraits;
   assert.deepEqual({available,enabled},{available:true,enabled:false});
   const plain=await save(disc,{}),on=await save(disc,{dictionaryPortraits:true}),again=await reopen(on),state=again.view.dictionaryPortraits;
-  assert.deepEqual({enabled:state.enabled,alice:state.alice,units:state.units},{enabled:true,...has});
+  assert.deepEqual({...state},{available:true,enabled:true,...has});
   assert.equal((await save(again,{})).sha256,on.sha256,'a request without the switch keeps it on');
   assert.equal((await save(again,{dictionaryPortraits:false})).sha256,plain.sha256,'off gives the shipped dictionary back');
+  const {0:exec,dic}=await core.locateIsoFiles(on.outputBlob,undefined,['0','DIC.BIN']),window={...dic,byteLength:D.windowBytes};
+  // A disc saved while the switch had the list wrapper alone opens as switched on, and any save completes it.
+  const read=file=>core.readCdUserExtent(on.outputBlob,file.extentLba,file.byteLength,{}),cells=await read(exec);
+  let first=on.outputBlob;
+  for(const [file,bytes] of [[window,await composeNightlyDictionaryWindow(await read(window),'listed',undefined,{from:'heroes'})],[exec,setNightlyDictionaryExec(cells,{...nightlyDictionaryExecState(cells),slots:false})]])
+   first=(await core.rewriteCdUserExtent(first,file,bytes)).outputBlob;
+  assert.equal(await hashNightlyBlob(first),FIRST[name]);
+  const old=await inspectBlob(first);
+  assert.deepEqual({...old.view.dictionaryPortraits},{...state,outdated:true});
+  assert.equal((await save(old,{})).sha256,on.sha256,'a save that keeps the switch on installs the present form');
+  assert.equal((await save(old,{dictionaryPortraits:true})).sha256,on.sha256);
+  assert.equal((await save(old,{dictionaryPortraits:false})).sha256,plain.sha256,'and off gives the shipped dictionary back from there too');
   // Neither a hook without its data nor a stray byte of the data is a known state.
-  const {0:exec,dic}=await core.locateIsoFiles(on.outputBlob,undefined,['0','DIC.BIN']);
   for(const [file,at] of [[exec,N.cells[0][0]+3],[dic,D.windowBytes-1]]){
    const bytes=await core.readCdUserExtent(on.outputBlob,file.extentLba,file.byteLength,{});bytes[at]^=2;
    await assert.rejects(inspectBlob((await core.rewriteCdUserExtent(on.outputBlob,file,bytes)).outputBlob),{code:'EDITOR_CUSTOM_PROVENANCE'});

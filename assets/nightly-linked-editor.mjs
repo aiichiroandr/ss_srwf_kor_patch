@@ -200,7 +200,8 @@ export async function exportLinkedImage(session,request,options,core){
   ...(plan.points?[[plan.points.file,plan.points.after,plan.points.before]]:[]),
   ...(title?[[title.file,title.after,title.before]]:[]),
  ].filter(([,after,before])=>!same(after,before));
- const switched=plan.dictionaryPortraits!==session.dictionaryPortraits.enabled,set=settingsKey(plan.settings)!==settingsKey(session.linkedSettings);
+ // A disc with the dictionary switch in its first form is brought up to date by any save that keeps it on.
+ const switched=plan.dictionaryPortraits!==session.dictionaryPortraits.enabled||plan.dictionaryPortraits&&session.dictionaryPortraits.outdated===true,set=settingsKey(plan.settings)!==settingsKey(session.linkedSettings);
  if(!plan.tsrChanged&&!writes.length&&!switched&&!set)return Object.freeze({outputBlob:session.sourceBlob,size:session.sourceBlob.size,sha256:descriptor.targetSha256,
   bytesChanged:0,receipt:core.customOutputReceipt(descriptor.targetSha256,session)});
  let written=await core.writeEditedTsrImage(session,plan.stored,{...options,storageBudget:storageBudget(session,plan),preflightOnly:!plan.tsrChanged});
