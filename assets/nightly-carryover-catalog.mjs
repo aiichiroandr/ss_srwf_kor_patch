@@ -1,13 +1,13 @@
 import {LINKED_SRW4_HASH,HITFIX_SRW4_HASH,BADGEFIX_SRW4_HASH,LSONGFIX_SRW4_HASH,BATTLEFIX_SRW4_HASH,MOVIES_SRW4_HASH,CALVARY_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,nightlySrw4HasColorSlots,nightlySrw4HasUnitColors} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
-import {NIGHTLY_SRW4_COLOR_RAW_SHA256} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=cb18477f';
+import {NIGHTLY_SRW4_COLOR_RAW_SHA256} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=b1643f68';
 import {Sha256,sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {locateIsoFiles,readCdUserExtent,decompressTsr,decodeFramedLz,splitRootSegments,buildEditorRows}
-  from './editor-core.mjs?v=20261113-alicecopies1&h=ec4667f1';
+  from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
 import {readAlicePilot} from './editor-alice.mjs?v=20261113-alicecopies1&h=5e09df47';
 import {expandFinalInlineAuxiliary} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1&h=274c3cde';
 import {readWeaponNames} from './editor-weapon-names.mjs?v=20261113-alicecopies1&h=7d1d11ba';
-import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=8e0907eb';
-import {expandCompactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=584650da';
+import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=452f3ad6';
+import {expandCompactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=f8bf7d83';
 // Dedicated receiving catalog. It never registers an editor base,
 // returns a session, opens changed/derived Nightly media, or writes any disc.
 const parryF='2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004';
@@ -52,7 +52,7 @@ export async function readNightlyCarryoverCatalog(blob,{signal,expectSha256,veri
  let baseHash=targetHash;
  if(!NIGHTLY_HASHES.has(targetHash)){
   // Any other build, and an edited image of any, proves which one it is.
-  const {isReadFailure,proveNightlyBase}=await import('./nightly-migration.mjs?v=20261113-alicecopies1&h=f16632bb');
+  const {isReadFailure,proveNightlyBase}=await import('./nightly-migration.mjs?v=20261113-alicecopies1&h=0b7a7160');
   baseHash=await proveNightlyBase(blob,{signal}).then(({profile})=>profile.sha256,reason=>{
    signal?.throwIfAborted();
    if(isReadFailure(reason))throw reason;

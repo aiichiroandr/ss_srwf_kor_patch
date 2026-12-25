@@ -1,19 +1,19 @@
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=1f4ff5b8';
-import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=f9e4a1b6';
+import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=2fc13881';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=9a7b48bd';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=645879b1';
-import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=5137cb15';
-import {isBlockIdentity,pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1';
+import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=b437015c';
+import {isBlockIdentity,pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=fc1c851e';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=b1507baa';
-import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=f16632bb';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=cf2f5df6';
-import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=ec4667f1';
-import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=1b3d6e24';
+import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=0b7a7160';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=ac5c1b80';
+import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
+import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=dfca3369';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {isShippedUnit} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=24b96841';
-import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=a61ea44e';
+import {isShippedUnit} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=3bb962e8';
+import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=31cf6f44';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
-import {NIGHTLY_EDITOR_TARGETS,inspectNightlyEditorImage,nightlyEditorTargetFor} from './nightly-editor-trust.mjs?v=20261113-alicecopies1&h=2359894d';
+import {NIGHTLY_EDITOR_TARGETS,inspectNightlyEditorImage,nightlyEditorTargetFor} from './nightly-editor-trust.mjs?v=20261113-alicecopies1&h=7d168dfc';
 
 const sha=NIGHTLY.target.sha256;
 // Older builds and images the current build cannot vouch for: numbers only.
@@ -127,7 +127,7 @@ async function inspectScalarNightly(src,descriptor,hashed,{signal,onProgress}){
 // ends here already, for the same reason as at the patch itself.
 export async function loadNightlyUpdate(signal){
  try{
-  const [code,index]=await Promise.all([import('./nightly-old-upgrade.mjs?v=20261113-alicecopies1&h=5c897616'),import('./nightly-upgrades.mjs?v=20261113-alicecopies1&h=f285990f')]);
+  const [code,index]=await Promise.all([import('./nightly-old-upgrade.mjs?v=20261113-alicecopies1&h=83e4ce08'),import('./nightly-upgrades.mjs?v=20261113-alicecopies1&h=f285990f')]);
   return {...code,...index};
  }catch(cause){
   signal?.throwIfAborted();

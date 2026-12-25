@@ -1,8 +1,8 @@
 // Conditions inspect the current editor rows. Bulk edits use the preset planner's writer-domain checks;
 // no second binary writer and no game data. Unit/pilot and weapon grade encodings remain distinct.
-import { EDITOR_FIELD_BOUNDS, isFieldValueInBounds, isScreenFieldEditAllowed, screenFieldLimit } from "./editor-fields.mjs?v=20261113-alicecopies1&h=ad850e48";
+import { EDITOR_FIELD_BOUNDS, isFieldValueInBounds, isScreenFieldEditAllowed, screenFieldLimit } from "./editor-fields.mjs?v=20261113-alicecopies1&h=002b3fb5";
 import { GRADE_CHOICES, WEAPON_GRADE_CHOICES, gradeLabel, weaponGradeLabel, splitWeaponTerrain, joinWeaponTerrain } from "./editor-grades.mjs?v=20261113-alicecopies1&h=25031ff9";
-import { planPresetApplication, applyPresetPlan } from "./editor-preset.mjs?v=20261113-alicecopies1&h=04d9aaf9";
+import { planPresetApplication, applyPresetPlan } from "./editor-preset.mjs?v=20261113-alicecopies1&h=363d46b8";
 import { criticalChoices, criticalValues } from "./editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4";
 
 const TYPES = ["unit", "pilot", "weapon"];

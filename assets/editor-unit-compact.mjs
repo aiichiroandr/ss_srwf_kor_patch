@@ -4,7 +4,7 @@
 // records below Final's 2028d000 CD-sector reserve. Active units remain independent.
 // The small footer retains the logical pointer table for lossless reopening;
 // the existing provenance normalizers still authenticate that logical layout.
-import {unusedUnitFillerTest} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=3f9ff0a4';
+import {unusedUnitFillerTest} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=83aea01b';
 import {writeRelative32,requireTsrRuntimeSize,tsrRuntimeLimit,tsrHistoricalStorageLimit} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
 import {bytesEqual as equal,bytesToHex,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 const MAGIC=new TextEncoder().encode('SRUCMP01'),MAGIC_F=new TextEncoder().encode('SRUCMP02'),MAGIC_FINAL=new TextEncoder().encode('SRUCMP03'),MAGIC_SPLIT_OLD=new TextEncoder().encode('SRUCMP04'),MAGIC_SPLIT=new TextEncoder().encode('SRUCMP05'),FOOTER=32,SPLIT_FOOTER=40;

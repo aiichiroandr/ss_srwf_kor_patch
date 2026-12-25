@@ -3,8 +3,8 @@
 // E9, saved resume, roots and all other script bytes. Carrier/provenance checks
 // must still authenticate the fully normalized source against its profile.
 import { ownData, ownDataCopy as dataCopy, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import { compileObjectiveBranches } from './editor-scenario-objectives.mjs?v=20261113-alicecopies1&h=b1cc7e41';
-import { encodeObjectiveRule, decodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=689bb12b';
+import { compileObjectiveBranches } from './editor-scenario-objectives.mjs?v=20261113-alicecopies1&h=576a4eff';
+import { encodeObjectiveRule, decodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=2a635918';
 import { bytesEqual as same, dataView as viewOf, scenarioRootOffsets as rootsOf, sha256Digest as digest } from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 
 export const EVENT_CRITERIA_FIELDS=Object.freeze(['eventJoin','eventRule1','eventRule2','eventRule3']);

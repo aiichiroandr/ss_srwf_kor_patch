@@ -17,7 +17,7 @@
 //
 // Every form is rebuilt from the disc's own streams and must have its pinned
 // hash. File length, LBA, the overlays behind the window and TSR never change.
-import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=ec4667f1';
+import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
 import {restoreCompressionRecipe} from './editor-compression-recipe.mjs?v=20261113-alicecopies1&h=e3910f0a';
 import {base64UrlToBytes,bytesEqual,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';

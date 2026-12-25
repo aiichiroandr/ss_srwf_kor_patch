@@ -5,7 +5,7 @@
 // is read once for its CRC-32, as before.
 import {Crc32,blobCrc32,noteBlobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
 import {blockCrcsOf,joinCrc32,noteBlockCrcs} from './crc32-join.mjs?v=20261113-alicecopies1&h=211325ac';
-import {UNHASHED_IMAGE,imageDigestOf,lineOf,localImageId,sameInSectors} from './editor-provenance.mjs?v=20261113-alicecopies1&h=c1e4c795';
+import {UNHASHED_IMAGE,imageDigestOf,lineOf,localImageId,sameInSectors} from './editor-provenance.mjs?v=20261113-alicecopies1&h=fc1c851e';
 import {noteProven,provenAs} from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 

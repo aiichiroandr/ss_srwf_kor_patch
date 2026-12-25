@@ -1,6 +1,6 @@
 // Exact IP/EXEC overlay for a local personal image. Strip it before the
 // existing capacity overlay / whole-disc verification; no mask is widened.
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=ec4667f1';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=f7b379e5';
 import {normalizeAliceCrewNative,applyAliceCrewNative,ALICE_CREW_NATIVE} from './editor-alice-crew-native.mjs?v=20261113-alicecopies1&h=dcad1c99';
 export async function hasAliceCrewImage(blob,gameId){
  if(gameId!=='srwf-final')return false;

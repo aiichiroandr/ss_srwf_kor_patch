@@ -6,7 +6,7 @@
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
 import { planUnitLoadouts } from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
 import { weaponsOfUnit } from './editor-weapon-links.mjs?v=20261113-alicecopies1&h=561183bd';
-import {createUnitRestorationStorage,appendConstructedUnitTable,readUnitRestorationPrefix} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=3f9ff0a4';
+import {createUnitRestorationStorage,appendConstructedUnitTable,readUnitRestorationPrefix} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=83aea01b';
 import {writeRelative32} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
 
 const write32 = (bytes, at, value) => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).setInt32(at, value);

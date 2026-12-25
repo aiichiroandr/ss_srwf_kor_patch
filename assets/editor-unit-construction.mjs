@@ -1,7 +1,7 @@
 // The artwork remains on the user's disc. Specifications start from a known
 // unit in that same session; these are not recovered original unused specs.
 import {UNIT_WEAPON_FIELDS,unitWeaponFields,planUnitWeaponAdditions} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
-import {createWeaponCloneRow,cancelWeaponClone} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=8e0907eb';
+import {createWeaponCloneRow,cancelWeaponClone} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=452f3ad6';
 import {unitAbilityLocks} from './editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88';
 // Record ids were checked independently in accepted F v0.5 / Final v0.3.
 // These are configurations using existing shared weapons, not recovered F specs.

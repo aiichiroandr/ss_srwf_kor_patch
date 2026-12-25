@@ -1,6 +1,6 @@
 import {createWeaponNameControl} from './editor-name-control.mjs?v=20261113-alicecopies1&h=4530daef';
 import {createWeaponDialogueSource} from './editor-weapon-dialogue-ui.mjs?v=20261113-alicecopies1&h=fe543c71';
-import {EDITOR_FIELD_BOUNDS,EDITOR_SCREEN_FIELD_LIMITS,isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=ad850e48';
+import {EDITOR_FIELD_BOUNDS,EDITOR_SCREEN_FIELD_LIMITS,isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=002b3fb5';
 import {criticalChoices,criticalValues,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4';
 import {WEAPON_GRADE_CHOICES,TERRAIN_SCREEN_ORDER,TERRAIN_LABELS,splitWeaponTerrain,joinWeaponTerrain} from './editor-grades.mjs?v=20261113-alicecopies1&h=25031ff9';
 

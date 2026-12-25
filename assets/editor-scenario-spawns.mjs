@@ -1,11 +1,11 @@
 // SP04 production writes require the exact source profile and local candidate
 // exclusions; the standalone byte codec never grants those permissions.
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import { compilePendingAllyReinforcementProgram } from './editor-scenario-reinforcement-program.mjs?v=20261113-alicecopies1&h=90435f2c';
-import { readReinforcementPairOptions } from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=a9784eed';
-import { regionContextFor, regionContextOf, regionContextDigest } from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=f4f42970';
+import { compilePendingAllyReinforcementProgram } from './editor-scenario-reinforcement-program.mjs?v=20261113-alicecopies1&h=9ace5589';
+import { readReinforcementPairOptions } from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=45b07bb9';
+import { regionContextFor, regionContextOf, regionContextDigest } from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=7afce688';
 import { bytesEqual as equal, dataView as view, sha256Digest as digest } from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
-import {inspectReinforcementSourceProfile,readScenarioReinforcementCandidates,reinforcementSourceCapacity} from './editor-scenario-reinforcement-profile.mjs?v=20261113-alicecopies1&h=5b40f635';
+import {inspectReinforcementSourceProfile,readScenarioReinforcementCandidates,reinforcementSourceCapacity} from './editor-scenario-reinforcement-profile.mjs?v=20261113-alicecopies1&h=6584630c';
 import { EDITOR_SPAWN_CAPACITY_INFO } from './editor-spawn-capacity.mjs?v=20261113-alicecopies1&h=f6fad460';
 const MAGIC=Uint8Array.of(83,82,87,70,83,80,48,49),TRAILER=32;
 const OLD_CODEC_MAGIC=Uint8Array.of(83,82,87,70,83,80,48,50),OLD_CODEC_TRAILER=160;
