@@ -14,6 +14,7 @@
   "files": [
     "NOTICE.md",
     "assets/app.mjs",
+    "assets/crc32-join.mjs",
     "assets/crc32.mjs",
     "assets/disc-source.mjs",
     "assets/editor-alice-art.mjs",
@@ -365,6 +366,9 @@
     "assets/patch-notes/v0-1-turn-end-before.png",
     "assets/patch-worker-v3.mjs",
     "assets/patch-worker.mjs",
+    "assets/pinned-images.mjs",
+    "assets/pinned-proof.mjs",
+    "assets/proven-files.mjs",
     "assets/release-notes.mjs",
     "assets/runtime-panel-frame.svg",
     "assets/saturn-theme.css",
@@ -783,6 +787,22 @@
     "patches/srwf-final-v0-4-nightly-up-linked4.srwfp": {
       "bytes": 47821,
       "sha256": "b249ad3eb83cef2fa06f3540998e1d7ccdfb69d08472b1ea1cc0e2d393c3c96a"
+    },
+    "assets/pinned-images.mjs": {
+      "bytes": 79453,
+      "sha256": "21552dc7cb1792c02b8ab5ca38e2d0ffe980dda2bf0d40e3e96579949f7b2a4c"
+    },
+    "assets/pinned-proof.mjs": {
+      "bytes": 3752,
+      "sha256": "f919743a9932965d125adb73eb09af3d61596a70be83885dda734c7e39f0642e"
+    },
+    "assets/proven-files.mjs": {
+      "bytes": 487,
+      "sha256": "3b3c160c3d598167f6d6f812cbb55dc2635884bfe6b9e477383bcb60c3eb5822"
+    },
+    "assets/crc32-join.mjs": {
+      "bytes": 971,
+      "sha256": "0d1721d5b2111519dac4abe0d07e268e704788fac416528e5a0dc8848404cb60"
     }
   },
   "runtimeSets": [],
