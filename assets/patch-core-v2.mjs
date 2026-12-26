@@ -9,6 +9,7 @@ import {
   changedBlockBytes,
   createBlockHasher,
   createSparseCaptureWriter,
+  digestPatch,
   hexFromBytes,
   inflateZlib,
   isBlobLike,
@@ -21,12 +22,11 @@ import {
   readSafeU64,
   reportProgress,
   reportProgressAfterCommit,
-  sha256Hex,
   throwIfAborted,
   usableBlockPins,
   withBlockPins,
   writeWithAbort,
-} from './patch-core.mjs?v=20261113-alicecopies1&h=9e965855';
+} from './patch-core.mjs?v=20261113-alicecopies1&h=92042dcd';
 
 // srwf.sparse-byte-delta.v2 (magic SRWFKP2\0): 결과가 고정 원본보다 **클 때만** 쓰는
 // 공개 형식이다. 크기가 같은 결과는 계속 v1(SRWFKP1)만 쓴다. 규칙은
@@ -130,7 +130,7 @@ function parseRecordsV2(body, header) {
     if (kind !== RECORD_KIND.REPLACE && kind !== RECORD_KIND.COPY && kind !== RECORD_KIND.LITERAL) {
       fail('UNKNOWN_RECORD_KIND', `Record ${index} has unknown kind ${kind}`);
     }
-    const offset = readSafeU64(view, position + 1, `Record ${index} offset`);
+    const offset = readSafeU64(view, position + 1, index);
     const length = view.getUint32(position + 9, false);
     positions[index] = position;
     kinds[index] = kind;
@@ -242,7 +242,7 @@ function parseRecordsV2(body, header) {
     kindOf: (index) => kinds[index],
     offsetOf,
     lengthOf,
-    at(index) {
+    at(index, includeDigest = true) {
       if (index < 0 || index >= positions.length) return undefined;
       const start = positions[index] + RECORD_PREFIX_SIZE;
       const kind = kinds[index];
@@ -253,7 +253,7 @@ function parseRecordsV2(body, header) {
           kind,
           offset,
           length,
-          preimageSha256: hexFromBytes(body.subarray(start, start + 32)),
+          preimageSha256: includeDigest ? hexFromBytes(body.subarray(start, start + 32)) : undefined,
           targetBytes: body.subarray(start + 32, start + 32 + length),
         };
       }
@@ -263,7 +263,7 @@ function parseRecordsV2(body, header) {
           offset,
           length,
           sourceOffset: Number(view.getBigUint64(start, false)),
-          sourceSha256: hexFromBytes(body.subarray(start + 8, start + 40)),
+          sourceSha256: includeDigest ? hexFromBytes(body.subarray(start + 8, start + 40)) : undefined,
         };
       }
       return {
@@ -283,8 +283,9 @@ function parseRecordsV2(body, header) {
  * `format: "srwf.sparse-byte-delta.v2"`. An eight-key v1 descriptor is a
  * format mismatch, never a silent fallback.
  */
-export async function parsePatchV2(value, descriptor) {
+export async function parsePatchV2(value, descriptor, checkDownload = null) {
   const bytes = await ownPatchBytes(value);
+  const downloadedHash = typeof checkDownload === 'function' ? await digestPatch(bytes, checkDownload) : null;
   if (bytes.byteLength < PATCH_V2_HEADER_SIZE) {
     fail('TRUNCATED_HEADER', `Patch is shorter than the ${PATCH_V2_HEADER_SIZE}-byte v2 header`);
   }
@@ -343,7 +344,7 @@ export async function parsePatchV2(value, descriptor) {
     fail('TRUNCATED_RECORD', 'Declared body size is too small for the declared records');
   }
 
-  const patchSha256 = sha256Hex(bytes);
+  const patchSha256 = downloadedHash ?? await digestPatch(bytes);
   checkDescriptorV2(descriptor, {
     patchSize: bytes.byteLength,
     patchSha256,
@@ -581,7 +582,7 @@ async function applyPatchV2Checked(blob, writable, parsedPatch, { onProgress, si
     reportProgress(onProgress, 'apply', 0, targetSize, { writtenBytes: 0 });
     let cursor = 0;
     for (let index = 0; index < records.length; index += 1) {
-      const record = records.at(index);
+      const record = records.at(index, pins === null);
       if (cursor < record.offset) {
         if (record.offset > sourceSize) {
           fail('INTERNAL_RECORD_STATE', `Record ${index} leaves an uncovered extension gap`);
@@ -745,7 +746,7 @@ function assembleDownloadPartsV2(blob, parsedPatch, records, windows) {
         position = gapEnd;
         continue;
       }
-      const record = records.at(recordIndex);
+      const record = records.at(recordIndex, false);
       if (record.kind !== RECORD_KIND.COPY) {
         fail('DOWNLOAD_ASSEMBLY_INVALID', 'A carried record lies outside its capture window');
       }
@@ -782,15 +783,19 @@ function renderRecordsV2(blob, parsedPatch, records) {
     const bytes = new Uint8Array(end - start);
     // One read for everything the result keeps from the same place, not one for each gap between records.
     if (!own && start < sourceSize) own = new Uint8Array(await blob.slice(start, Math.min(end, sourceSize)).arrayBuffer());
-    const fromSource = async (from, to, at) => {
+    // Most gaps use the block in hand. Only a COPY from another block
+    // needs a read and an asynchronous wait.
+    const fromSource = (from, to, at) => {
       if (to > sourceSize) fail('DOWNLOAD_ASSEMBLY_INVALID', 'An uncovered target range lies beyond the source');
       if (own && from >= start && to <= start + own.byteLength) {
         bytes.set(own.subarray(from - start, to - start), at);
         return;
       }
-      const piece = new Uint8Array(await blob.slice(from, to).arrayBuffer());
-      if (piece.byteLength !== to - from) fail('BAD_BLOB_STREAM', 'Source Blob returned a short read');
-      bytes.set(piece, at);
+      return blob.slice(from, to).arrayBuffer().then((buffer) => {
+        const piece = new Uint8Array(buffer);
+        if (piece.byteLength !== to - from) fail('BAD_BLOB_STREAM', 'Source Blob returned a short read');
+        bytes.set(piece, at);
+      });
     };
     let low = 0;
     let high = records.length;
@@ -804,15 +809,17 @@ function renderRecordsV2(blob, parsedPatch, records) {
       const offset = index < records.length ? records.offsetOf(index) : Infinity;
       if (offset > position) {
         const gapEnd = Math.min(end, offset);
-        await fromSource(position, gapEnd, position - start);
+        const wait = fromSource(position, gapEnd, position - start);
+        if (wait) await wait;
         position = gapEnd;
         if (position >= end) break;
       }
-      const record = records.at(index);
+      const record = records.at(index, false);
       const to = Math.min(end, record.offset + record.length);
       if (record.kind === RECORD_KIND.COPY) {
         const from = record.sourceOffset + (position - record.offset);
-        await fromSource(from, from + (to - position), position - start);
+        const wait = fromSource(from, from + (to - position), position - start);
+        if (wait) await wait;
       } else {
         bytes.set(record.targetBytes.subarray(position - record.offset, to - record.offset), position - start);
       }

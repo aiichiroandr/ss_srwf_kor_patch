@@ -1,9 +1,8 @@
 import {Crc32,noteBlobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
 import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
 import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=ee63d0bc';
-import {locateIsoFiles} from './editor-core.mjs?v=20261113-alicecopies1&h=749798b6';
 import {Sha256,pauseForMessages} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=a17fa58d';
+import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=3064b57c';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
@@ -104,6 +103,7 @@ export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null,ve
  if(!Object.hasOwn(LINKED_NIGHTLY_TARGETS,sha256)||(expectSha256!==null&&expectSha256!==sha256))
   throw Object.assign(Error('검증된 미편집 Nightly BIN이 아닙니다. 이전판·단독판·편집본을 기준 BIN으로 사용할 수 없습니다.'),
    expectSha256===null?{code:'NIGHTLY_BASE_UNKNOWN',sha256}:{});
+ const {locateIsoFiles}=await import('./editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d');
  const files=await locateIsoFiles(blob,signal,['TSR.BIN','FACE.BIN','KOM.PAC','ZZFCAMP.DAT']);
  const geometry=[['tsr',886,215040,20,1528,1],['zzfcamp.dat',255061,2831484,20,1616,2]];
  for(const [key,lba,length,recordLba,recordOffset,mode] of geometry){

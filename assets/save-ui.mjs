@@ -1,22 +1,35 @@
+import {unitConstructionPreset,UNIT_CONCEPTS,CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=665837cc';
 import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1&h=c079b3de';
 import {canAddSavePilots} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=e3951a5c';
 import { createUpgradeBar } from './save-upgrade-bar.mjs?v=20261113-alicecopies1&h=72957d5c';
 import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1&h=24640298';
 import { SAVE_SCALAR_RULES, requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&h=847af239';
 import { saveSummary, saveHeroName } from './save-metadata.mjs?v=20261113-alicecopies1&h=9b3d54dc';
-import { openSave } from './save-core.mjs?v=20261113-alicecopies1&h=ff0fa108';
+import { openSave } from './save-core.mjs?v=20261113-alicecopies1&h=0e51d28b';
 import { pageItems,fitPages } from './save-pages.mjs?v=20261113-alicecopies1&h=43e62d7c';
 import { SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName } from './save-names.mjs?v=20261113-alicecopies1&h=ac8cda21';
-import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
+import { saveUnitGroup, fourthSaveRoster } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=274fcc68';
 import { buildSaveZip } from './save-zip.mjs?v=20261113-alicecopies1&h=13bfc0c2';
 
 const COMMON_NUMBER_INPUTS=Object.freeze({money:'saveMoney',totalTurns:'saveTotalTurns'});
+
+// A filler is not the machine in the save. Keep these display hints separate
+// from editable ROM rows and require an actual matching slot in the save.
+export function fourthSaveReference(c,saved,id){
+  if(!Number.isInteger(id)||id<430||id>436||c.gameId!=='srwf-final'||saved?.gameId!==c.gameId)return null;
+  const ids=new Set(saved.units.map(u=>u.id));
+  if(!ids.has(id))return null;
+  const unit=c.units?.find(u=>u.recordIndex===id);
+  if(unit&&unit.recordKind!=='unused-filler')return null;
+  const preset=fourthSaveRoster(saved.gameId,ids,c.units)?.[id];
+  return preset?unitConstructionPreset(preset):null;
+}
 
 export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,prepareGameBundle}={}) {
   const $=id=>document.getElementById(id),dialog=$('saveEditorDialog');
   if(!dialog)return;
   let session=null,key=null,slot=null,kind='pilot',unitTab='stats',fileName='',busy=false,invalid=false,generation=0,downloadedChanges='[]',catalogOpening=null,pendingCatalogFile=null;
-  const drafts=new Map();let portraitKey='',portraitGeneration=0,listPortraitGeneration=0;
+  const drafts=new Map();let portraitKey='',portraitGeneration=0,listPortraitGeneration=0,unitGeneration=0;
   let listPage=0,unitPage=0,slotsPage=0,changesPage=0,layoutFrame=null,commonTab='money';
   const capacity=(id,row,gap=8)=>Math.max(1,Math.floor((($(id).clientHeight||row)+gap)/(row+gap)));
   function pager(prefix,page,count){
@@ -69,7 +82,8 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
     // (notably ALICE).  Use their authenticated save catalog only as a display
     // fallback; add/write authorization remains in save-core.
     const addedPilot=type==='pilot'&&canAddSavePilots(c)?c.savePilotCatalog?.pilots.find(p=>p.id===row.id):null;
-    return match?.name||match?.alias||addedPilot?.name||`${type==='pilot'?'파일럿':'기체'} #${row.id}`;
+    const reference=type==='unit'?fourthSaveReference(c,saved,row.id):null;
+    return match?.name||match?.alias||addedPilot?.name||reference?.name||`${type==='pilot'?'파일럿':'기체'} #${row.id}`;
   }
   // A browser error comes in the browser's language and says nothing useful.
   const readable=text=>/[가-힣]/.test(text??'')?text:'세이브 작업을 마치지 못했습니다. 고른 세이브 파일은 바뀌지 않았습니다. 파일을 다시 골라 시도해 주세요.';
@@ -118,28 +132,52 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
       list.append(li);
     }
   }
-  function listRows(){
-    const r=active(),q=$('saveSearch').value.trim().normalize('NFKC').toLowerCase(),list=$('saveRecordList');list.replaceChildren();
-    const generation=++listPortraitGeneration,token=context().sessionToken;
+  function trackCatalog({sessionToken,revision,outputHash}=context()){
+    return ()=>{
+      const live=context();
+      return live.sessionToken===sessionToken&&live.revision===revision&&live.outputHash===outputHash;
+    };
+  }
+  function listRows(r=active()){
+    const q=$('saveSearch').value.trim().normalize('NFKC').toLowerCase(),list=$('saveRecordList');list.replaceChildren();
+    const generation=++listPortraitGeneration,sameCatalog=trackCatalog();
     const rows=(kind==='pilot'?r?.pilots:kind==='unit'?r?.units:[])??[];
-    const filtered=rows.filter(v=>`${name(v,kind)} ${v.id} ${v.slot}`.normalize('NFKC').toLowerCase().includes(q));
+    const filtered=rows.filter(v=>`${name(v,kind,r)} ${v.id} ${v.slot}`.normalize('NFKC').toLowerCase().includes(q));
     if(!filtered.some(v=>v.slot===slot))slot=filtered[0]?.slot??null;
     const page=pageItems(filtered,listPage,capacity('saveRecordList',52,6));listPage=page.page;pager('saveList',page.page,page.count);
     for(const row of page.items){const button=document.createElement('button');button.type='button';button.className='record-option';
       button.classList.toggle('is-selected',row.slot===slot);button.setAttribute('aria-pressed',String(row.slot===slot));
-      const n=document.createElement('span');n.className='record-option-name';n.textContent=name(row,kind);
-      const meta=document.createElement('span');meta.className='record-option-meta';meta.textContent=kind==='pilot'?`Lv ${row.level} · EXP ${row.experience}`:row.pilotSlot===255?'미탑승':name(r.pilots.find(p=>p.slot===row.pilotSlot)??{id:-1},'pilot');
+      const n=document.createElement('span');n.className='record-option-name';n.textContent=name(row,kind,r);
+      const meta=document.createElement('span');meta.className='record-option-meta';meta.textContent=kind==='pilot'?`Lv ${row.level} · EXP ${row.experience}`:row.pilotSlot===255?'미탑승':name(r.pilots.find(p=>p.slot===row.pilotSlot)??{id:-1},'pilot',r);
       if(kind==='pilot'){
         button.classList.add('has-portrait');
         const portrait=document.createElement('span');portrait.className='save-list-portrait';portrait.setAttribute('aria-hidden','true');
         const canvas=document.createElement('canvas');canvas.width=canvas.height=32;canvas.hidden=true;portrait.append(canvas);button.append(portrait);
         Promise.resolve().then(()=>portraitRequest('pilot',row.id,r)).then(result=>{
-          if(generation!==listPortraitGeneration||token!==context().sessionToken||button.parentNode!==list)return;
-          if(paintPortrait(canvas,result)){portrait.classList.add('has-image');portrait.title=`${name(row,'pilot')} · ${result.imageSource==='reference'?'참고 초상화':'초상화'}`;}
+          if(generation!==listPortraitGeneration||button.parentNode!==list||!sameCatalog())return;
+          if(paintPortrait(canvas,result)){portrait.classList.add('has-image');portrait.title=`${name(row,'pilot',r)} · ${result.imageSource==='reference'?'참고 초상화':'초상화'}`;}
           else portrait.title=[302,303].includes(row.id)?'저장에 유효한 얼굴 정보 없음':'지정된 초상화 없음';
         }).catch(()=>{if(generation===listPortraitGeneration)portrait.title='초상화를 읽지 못했습니다';});
       }
-      button.append(n,meta);button.addEventListener('click',()=>{slot=row.slot;unitPage=0;invalid=false;$('saveRecordLayout').dataset.mobileView='detail';render();});list.append(button);
+      button.append(n,meta);
+      button.addEventListener('click',()=>{
+        // A list click changes only the detail panel. Do not rebuild the slot
+        // checks, add menus or pilot thumbnails while a new row is selected.
+        if(busy||generation!==listPortraitGeneration||button.parentNode!==list||!sameCatalog())return;
+        const record=active();
+        if(!record||record.key!==r.key)return;
+        const selected=(kind==='pilot'?record.pilots:record.units).find(item=>item.slot===row.slot);
+        if(!selected||selected.id!==row.id)return;
+        slot=selected.slot;unitPage=0;
+        for(const item of list.children){
+          item.classList.toggle('is-selected',item===button);
+          item.setAttribute('aria-pressed',String(item===button));
+        }
+        $('saveRecordLayout').dataset.mobileView='detail';
+        renderSelection(record,selected);
+        controls();
+      });
+      list.append(button);
     }
     $('saveListCount').textContent=`${filtered.length}명 / ${rows.length}명`.replaceAll('명',kind==='unit'?'기':'명');
     $('saveListHeading').textContent=kind==='unit'?'보유 기체':'파일럿 목록';
@@ -192,7 +230,7 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
     $('saveCommonMoneyTab').setAttribute('aria-pressed',String(commonTab==='money'));$('saveCommonUpgradeTab').setAttribute('aria-pressed',String(commonTab==='upgrade'));
     const addOpen=addRowsOpen();dialog.dataset.addOpen=String(addOpen);
     $('saveRecordLayout').hidden=kind==='common'||addOpen;$('saveCommonFields').hidden=kind!=='common';
-    if(!r){controls();return;}
+    if(!r){portraitKey='';portraitGeneration++;listPortraitGeneration++;unitGeneration++;controls();return;}
     $('saveAddPilotRow').hidden=scalarOnly||kind!=='pilot';
     const pilotOptions=$('saveAddPilotSelect'),pilotSelected=pilotOptions.value;pilotOptions.replaceChildren();
     const pilotQuery=$('saveAddPilotSearch').value.trim().normalize('NFKC').toLowerCase(),pilotProof=canAddSavePilots(context());
@@ -218,19 +256,13 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
     const selectedUnit=(context().units??[]).find(unit=>unit.recordIndex===Number(options.value));
     try{const group=selectedUnit&&saveUnitGroup(selectedUnit.recordIndex,context().units??[]);$('saveAddUnitNote').textContent=group?`기체 저장 칸 ${group.members.length}개 사용 · 현재 보유 ${r.units.filter(row=>row.id===selectedUnit.recordIndex).length}기. 기존 기체는 유지되며, 필요 시 수정한 BIN/CUE와 함께 ZIP으로 저장합니다.`:'기체 저장 형식을 확인하지 못했습니다.';}catch{$('saveAddUnitNote').textContent='선택한 기체의 저장 구조를 확인하지 못했습니다.';}
     options.disabled=busy||!r.editable;$('saveAddUnitButton').disabled=busy||!r.editable||!options.options.length||r.units.length>=128;
-    listRows();const row=(kind==='pilot'?r.pilots:kind==='unit'?r.units:[]).find(v=>v.slot===slot);
-    $('saveRecordTitle').textContent=row?name(row,kind):'선택할 데이터가 없습니다';
-    $('saveSelectedSlot').textContent=row?`저장 칸 ${row.slot} · ID ${row.id}`:'';
-    $('savePilotFields').hidden=kind!=='pilot'||!row;
-    $('saveUnitNote').hidden=kind!=='unit'||unitTab!=='parts';$('saveUnitTabs').hidden=kind!=='unit'||!row;
-    $('saveUnitPager').hidden=kind!=='unit'||!row;
-    for(const [id,type] of [['saveUnitStatsTab','stats'],['saveUnitWeaponsTab','weapons'],['saveUnitPartsTab','parts']])$(id).setAttribute('aria-pressed',String(unitTab===type));
-    renderPortraits(r,row);
+    listRows(r);
+    const row=(kind==='pilot'?r.pilots:kind==='unit'?r.units:[]).find(v=>v.slot===slot);
+    renderSelection(r,row);
     $('saveUpgradeModeRow').hidden=r.gameId!=='srwf-final';
     $('saveUpgradeMode').value=session.diff().some(d=>d.key===key&&d.field==='upgradeLimit')?'early10':'original';
     $('saveUpgradeMode').disabled=busy||!r.editable;
     $('saveUpgradeStatus').textContent=`현재 저장의 게임 개조 한도: ${r.upgradeLimit}단`;
-    unitControls(r,row);
     for(const spec of SAVE_NAME_FIELDS){
       const {inputId:id,field}=spec,input=$(id),enabled=!!saveNameSpec(r,field),text=decodeSaveName(r,field,{glyphMap:context().glyphMap??r.glyphMap});
       input.parentElement.hidden=!enabled;
@@ -242,12 +274,24 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
     for(const [field,id] of Object.entries(COMMON_NUMBER_INPUTS)){
       const input=$(id);input.value=r[field]??'';input.disabled=!r.editable||busy;restoreDraft(input,field,null);
     }
-    for(const [id,field] of [['saveLevel','level'],['saveExperience','experience']]){
-      $(id).value=row?.[field]??'';$(id).disabled=!r.editable||busy||!row||row.id>=400||(scalarOnly&&!context().pilots?.some(p=>p.recordIndex===row.id&&p.statsValid!==false));$(id).removeAttribute('aria-invalid');restoreDraft($(id),field,slot);
-    }
     $('saveRecordNote').textContent=r.reason||(scalarOnly?'자금·총 턴 수·파일럿 레벨과 경험치 편집 가능':'체크섬 정상');
     nameNotice(r);
     controls();
+  }
+  function renderSelection(r,row){
+    const scalarOnly=context().scalarOnly===true;
+    $('saveRecordTitle').textContent=row?name(row,kind,r):'선택할 데이터가 없습니다';
+    const reference=kind==='unit'&&row&&fourthSaveReference(context(),r,row.id);
+    $('saveSelectedSlot').textContent=row?`저장 칸 ${row.slot} · ID ${row.id}${reference?' · 제4차 연동 전 (읽기 전용)':''}`:'';
+    $('savePilotFields').hidden=kind!=='pilot'||!row;
+    $('saveUnitNote').hidden=kind!=='unit'||unitTab!=='parts';$('saveUnitTabs').hidden=kind!=='unit'||!row;
+    $('saveUnitPager').hidden=kind!=='unit'||!row;
+    for(const [id,type] of [['saveUnitStatsTab','stats'],['saveUnitWeaponsTab','weapons'],['saveUnitPartsTab','parts']])$(id).setAttribute('aria-pressed',String(unitTab===type));
+    renderPortraits(r,row);
+    unitControls(r,row);
+    for(const [id,field] of [['saveLevel','level'],['saveExperience','experience']]){
+      $(id).value=row?.[field]??'';$(id).disabled=kind!=='pilot'||!r.editable||busy||!row||row.id>=400||(scalarOnly&&!context().pilots?.some(p=>p.recordIndex===row.id&&p.statsValid!==false));$(id).removeAttribute('aria-invalid');restoreDraft($(id),field,slot);
+    }
   }
   function draftKey(field,rowSlot,index=null){return `${key}:${rowSlot}:${field}:${index}`;}
   function focusDraft(id){
@@ -294,7 +338,7 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
   }
   function restoreDraft(input,field,rowSlot,index=null){const draft=drafts.get(draftKey(field,rowSlot,index));if(draft){input.value=draft.value;fieldError(input,draft.error);}else fieldError(input,'');}
   function numericEdit(input,field,rowSlot){
-    if(busy||!context().verified)return;
+    if(busy||input.disabled||!context().verified||rowSlot!==null&&kind!=='pilot')return;
     const dk=draftKey(field,rowSlot);
     try{const value=input.value.trim()===''?NaN:Number(input.value),r=active();requireSaveScalar(field,value,rowSlot===null?r?.[field]:r?.pilots.find(p=>p.slot===rowSlot)?.[field]);session.edit(key,field,value,rowSlot);drafts.delete(dk);fieldError(input,'');listRows();message(drafts.size?'변경했습니다. 남은 입력 오류를 수정한 뒤 저장하세요.':'변경 내역을 확인한 뒤 수정본을 저장하세요.');}
     catch(e){drafts.set(dk,{value:input.value,error:e.message});fieldError(input,e.message);message(e.message,true);}controls();
@@ -304,6 +348,8 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
     if(!id||!r||c.gameId!==r.gameId||!c.verified)return null;
     const heroFaceId=type==='pilot'&&[302,303].includes(id)?r.heroFaceIds?.[id]:undefined;
     if(type==='pilot'&&[302,303].includes(id)&&!(heroFaceId>0))return null;
+    const reference=type==='unit'?fourthSaveReference(c,r,id):null;
+    if(reference)return c.preview?.(type,id,{unitPreset:reference.id});
     return c.preview?.(type,id,heroFaceId===undefined?{}:{heroFaceId});
   }
   function paintPortrait(canvas,result){
@@ -316,28 +362,50 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
     const c=context();let unitId=null,pilotId=null;
     if(kind==='unit'&&row){unitId=row.id;pilotId=r.pilots.find(p=>p.slot===row.pilotSlot)?.id??null;}
     if(kind==='pilot'&&row){pilotId=row.id;unitId=(r.units.find(u=>u.pilotSlot===row.slot&&u.linkedSlot===255)??r.units.find(u=>u.pilotSlot===row.slot))?.id??null;}
-    const signature=`${c.sessionToken}:${r.key}:${kind}:${unitId}:${pilotId}`;if(signature===portraitKey)return;portraitKey=signature;
-    const generation=++portraitGeneration;
+    const signature=JSON.stringify([c.sessionToken,c.revision,c.outputHash,r.key,kind,row?.slot,unitId,pilotId,r.heroFaceIds?.[pilotId]]);
+    if(signature===portraitKey)return;
+    portraitKey=signature;
+    const generation=++portraitGeneration,sameCatalog=trackCatalog(c);
+    const current=()=>generation===portraitGeneration&&r.key===key&&sameCatalog();
     for(const [type,id] of [['unit',unitId],['pilot',pilotId]]){
-      const canvas=$(type==='unit'?'saveUnitImage':'savePilotImage'),note=$(type==='unit'?'saveUnitImageNote':'savePilotImageNote');canvas.hidden=true;canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+      const canvas=$(type==='unit'?'saveUnitImage':'savePilotImage'),note=$(type==='unit'?'saveUnitImageNote':'savePilotImageNote');
+      // Reset the bitmap even if a 2D context is unavailable. A missing
+      // preview must never interrupt replacement of the old edit controls.
+      canvas.hidden=true;canvas.removeAttribute('aria-label');canvas.width=canvas.width;
       if(!id){note.textContent=type==='pilot'?'미탑승':'탑승 기체 없음';continue;}
       if(type==='pilot'&&[302,303].includes(id)&&!(r.heroFaceIds?.[id]>0)){note.textContent='저장된 얼굴 정보 없음';continue;}
+      const fallback=type==='unit'&&fourthSaveReference(c,r,id)?'제4차 연동 후 표시':null;
       note.textContent='그림 불러오는 중';
-      Promise.resolve().then(()=>portraitRequest(type,id,r)).then(result=>{
-        if(generation!==portraitGeneration)return;
-        if(!paintPortrait(canvas,result)){note.textContent='지정된 그림 없음';return;}
-        canvas.setAttribute('aria-label',`${name({id},type)} ${type==='unit'?'기체 그래픽':'파일럿 초상화'}`);note.textContent=result.imageSource==='reference'?'참고 초상화':name({id},type);
-      }).catch(()=>{if(generation===portraitGeneration)note.textContent='그림을 읽지 못했습니다';});
+      Promise.resolve().then(()=>current()?portraitRequest(type,id,r):null).then(result=>{
+        if(!current())return;
+        if(!paintPortrait(canvas,result)){note.textContent=fallback??'지정된 그림 없음';return;}
+        const caption=name({id},type,r);
+        canvas.setAttribute('aria-label',`${caption} ${type==='unit'?'기체 그래픽':'파일럿 초상화'}`);
+        note.textContent=result.imageSource==='reference'?'참고 초상화':caption;
+      }).catch(()=>{
+        if(!current())return;
+        canvas.hidden=true;
+        note.textContent=fallback??'그림을 읽지 못했습니다';
+      });
     }
   }
   function unitControls(r,row){
+    const generation=++unitGeneration;
     const panel=$('saveUnitFields');panel.replaceChildren();panel.hidden=kind!=='unit'||!row;if(panel.hidden)return;
     const c=context(),unit=c.units?.find(u=>u.recordIndex===row.id),max=r.upgradeLimit;
+    const reference=fourthSaveReference(c,r,row.id),concept=UNIT_CONCEPTS[reference?.id];
+    const readOnly=busy||!r.editable||!unit||!!reference;
+    // Detached buttons can still receive a queued event after navigation.
+    const sameCatalog=trackCatalog(c);
+    const canWrite=()=>{
+      if(readOnly||busy||generation!==unitGeneration||kind!=='unit'||key!==r.key||slot!==row.slot||!r.editable||!unit)return false;
+      return sameCatalog()&&context().verified;
+    };
     function upgrade(label,field,index=null){
       const value=index===null?row[field]:row[field][index];
-      panel.append(createUpgradeBar(document,{label,value,limit:max,field,index,disabled:busy||!r.editable||!unit,onChange:next=>{
-        if(busy||!context().verified)throw new Error('ROM 검증 상태를 확인하세요.');
-        try{session.editUnit(key,field,next,row.slot,index);message(`${label}: ${next}단으로 변경했습니다.`);controls();}
+      panel.append(createUpgradeBar(document,{label,value,limit:max,field,index,disabled:readOnly,onChange:next=>{
+        if(!canWrite())throw new Error('기체 선택을 확인하세요.');
+        try{session.editUnit(r.key,field,next,row.slot,index);message(`${label}: ${next}단으로 변경했습니다.`);controls();}
         catch(e){message(next>max?`${label}: 현재 한도는 ${max}단입니다. 이름·자금·턴 탭의 개조 해금에서 확인하세요.`:e.message,true);throw e;}
       }}));
     }
@@ -345,20 +413,27 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
       for(const f of ['hpUpgrade','enUpgrade','armorUpgrade','mobilityUpgrade','limitUpgrade'])upgrade(labels[f],f);
     }
     if(unitTab==='weapons'){
-      if(unit?.weaponList?.status==='known'){
+      if(reference){
+        const names=concept.weapons.map(index=>c.weapons?.find(w=>w.recordIndex===index)?.name||`무기 #${index}`);
+        for(const role of CONSTRUCTION_WEAPON_ROLES){
+          const slot=role.slots[reference.id];if(slot)names[slot-1]=role.name;
+        }
+        names.forEach((label,i)=>upgrade(label,'weaponUpgrades',i));
+      }else if(unit?.weaponList?.status==='known'){
         const groups=new Map();for(const entry of unit.weaponList.entries){const names=groups.get(entry.slot)??[];names.push(c.weapons?.find(w=>w.recordIndex===entry.weaponIndex)?.name||`무기 #${entry.weaponIndex}`);groups.set(entry.slot,names);}
         for(const [slot,names] of groups)upgrade(names.join(' / '),'weaponUpgrades',slot-1);
       }else{const p=document.createElement('p');p.textContent='이 기체의 무기 연결을 확인하지 못해 편집할 수 없습니다.';panel.append(p);}
     }
-    if(unitTab==='parts'&&Number.isInteger(unit?.partSlots)&&unit.partSlots>=1&&unit.partSlots<=4){
+    const partSlots=reference?Math.max(concept.stats.partSlots,row.parts.findLastIndex(value=>value!==0)+1):unit?.partSlots;
+    if(unitTab==='parts'&&Number.isInteger(partSlots)&&partSlots>=1&&partSlots<=4){
       let group;
-      for(let index=0;index<unit.partSlots;index++){
+      for(let index=0;index<partSlots;index++){
         if(index%2===0){group=document.createElement('div');group.className='save-parts-row';panel.append(group);}
         const label=document.createElement('label');label.textContent=`장착 파츠 ${index+1}`;const input=document.createElement('select');input.dataset.saveField='parts';input.dataset.saveIndex=String(index);
         for(let id=0;id<=22;id++){const o=document.createElement('option');o.value=String(id);o.textContent=id===0?'없음':c.partNames?.[id]||`파츠 #${id}`;input.append(o);}
         if(row.parts[index]>22){const o=document.createElement('option');o.value=String(row.parts[index]);o.textContent=`미확인 ID ${row.parts[index]} (현재 값)`;o.disabled=true;input.append(o);}
-        input.value=String(row.parts[index]);input.disabled=busy||!r.editable;label.append(input);group.append(label);restoreDraft(input,'parts',row.slot,index);
-        input.addEventListener('change',()=>{if(busy||!context().verified)return;const dk=draftKey('parts',row.slot,index);try{session.editUnit(key,'parts',Number(input.value),row.slot,index);drafts.delete(dk);fieldError(input,'');message('장착 파츠를 변경했습니다.');}catch(e){drafts.set(dk,{value:input.value,error:e.message});fieldError(input,e.message);message(e.message,true);}controls();});
+        input.value=String(row.parts[index]);input.disabled=readOnly;label.append(input);group.append(label);restoreDraft(input,'parts',row.slot,index);
+        input.addEventListener('change',()=>{if(!canWrite())return;const dk=draftKey('parts',row.slot,index);try{session.editUnit(r.key,'parts',Number(input.value),row.slot,index);drafts.delete(dk);fieldError(input,'');message('장착 파츠를 변경했습니다.');}catch(e){drafts.set(dk,{value:input.value,error:e.message});fieldError(input,e.message);message(e.message,true);}controls();});
       }
     }
     const items=Array.from(panel.children),gap=8;
@@ -461,6 +536,7 @@ export function createSaveEditor(context=()=>({}), {prepare,verifyOutputCatalog,
   $('saveCheckRepair').addEventListener('click',()=>{const r=active();if(r)repairSlots([r.key]);});
   $('saveCheckRepairAll').addEventListener('click',()=>repairSlots(records().map(r=>r.key)));
   dialog.addEventListener('close',()=>{
+    portraitKey='';portraitGeneration++;listPortraitGeneration++;unitGeneration++;
     if(catalogOpening){catalogOpening.abort(new DOMException('세이브 연결 준비를 취소했습니다.','AbortError'));catalogOpening=null;pendingCatalogFile=null;busy=false;clearFastPreview();}
     pendingBundle?.abort();clearGameBundle();
     const entry=$('saveEditorOpen');

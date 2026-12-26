@@ -11,17 +11,17 @@ export async function inspectSoloBase(blob,{signal}={}){
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=1ee0514f';
-import {inspectLinkedNightlyBase,hashNightlyBlob,hashPickedNightly,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=a095a9c4';
+import {inspectLinkedNightlyBase,hashNightlyBlob,hashPickedNightly,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=c968a8b0';
 export {hashNightlyBlob};
-import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=a17fa58d';
-import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=15067ce1';
+import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=3064b57c';
+import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=9f178549';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
-import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&h=41ea33b4';
-import {compressTsr,decodeFramedLz,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=749798b6';
-import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=41202a69';
-import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=4d1073f6';
-import {isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=b82eae1c';
+import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&h=842c37dc';
+import {compressTsr,decodeFramedLz,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d';
+import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=3ef38090';
+import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=ae32e388';
+import {isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=80156f15';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&h=13c56c98';
 import {WEAPON_POST_MOVE_OFFSET,WEAPON_POST_MOVE_MASK} from './editor-weapon-post-move.mjs?v=20261113-alicecopies1&h=e54f966a';
 

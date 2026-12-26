@@ -72,7 +72,9 @@ async function ownPatchBytes(value) {
     if (view.byteLength > PATCH_LIMITS.maxPatchBytes) {
       fail('PATCH_TOO_LARGE', `Patch exceeds the ${PATCH_LIMITS.maxPatchBytes}-byte cap`);
     }
-    return view.slice();
+    // Buffer.slice and overridden slice methods can alias the caller's storage.
+    // Take a private snapshot before the first await, including for offset views.
+    return new Uint8Array(view);
   }
 
   if (!isBlobLike(value)) {
@@ -88,7 +90,20 @@ async function ownPatchBytes(value) {
   if (bytes.byteLength > PATCH_LIMITS.maxPatchBytes) {
     fail('PATCH_TOO_LARGE', `Patch exceeds the ${PATCH_LIMITS.maxPatchBytes}-byte cap`);
   }
-  return bytes;
+  // A real Blob returns private bytes. Blob-like inputs may own the buffer.
+  return value.arrayBuffer === globalThis.Blob?.prototype.arrayBuffer ? bytes : bytes.slice();
+}
+
+// Both patch formats authenticate the exact bytes they parse. A worker needs
+// the digest and magic before header errors, but must not supply a digest or
+// get access to the private bytes. Standalone callers check the header first.
+async function digestPatch(bytes, checkDownload) {
+  const subtle = globalThis.crypto?.subtle;
+  const hash = typeof subtle?.digest === 'function'
+    ? hexFromBytes(new Uint8Array(await subtle.digest('SHA-256', bytes)))
+    : sha256Hex(bytes);
+  if (checkDownload) checkDownload(hash, String.fromCharCode(...bytes.subarray(0, 8)));
+  return hash;
 }
 
 function hexFromBytes(bytes) {
@@ -100,11 +115,14 @@ function hexFromBytes(bytes) {
 }
 
 function readSafeU64(view, offset, label) {
-  const value = view.getBigUint64(offset, false);
-  if (value > BigInt(Number.MAX_SAFE_INTEGER)) {
-    fail('UNSAFE_INTEGER', `${label} exceeds JavaScript's safe integer range`);
+  // A safe integer uses at most 21 bits of the high word. Avoid allocating
+  // a BigInt and an error label for every one of the disc's million records.
+  const high = view.getUint32(offset, false);
+  if (high > 0x1fffff) {
+    const field = typeof label === 'number' ? `Record ${label} offset` : label;
+    fail('UNSAFE_INTEGER', `${field} exceeds JavaScript's safe integer range`);
   }
-  return Number(value);
+  return high * 0x100000000 + view.getUint32(offset + 4, false);
 }
 
 function normalizeExpectedInteger(value, label) {
@@ -544,7 +562,7 @@ function parseRecords(body, header) {
       fail('TRUNCATED_RECORD', `Record ${index} header is truncated`);
     }
 
-    const offset = readSafeU64(view, position, `Record ${index} offset`);
+    const offset = readSafeU64(view, position, index);
     const length = view.getUint32(position + 8, false);
     positions[index] = position;
     position += RECORD_HEADER_SIZE;
@@ -581,6 +599,14 @@ function parseRecords(body, header) {
   }
   return {
     length: positions.length,
+    // Pinned downloads need the replacement bytes only. Avoid allocating
+    // record objects and preimage views in the block renderer.
+    offsetOf: (index) => readSafeU64(view, positions[index], index),
+    lengthOf: (index) => view.getUint32(positions[index] + 8, false),
+    targetBytes(index, skip, length) {
+      const start = positions[index] + RECORD_HEADER_SIZE + skip;
+      return body.subarray(start, start + length);
+    },
     at(index) {
       if (index < 0 || index >= positions.length) return undefined;
       const start = positions[index];
@@ -605,8 +631,9 @@ function parseRecords(body, header) {
  * patchSize, patchSha256, sourceSize, sourceSha256, targetSize, targetSha256,
  * recordCount, and bodyUncompressedSize. Every value must match.
  */
-export async function parsePatch(value, descriptor) {
+export async function parsePatch(value, descriptor, checkDownload = null) {
   const bytes = await ownPatchBytes(value);
+  const downloadedHash = typeof checkDownload === 'function' ? await digestPatch(bytes, checkDownload) : null;
   if (bytes.byteLength < PATCH_HEADER_SIZE) {
     fail('TRUNCATED_HEADER', `Patch is shorter than the ${PATCH_HEADER_SIZE}-byte header`);
   }
@@ -642,7 +669,7 @@ export async function parsePatch(value, descriptor) {
     fail('TRUNCATED_RECORD', 'Declared body size is too small for the non-empty records');
   }
 
-  const patchSha256 = sha256Hex(bytes);
+  const patchSha256 = downloadedHash ?? await digestPatch(bytes);
   const descriptorActual = {
     patchSize: bytes.byteLength,
     patchSha256,
@@ -1006,16 +1033,15 @@ function renderRecords(blob, internals) {
     let high = records.length;
     while (low < high) {
       const middle = (low + high) >>> 1;
-      const record = records.at(middle);
-      if (record.offset + record.length <= start) low = middle + 1;
+      if (records.offsetOf(middle) + records.lengthOf(middle) <= start) low = middle + 1;
       else high = middle;
     }
     for (let index = low; index < records.length; index += 1) {
-      const record = records.at(index);
-      if (record.offset >= end) break;
-      const from = Math.max(start, record.offset);
-      const to = Math.min(end, record.offset + record.length);
-      bytes.set(record.targetBytes.subarray(from - record.offset, to - record.offset), from - start);
+      const offset = records.offsetOf(index);
+      if (offset >= end) break;
+      const from = Math.max(start, offset);
+      const to = Math.min(end, offset + records.lengthOf(index));
+      bytes.set(records.targetBytes(index, from - offset, to - from), from - start);
     }
     return bytes;
   };
@@ -1226,7 +1252,7 @@ async function applyPatchChecked(blob, writable, parsedPatch, { onProgress, sign
     writeBufferLength = 0;
   };
 
-  const emit = async (bytes) => {
+  const emitAcrossChunks = async (bytes) => {
     let offset = 0;
     while (offset < bytes.byteLength) {
       const taken = Math.min(WRITE_CHUNK_SIZE - writeBufferLength, bytes.byteLength - offset);
@@ -1240,6 +1266,16 @@ async function applyPatchChecked(blob, writable, parsedPatch, { onProgress, sign
     }
   };
 
+  // A replacement or gap usually fits in the current chunk. Only suspend
+  // when there is an actual write to wait for.
+  const emit = (bytes) => {
+    if (bytes.byteLength >= WRITE_CHUNK_SIZE - writeBufferLength) return emitAcrossChunks(bytes);
+    writeBuffer.set(bytes, writeBufferLength);
+    writeBufferLength += bytes.byteLength;
+    outputPosition += bytes.byteLength;
+  };
+
+  const { records } = internals;
   try {
     reportProgress(onProgress, 'apply', 0, parsedPatch.targetSize, { writtenBytes: 0 });
     for await (const chunk of blobChunks(blob, signal)) {
@@ -1259,20 +1295,21 @@ async function applyPatchChecked(blob, writable, parsedPatch, { onProgress, sign
           continue;
         }
 
-        const record = internals.records.at(recordIndex);
-        if (record !== undefined && absoluteOffset === record.offset) {
-          await emit(record.targetBytes);
-          skipUntil = record.offset + record.length;
+        const offset = recordIndex < records.length ? records.offsetOf(recordIndex) : Infinity;
+        if (absoluteOffset === offset) {
+          const length = records.lengthOf(recordIndex);
+          const wait = emit(records.targetBytes(recordIndex, 0, length));
+          if (wait) await wait;
+          skipUntil = offset + length;
           continue;
         }
 
-        const copyEnd = record === undefined
-          ? chunk.byteLength
-          : Math.min(chunk.byteLength, record.offset - inputPosition);
+        const copyEnd = Math.min(chunk.byteLength, offset - inputPosition);
         if (copyEnd <= localOffset) {
           fail('INTERNAL_RECORD_STATE', `Could not advance at record ${recordIndex}`);
         }
-        await emit(chunk.subarray(localOffset, copyEnd));
+        const wait = emit(chunk.subarray(localOffset, copyEnd));
+        if (wait) await wait;
         localOffset = copyEnd;
       }
 
@@ -1353,10 +1390,12 @@ function buildDownloadCaptureWindows(parsedPatch, internals, maxCapturedBytes) {
   }
 
   const windows = [];
-  for (const record of internals.records) {
-    const start = Math.floor(record.offset / DOWNLOAD_CAPTURE_CHUNK_BYTES)
+  const { records } = internals;
+  for (let index = 0; index < records.length; index += 1) {
+    const offset = records.offsetOf(index);
+    const start = Math.floor(offset / DOWNLOAD_CAPTURE_CHUNK_BYTES)
       * DOWNLOAD_CAPTURE_CHUNK_BYTES;
-    const recordEnd = record.offset + record.length;
+    const recordEnd = offset + records.lengthOf(index);
     const end = Math.min(
       parsedPatch.targetSize,
       Math.ceil(recordEnd / DOWNLOAD_CAPTURE_CHUNK_BYTES) * DOWNLOAD_CAPTURE_CHUNK_BYTES,
@@ -1613,6 +1652,7 @@ export {
   notThePinnedSource,
   usableBlockPins,
   withBlockPins,
+  digestPatch,
   hexFromBytes,
   inflateZlib,
   isBlobLike,

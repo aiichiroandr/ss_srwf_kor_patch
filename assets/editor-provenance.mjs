@@ -4,7 +4,7 @@ import { noteBlockCrcs } from "./crc32-join.mjs?v=20261113-alicecopies1&h=211325
 
 // The block tables are large and only a worker that opens a disc needs them.
 let proofModule = null, maskedModule = null;
-const pinnedProof = () => proofModule ??= import("./pinned-proof.mjs?v=20261113-alicecopies1&h=c3db4b64");
+const pinnedProof = () => proofModule ??= import("./pinned-proof.mjs?v=20261113-alicecopies1&h=5740e226");
 const maskedPins = () => maskedModule ??= import("./pinned-masked-blocks.mjs?v=20261113-alicecopies1&h=46b14675");
 const BLOCK = 4 * 1024 * 1024, AHEAD = 2;
 function unpack(text) {

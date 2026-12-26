@@ -1,3 +1,21 @@
+import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
+
+// An old cartridge has slot IDs, not a disc fingerprint. Require all five
+// families, allowing either cruiser, and never override a custom assignment.
+// This only identifies a reference for display and preservation. It does not
+// supply a ROM row to the writers, unit picker, or family allocator.
+export function fourthSaveRoster(gameId,ids,units){
+ if(gameId!=='srwf-final'||!(ids.has(430)||ids.has(431))||!(ids.has(432)||ids.has(433))
+    ||!ids.has(434)||!ids.has(435)||!ids.has(436))return null;
+ const presets=NIGHTLY_SRW4_ROWS.unit;
+ for(const u of units??[]){
+  const expected=presets[u.recordIndex],assigned=u.construction?.preset??u.pendingConstruction;
+  if(!expected)continue;
+  if(assigned?assigned!==expected:u.name||u.alias||u.recordKind!=='unused-filler')return null;
+ }
+ return presets;
+}
+
 // Unit-family coordinates are ROM record indices, never save-slot indices. A
 // group returned here is a definition template; save-core allocates every one
 // of its members afresh for each add operation.

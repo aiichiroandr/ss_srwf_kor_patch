@@ -1,17 +1,17 @@
 // Only the authenticated Nightly worker passes a sealed clean/numeric image to
 // this adapter. The regular editor still owns the unit, weapon and art writes.
-import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=749798b6';
-import {planSrw4UnusedImport} from './editor-srw4-unused.mjs?v=20261113-alicecopies1&h=3b80598c';
-import {EDITOR_FIELD_BOUNDS} from './editor-fields.mjs?v=20261113-alicecopies1&h=b82eae1c';
+import {createEditorInspector,attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,preflightSrw4HandPoints,prepareSrw4EditorSource,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d';
+import {planSrw4UnusedImport} from './editor-srw4-unused.mjs?v=20261113-alicecopies1&h=4b2fa68c';
+import {EDITOR_FIELD_BOUNDS} from './editor-fields.mjs?v=20261113-alicecopies1&h=80156f15';
 import {unitWeaponFields} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
-import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=d8164527';
-import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&h=94c36723';
-import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=bf8a48a2';
-import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=f7ca3335';
+import {changeSrw4StartImage} from './editor-srw4-start-image.mjs?v=20261113-alicecopies1&h=ff3221c3';
+import {changeNightlyFFirstClearImage} from './nightly-srw4-f-roster.mjs?v=20261113-alicecopies1&h=6ae2838e';
+import {readNightlyCarryoverCatalog} from './nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=a228ea51';
+import {installNightlySrw4IntermissionGrant} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=5906b6dd';
 import {nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
-import {installLinkedSrw4Map} from './nightly-srw4-render.mjs?v=20261113-alicecopies1&h=49b66708';
-import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=a095a9c4';
+import {installLinkedSrw4Map} from './nightly-srw4-render.mjs?v=20261113-alicecopies1&h=ca780a54';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=c968a8b0';
 
 const gameId='srwf-final',releaseId='nightly-srw4-solo';
 const fail=message=>{throw Object.assign(Error(message),{code:'SRW4_SOURCE_INVALID'});};

@@ -3,6 +3,7 @@ import { deflateSync } from 'node:zlib';
 import test from 'node:test';
 
 import { sha256Hex } from '../assets/sha256.mjs';
+import { assetUrl } from './helpers/asset-url.mjs';
 
 const encoder = new TextEncoder();
 
@@ -527,6 +528,68 @@ function v2WorkerFixture() {
   };
   return { descriptor, patch, source, target };
 }
+
+test('both patch formats hash the download just once with or without Web Crypto', async () => {
+  const { Sha256 } = await import(assetUrl('sha256.mjs'));
+  const subtle = globalThis.crypto.subtle;
+  const digest = subtle.digest;
+  const update = Sha256.prototype.update;
+  const fetch = globalThis.fetch;
+  try {
+    for (const fixture of [workerFixture(), v2WorkerFixture()]) {
+      const { descriptor, patch, source } = fixture;
+      for (const native of [true, false]) {
+        const reads = [];
+        subtle.digest = native ? function (algorithm, bytes) {
+          reads.push(['native', bytes.byteLength]);
+          return digest.call(this, algorithm, bytes);
+        } : undefined;
+        Sha256.prototype.update = function (bytes) {
+          reads.push(['script', bytes.byteLength]);
+          return update.call(this, bytes);
+        };
+        const id = `digest-${patch.length}-${native}`;
+        const prepare = () => dispatch({
+          type: 'PREPARE_SOURCE', jobId: id, releaseKey: id, descriptor,
+          sourceFile: new Blob([source]), patchUrl: '/patches/test.srwfp',
+        });
+        messageListener({ data: { type: 'RESET' } });
+        globalThis.fetch = async () => new Response(patch);
+        assert.equal((await prepare()).type, 'complete');
+        assert.equal((await prepare()).type, 'complete');
+        assert.deepEqual(reads, [[native ? 'native' : 'script', patch.length]]);
+        // A bad hash still takes priority over the wrong magic after a cache reset.
+        messageListener({ data: { type: 'RESET' } });
+        const corrupt = patch.slice();
+        corrupt[6] = corrupt[6] === 49 ? 50 : 49;
+        globalThis.fetch = async () => new Response(corrupt);
+        assert.equal((await prepare()).error.code, 'PATCH_HASH_MISMATCH');
+      }
+    }
+  } finally {
+    delete subtle.digest;
+    Sha256.prototype.update = update;
+    globalThis.fetch = fetch;
+    messageListener({ data: { type: 'RESET' } });
+  }
+});
+
+test('parsers snapshot the input before a caller can change its bytes', async () => {
+  const { parsePatch, readSafeU64 } = await import('../assets/patch-core.mjs');
+  const { parsePatchV2 } = await import('../assets/patch-core-v2.mjs');
+  for (const [parse, fixture] of [[parsePatch, workerFixture()], [parsePatchV2, v2WorkerFixture()]]) {
+    const input = Buffer.alloc(fixture.patch.length + 4).subarray(2, -2);
+    input.set(fixture.patch);
+    const pending = parse(input, fixture.descriptor);
+    input.fill(0);
+    assert.equal((await pending).patchSha256, fixture.descriptor.patchSha256);
+  }
+  const view = new DataView(new ArrayBuffer(8));
+  view.setBigUint64(0, BigInt(Number.MAX_SAFE_INTEGER));
+  assert.equal(readSafeU64(view, 0, 'upper bound'), Number.MAX_SAFE_INTEGER);
+  view.setBigUint64(0, 1n << 53n);
+  assert.throws(() => readSafeU64(view, 0, 0), { code: 'UNSAFE_INTEGER', message: /Record 0 offset/ });
+});
 
 test('worker dispatches nine-key v2 descriptors to the growth engine and never crosses formats', { timeout: 10_000 }, async () => {
   messageListener({ data: { type: 'RESET' } });

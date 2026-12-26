@@ -45,8 +45,10 @@ test('the linked disc is the same from the handed-over contents as from the file
 });
 test('a disc without an edit still gives the published linked disc',{skip,timeout},async()=>{
  const linked=await discBlob('linked'),blob=await discBlob('solo'),{view}=await inspectBlob(blob),{NIGHTLY}=await asset('nightly-build.mjs'),worker=await linkWorker();
+ const watch=watchReads();
  try{
-  // Known by its hash, and unknown: then it is hashed here to tell.
+  // Known by its hash, and unknown: block proofs are enough to tell.
   for(const sha256 of [view.targetHash,null]){const {type,result,message}=await worker.ask({type:'export',recoverBase:linked,edited:{blob,sha256,view}});assert.equal(type,'exported',message);assert.equal(result.sha256,NIGHTLY.target.sha256);}
- }finally{worker.close();}
+  assert.deepEqual(watch.reads,[]);
+ }finally{watch.stop();worker.close();}
 });

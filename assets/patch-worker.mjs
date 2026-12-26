@@ -1,23 +1,22 @@
 import {
   PATCH_LIMITS,
-  Sha256,
   applyPatchToWritable,
   buildVerifiedPatchedBlob,
   noteProven,
   parsePatch,
   provenAs,
   verifySourceBlob,
-} from "./patch-core.mjs?v=20261113-alicecopies1&h=9e965855";
+} from "./patch-core.mjs?v=20261113-alicecopies1&h=92042dcd";
 import {
   PATCH_FORMAT_V2,
   PATCH_V2_LIMITS,
   applyPatchV2ToWritable,
   buildVerifiedPatchedBlobV2,
   parsePatchV2,
-} from "./patch-core-v2.mjs?v=20261113-alicecopies1&h=41ea33b4";
-import { sha256Hex } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
+} from "./patch-core-v2.mjs?v=20261113-alicecopies1&h=842c37dc";
+import { Sha256 } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
 import { PINNED_BLOCK_BYTES } from "./pinned-images.mjs?v=20261113-alicecopies1&h=97c0c601";
-import { pinnedImage, provePinned } from "./pinned-proof.mjs?v=20261113-alicecopies1&h=c3db4b64";
+import { pinnedImage, provePinned } from "./pinned-proof.mjs?v=20261113-alicecopies1&h=5740e226";
 
 let activeJob = null;
 let preparedSource = null;
@@ -562,27 +561,27 @@ async function fetchParsedPatch(releaseKey, patchUrl, descriptor, signal, report
   throwIfAborted(signal);
 
   report.phase("patch-parse");
-  const actualSha256 = await patchSha256(patchBytes);
-  throwIfAborted(signal);
-  if (actualSha256 !== descriptor.patchSha256.toLowerCase()) {
-    throw new WorkerPatcherError("PATCH_HASH_MISMATCH", "Patch SHA-256 does not match the release manifest");
-  }
-
   const engine = patchEngineFor(descriptor);
-  const actualMagic = String.fromCharCode(...patchBytes.subarray(0, 8));
-  const knownMagic = [...PATCH_ENGINES.values()].some((candidate) => candidate.magic === actualMagic);
-  if (knownMagic && actualMagic !== engine.magic) {
-    throw new WorkerPatcherError(
-      "PATCH_FORMAT_MISMATCH",
-      "Patch payload format does not match the release descriptor",
-    );
-  }
-
+  let checked = false;
   let parsedPatch;
   try {
-    parsedPatch = await engine.parse(patchBytes, descriptor);
+    // Use the parser's digest of its own snapshot for these earlier worker checks.
+    parsedPatch = await engine.parse(patchBytes, descriptor, (actualSha256, actualMagic) => {
+      throwIfAborted(signal);
+      if (actualSha256 !== descriptor.patchSha256.toLowerCase()) {
+        throw new WorkerPatcherError("PATCH_HASH_MISMATCH", "Patch SHA-256 does not match the release manifest");
+      }
+      const knownMagic = [...PATCH_ENGINES.values()].some((candidate) => candidate.magic === actualMagic);
+      if (knownMagic && actualMagic !== engine.magic) {
+        throw new WorkerPatcherError(
+          "PATCH_FORMAT_MISMATCH",
+          "Patch payload format does not match the release descriptor",
+        );
+      }
+      checked = true;
+    });
   } catch (error) {
-    if (signal.aborted || error?.name === "AbortError") {
+    if (!checked || signal.aborted || error?.name === "AbortError") {
       throw error;
     }
     if (typeof error?.code === "string") {
@@ -599,16 +598,6 @@ async function fetchParsedPatch(releaseKey, patchUrl, descriptor, signal, report
     parsedPatch,
   };
   return parsedPatch;
-}
-
-// The browser's own digest takes a fraction of the time for a 70 MB patch on a phone.
-async function patchSha256(bytes) {
-  const subtle = globalThis.crypto?.subtle;
-  if (typeof subtle?.digest !== "function") {
-    return sha256Hex(bytes);
-  }
-  const digest = new Uint8Array(await subtle.digest("SHA-256", bytes));
-  return Array.from(digest, (value) => value.toString(16).padStart(2, "0")).join("");
 }
 
 async function readExactResponse(response, expectedSize, onProgress, signal) {

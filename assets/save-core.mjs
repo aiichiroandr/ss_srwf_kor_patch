@@ -1,11 +1,11 @@
 import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1&h=c079b3de';
 import {SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName} from './save-names.mjs?v=20261113-alicecopies1&h=ac8cda21';
 import { requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&h=847af239';
-import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
-import {initializeSavePilotRow} from './editor-save-pilot-init.mjs?v=20261113-alicecopies1&h=d2e9c294';
+import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=274fcc68';
+import {initializeSavePilotRow} from './editor-save-pilot-init.mjs?v=20261113-alicecopies1&h=1d43b7b7';
 import {getSavePilotDefinitions} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=e3951a5c';
-import {planSrw4Carryover} from './save-srw4-carryover.mjs?v=20261113-alicecopies1&h=cd960d02';
-import { checkSaveBytes, repairSaveBytes } from './save-check.mjs?v=20261113-alicecopies1&h=8513ae2e';
+import {planSrw4Carryover} from './save-srw4-carryover.mjs?v=20261113-alicecopies1&h=d4abbfed';
+import { checkSaveBytes, repairSaveBytes } from './save-check.mjs?v=20261113-alicecopies1&h=896dbf0b';
 // Saturn backup RAM containers; original bytes and unrelated saves stay private.
 // Contracts and source references: docs/SAVE_EDITOR.md.
 const MAGIC = new TextEncoder().encode('BackUpRam Format');
@@ -406,7 +406,11 @@ export async function openSave(input, catalog={}) {
   // catalog deliberately omits this special pilot, but a valid prepared row is
   // neither an error nor disposable progress.
   function checkedCatalog(r,b=current(r)){
-    const known=new Map((catalog.pilots??[]).map(row=>[row.recordIndex,row]));
+    // The support definitions and ALICE are supplementary, never a complete
+    // roster.  Treating them alone as one would erase ordinary crews on repair.
+    const pilotRows=catalog.pilots??[];
+    const hasOrdinaryPilots=pilotRows.some(({recordIndex:id})=>Number.isInteger(id)&&id>0&&id!==399);
+    const known=new Map(pilotRows.map(row=>[row.recordIndex,row]));
     // #399 is intentionally absent from ordinary display catalogs.  Preserve a
     // structurally valid special row even after a catalog/session loss; an
     // unsafe special chain is not silently cleared by the generic repairer.
@@ -416,7 +420,7 @@ export async function openSave(input, catalog={}) {
     }
     const defs=getSavePilotDefinitions(catalog.savePilotSupport,{gameId:catalog.gameId,sessionToken:catalog.sessionToken,catalog:catalog.savePilotCatalog});
     if(defs&&catalog.gameId===r.gameId)for(const pilot of defs.pilots){const authenticatedSubpilot=pilot.id===399&&pilot.subpilot===true;known.set(pilot.id,{recordIndex:pilot.id,...(authenticatedSubpilot?{subpilot:true,authenticatedSubpilot:true}:{})});}
-    return {...catalog,pilots:[...known.values()]};
+    return {...catalog,pilots:hasOrdinaryPilots?[...known.values()]:[]};
   }
   // Structural check against the verified ROM; repair only makes broken references safe.
   function check(key){const r=get(key),b=current(r);return checkSaveBytes(b,{gameId:r.gameId,upgradeLimit:model(r,b).upgradeLimit},checkedCatalog(r,b));}

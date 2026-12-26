@@ -71,22 +71,36 @@ const until=(promise,signal)=>!signal?promise:new Promise((resolve,reject)=>{
 // While one block is checked the next ones are already being read. A file that was read from front to back and found
 // right before (`sha256`) is not checked again: it is only read, and only if `onBlock` takes bytes from it.
 const READ_AHEAD=2;
-async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signal,kind,onProgress,onBlock,sha256) {
+async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signal,kind,onProgress,onBlock,sha256,needed) {
  if(!(blob instanceof Blob)||blob.size!==expectedSize)throw err(kind+'_SIZE_MISMATCH','Wrong original disc size');
  check(chunks.length===Math.ceil(blob.size/step));
  const proven=typeof sha256==='string'&&provenAs(blob)===sha256;
  if(proven&&!onBlock){live(signal);onProgress?.({processed:blob.size,total:blob.size});return;}
  // A read that fails is reported when its turn comes, as it was without reading ahead.
- const reads=[],read=i=>{const bytes=blob.slice(i*step,Math.min((i+1)*step,blob.size)).arrayBuffer();bytes.catch(()=>{});return bytes;};
+ // A previously verified, immutable file needs only the part used by this
+ // patch. Keep at most one contiguous read per block on mobile providers.
+ const reads=[],read=i=>{
+  const start=i*step,end=Math.min(start+step,blob.size);
+  const range={start,end};
+  if(proven&&needed){
+   range.start=end;range.end=start;
+   needed(i,range,start,end);
+   if(range.start>=range.end)return {start,length:0,bytes:Promise.resolve(new ArrayBuffer(0))};
+   check(range.start>=start&&range.end<=end);
+  }
+  const bytes=blob.slice(range.start,range.end).arrayBuffer();
+  bytes.catch(()=>{});
+  return {start:range.start,length:range.end-range.start,bytes};
+ };
  for(let i=0,next=0;i<chunks.length;i++){
   live(signal);
   while(next<chunks.length&&reads.length<=READ_AHEAD)reads.push(read(next++));
-  const end=Math.min((i+1)*step,blob.size), bytes=await until(reads.shift(),signal);
+  const end=Math.min((i+1)*step,blob.size),item=reads.shift(),bytes=await until(item.bytes,signal);
   live(signal);
-  if(bytes.byteLength!==end-i*step||!proven&&!await matchesBlock(digest,bytes,chunks[i]))
+  if(bytes.byteLength!==item.length||!proven&&!await matchesBlock(digest,bytes,chunks[i]))
    throw err(kind+'_HASH_MISMATCH','Wrong original disc SHA-256 block');
   live(signal);
-  if(onBlock)await onBlock(i,new Uint8Array(bytes));
+  if(onBlock)await onBlock(i,new Uint8Array(bytes),item.start);
   onProgress?.({processed:end,total:blob.size});
  }
  if(typeof sha256==='string')noteProven(blob,sha256);
@@ -238,65 +252,92 @@ async function decode(w,source,copy,signal,dry=false){
 // the whole disc. Android document providers can be much slower at reopening
 // scattered slices than reading the same bytes during the verification pass.
 // Pack only the union of COPY ranges, not whole windows or a ROM copy.
-async function planPackedReads(source, plan, signal) {
+// The largest address is below 2^30 and the length minus one fits in 21 bits.
+// One exact number per range lets the native numeric sort order them by address
+// without allocating an array and a comparator call for each pair of offsets.
+async function planPackedReads(source, plan, signal, whole) {
  const LIMIT_BYTES=56*1024*1024, LIMIT_RANGES=350000, SLAB=65536;
  const candidates=[], windows=plans.get(plan);
  for(let index=0;index<windows.length;index++){
   live(signal);
   const ranges=[],slabs=new Set();
   let skipped=false;
-  await decode(windows[index],source,(offset,n)=>{
+  const single=await decode(windows[index],source,(offset,n)=>{
    if(skipped)return;
    if(ranges.length>=100000){skipped=true;return;}
-   ranges.push([offset,offset+n]);
+   ranges.push(offset*WINDOW+n-1);
    const last=Math.floor((offset+n-1)/SLAB);
    for(let i=Math.floor(offset/SLAB);i<=last;i++)slabs.add(i);
   },signal,true);
+  whole.set(windows[index],single);
   if(!skipped&&slabs.size>=(plan.standalone?4:24)&&ranges.length)candidates.push({index,ranges,slabs:slabs.size});
  }
  // Take the union: late windows request many of the same scattered bytes.
  // Increasing the cutoff lowers the footprint without dropping early windows.
- let chosen, spans, used;
- for(const cutoff of [plan.standalone?4:24,24,48,96,160,192,256,Infinity]){
+ for(const cutoff of plan.standalone?[4,24,48,96,160,192,256,Infinity]:[24,48,96,160,192,256,Infinity]){
   live(signal);
-  chosen=candidates.filter(w=>w.index<12||w.slabs>=cutoff);
-  const ranges=chosen.flatMap(w=>w.ranges);
-  if(ranges.length>LIMIT_RANGES)continue;
-  ranges.sort((a,b)=>a[0]-b[0]);
-  const merged=[];
-  for(const [start,end] of ranges){
-   const last=merged.at(-1);
-   if(last&&start<=last.end+8)last.end=Math.max(last.end,end);
-   else merged.push({start,end,at:0});
+  const chosen=candidates.filter(w=>w.index<12||w.slabs>=cutoff);
+  const count=chosen.reduce((n,w)=>n+w.ranges.length,0);
+  if(!count)return null;
+  if(count>LIMIT_RANGES)continue;
+  const ranges=new Float64Array(count);
+  let next=0;
+  for(const w of chosen){ranges.set(w.ranges,next);next+=w.ranges.length;}
+  ranges.sort();
+  const spans=[];
+  let used=0;
+  for(const range of ranges){
+   const start=Math.floor(range/WINDOW),end=start+(range%WINDOW)+1;
+   const last=spans[spans.length-1];
+   if(last&&start<=last.end+8){
+    if(end>last.end){used+=end-last.end;last.end=end;}
+   }else{spans.push({start,end,at:used});used+=end-start;}
+   if(used>LIMIT_BYTES)break;
   }
-  used=0;
-  for(const entry of merged){entry.at=used;used+=entry.end-entry.start;}
-  if(used<=LIMIT_BYTES){spans=merged;break;}
+  if(used<=LIMIT_BYTES)return {selected:new Set(chosen.map(w=>windows[w.index])),...packSpans(spans,used)};
  }
- if(!spans?.length)return null;
- return {selected:new Set(chosen.map(w=>windows[w.index])),...packSpans(spans,used)};
+ return null;
 }
-// Keeps the bytes of `spans` (ordered, apart, each with its place `at` among `used` bytes) from blocks that are handed in
-// while a disc is proven. Nothing is remembered between blocks, so a second F file fills its part again.
+// Keep only the bytes needed by the delta. Index each 64 KiB of source
+// addresses so that looking up a short COPY does not search the whole disc.
+// The preceding interval might cross a page boundary.
 function packSpans(spans,used){
- const packed=new Uint8Array(used);
+ const packed=new Uint8Array(used),count=spans.length;
+ const starts=new Uint32Array(count),ends=new Uint32Array(count),locations=new Uint32Array(count);
+ for(let i=0;i<count;i++){
+  const r=spans[i];starts[i]=r.start;ends[i]=r.end;locations[i]=r.at;
+ }
+ const pages=new Uint32Array((starts[count-1]>>>16)+2);
+ for(let i=0,next=0;i<pages.length;i++){
+  while(next<count&&starts[next]<i*65536)next++;
+  pages[i]=next;
+ }
  const at=offset=>{
-  let lo=0,hi=spans.length;
-  while(lo<hi){const mid=(lo+hi)>>>1;if(spans[mid].start<=offset)lo=mid+1;else hi=mid;}
+  const page=offset>>>16;
+  if(page>=pages.length-1)return count-1;
+  let lo=pages[page],hi=pages[page+1];
+  while(lo<hi){const mid=(lo+hi)>>>1;if(starts[mid]<=offset)lo=mid+1;else hi=mid;}
   return lo-1;
  };
  const take=(offset,n,out,pos)=>{
-  const entry=spans[at(offset)];
-  if(!entry||offset+n>entry.end)return false;
-  const from=entry.at+offset-entry.start;
+  const i=at(offset);
+  if(i<0||offset+n>ends[i])return false;
+  const from=locations[i]+offset-starts[i];
   out.set(packed.subarray(from,from+n),pos);
   return true;
  };
- return {onBytes(start,bytes){
+ return {include(range,start,end){
+  let first=at(start);
+  if(first<0||ends[first]<=start)first++;
+  const last=at(end-1);
+  if(first>last)return;
+  range.start=Math.min(range.start,Math.max(start,starts[first]));
+  range.end=Math.max(range.end,Math.min(end,ends[last]));
+ },onBytes(start,bytes){
   const end=start+bytes.length;
-  for(let i=Math.max(0,at(start));i<spans.length&&spans[i].start<end;i++){
-   const r=spans[i],lo=Math.max(start,r.start),hi=Math.min(end,r.end);
-   if(hi>lo)packed.set(bytes.subarray(lo-start,hi-start),r.at+lo-r.start);
+  for(let i=Math.max(0,at(start));i<count&&starts[i]<end;i++){
+   const lo=Math.max(start,starts[i]),hi=Math.min(end,ends[i]);
+   if(hi>lo)packed.set(bytes.subarray(lo-start,hi-start),locations[i]+lo-starts[i]);
   }
  },take,copy(offset,n,out,pos){check(take(offset,n,out,pos));}};
 }
@@ -331,7 +372,7 @@ async function unchangedBlocks(plan,step){
  });
  return same;
 }
-async function planVerifiedCopies(source,plan,refs,native,step,signal){
+async function planVerifiedCopies(source,plan,refs,native,step,signal,whole){
  const copies=new Map(),bySourceBlock=new Map();
  const windows=plans.get(plan),unchanged=await unchangedBlocks(plan,step);
  live(signal);
@@ -340,7 +381,7 @@ async function planVerifiedCopies(source,plan,refs,native,step,signal){
   const window=windows[i],end=written+window.size;
   const hasRef=refs.some(ref=>ref.targetLba*RAW<end&&(ref.targetLba+ref.sectors)*RAW>written);
   if(!hasRef&&!Object.hasOwn(native.pins.maskedDifferences,i)){
-   const offset=await decode(window,source,()=>{},signal,true);
+   const offset=whole.get(window);
    // v3.1: a whole-window COPY from the F part (offset >= sourceSize) is
    // simply decoded and checked like any other window; only Final blocks
    // can stand in for output here.
@@ -352,11 +393,18 @@ async function planVerifiedCopies(source,plan,refs,native,step,signal){
   }
   written=end;
  }
- return {copies,async onBlock(index,bytes){
+ return {copies,include(index,range){
+  // A different position must still match its target digest. At the same
+  // position both digests already agree; the original Blob slice is sufficient.
+  for(const {window,offset,same} of bySourceBlock.get(index)??[])if(!same){
+   range.start=Math.min(range.start,offset);
+   range.end=Math.max(range.end,offset+window.size);
+  }
+ },async onBlock(index,bytes,readStart){
   for(const {window,index:targetIndex,offset,same} of bySourceBlock.get(index)??[]){
    live(signal);
-   const start=offset%step,end=start+window.size;
-   if(end>bytes.length||!same&&!await matchesBlock(native.digest,bytes.subarray(start,end),native.pins.target[targetIndex]))
+   const start=offset-readStart,end=start+window.size;
+   if(!same&&(start<0||end>bytes.length||!await matchesBlock(native.digest,bytes.subarray(start,end),native.pins.target[targetIndex])))
     throw err('TARGET_HASH_MISMATCH','Nightly copied output block mismatch');
    live(signal);
    // Both the original block and its exact output slice passed the published
@@ -562,13 +610,18 @@ export function linkedDonorInput(plan,donor){
 // that are its own unchanged blocks.
 async function passSource(source,plan,refs,native,opts){
  const step=SOLO_INTEGRITY.sourceBlockBytes,packing=native&&(plan.standalone||opts.packLinkedSourceReads===true);
- const packed=packing?await planPackedReads(source,plan,opts.signal):null;
- const verified=packing&&!opts.writer?await planVerifiedCopies(source,plan,refs,native,step,opts.signal):null;
- const onBlock=packed||verified?async(i,bytes)=>{
-  packed?.onBytes(i*step,bytes);
-  await verified?.onBlock(i,bytes);
+ const whole=new Map();
+ const packed=packing?await planPackedReads(source,plan,opts.signal,whole):null;
+ const verified=packing&&!opts.writer?await planVerifiedCopies(source,plan,refs,native,step,opts.signal,whole):null;
+ const needed=(i,range,start,end)=>{
+  packed?.include(range,start,end);
+  verified?.include(i,range);
+ };
+ const onBlock=packed||verified?async(i,bytes,start)=>{
+  packed?.onBytes(start,bytes);
+  await verified?.onBlock(i,bytes,start);
  }:undefined;
- if(native)await authenticatePinnedDisc(source,plan.sourceSize,step,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress,onBlock,plan.sourceSha256);
+ if(native)await authenticatePinnedDisc(source,plan.sourceSize,step,SOLO_INTEGRITY.source,native.digest,opts.signal,"SOURCE",opts.onProgress,onBlock,plan.sourceSha256,needed);
  else await authenticate(source,plan.sourceSize,plan.sourceSha256,opts.signal,"SOURCE",opts.onProgress);
  return {packed,verifiedCopies:verified?.copies};
 }
@@ -619,11 +672,19 @@ async function checkedApply(source,donor,plan,opts={}){
     // v3.1 packed COPY ranges in the F part are filled while the F blocks are
     // checked against their pins (offsets continue after the Final part).
     const fill=packedReads&&plan.combined;
-    const onDonorBlock=fill||donorRefs?(i,bytes)=>{
-     if(fill)packedReads.onBytes(plan.sourceSize+i*step,bytes);
-     donorRefs?.onBytes(i*step,bytes);
+    const needed=(i,range,start,end)=>{
+     if(fill){
+      range.start+=plan.sourceSize;range.end+=plan.sourceSize;
+      packedReads.include(range,start+plan.sourceSize,end+plan.sourceSize);
+      range.start-=plan.sourceSize;range.end-=plan.sourceSize;
+     }
+     donorRefs?.include(range,start,end);
+    };
+    const onDonorBlock=fill||donorRefs?(i,bytes,start)=>{
+     if(fill)packedReads.onBytes(plan.sourceSize+start,bytes);
+     donorRefs?.onBytes(start,bytes);
     }:undefined;
-    await authenticatePinnedDisc(donor,plan.donorSize,step,native.pins.donor,native.digest,opts.signal,"DONOR",opts.onProgress,onDonorBlock,plan.donorSha256);
+    await authenticatePinnedDisc(donor,plan.donorSize,step,native.pins.donor,native.digest,opts.signal,"DONOR",opts.onProgress,onDonorBlock,plan.donorSha256,needed);
    }
    else await authenticate(donor,plan.donorSize,plan.donorSha256,opts.signal,"DONOR",opts.onProgress);
   }

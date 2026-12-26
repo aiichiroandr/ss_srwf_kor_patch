@@ -1,9 +1,9 @@
-import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&h=dcf5178e';
+import {createScenarioModel} from './editor-scenario-model.mjs?v=20261113-alicecopies1&h=3ebcba20';
 import {findPatchedEditorImage} from './editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63';
 // Semantic transfer only: old disc offsets and compressed bytes are never copied.
-import {buildPreset,parsePreset,serializePreset,PRESET_TABLE_KEYS} from './editor-preset.mjs?v=20261113-alicecopies1&h=4d1073f6';
-import {inspectMigrationImage,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=749798b6';
-import {constructUnitRow,unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=c19c109e';
+import {buildPreset,parsePreset,serializePreset,PRESET_TABLE_KEYS} from './editor-preset.mjs?v=20261113-alicecopies1&h=ae32e388';
+import {constructUnitRow,unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=665837cc';
+const loadEditor=()=>import('./editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d');
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export function extractMigrationPreset(base,edited){
  if(base.gameId!==edited.gameId||base.targetHash!==edited.baseTargetSha256||!['accepted','stock'].includes(base.provenanceMode))throw Error('편집본과 정확히 같은 버전·글꼴의 편집 전 기준 BIN이 필요합니다.');
@@ -71,6 +71,7 @@ export function extractMigrationPreset(base,edited){
  return {preset,warnings};
 }
 export async function readMigrationPair(baseFile,editedFile,gameId,options={}){
+ const {inspectMigrationImage}=await loadEditor();
  const base=await inspectMigrationImage(baseFile,gameId,options);
  if(!['accepted','stock'].includes(base.provenanceMode))throw Error('기준 BIN은 개인 편집 전의 검증된 패치본이어야 합니다.');
  const edited=await inspectMigrationImage(editedFile,gameId,{...options,tailReferenceBlob:baseFile});
@@ -78,6 +79,7 @@ export async function readMigrationPair(baseFile,editedFile,gameId,options={}){
 }
 
 export async function findMigrationDirectoryImage(directory,gameId){
+ const {PRODUCTION_TRUST}=await loadEditor();
  const sizes=new Set(Object.values(PRODUCTION_TRUST.targets).filter(t=>t.gameId===gameId).map(t=>t.size)),candidates=[];let count=0;
  for await(const handle of directory.values()){
   if(++count>256)throw Error('파일이 너무 많습니다. 이전 BIN/CUE가 있는 폴더를 선택하세요.');

@@ -6,45 +6,45 @@ import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-ali
 import {holdsDigested,writeDigested} from './folder-write.mjs?v=20261113-alicecopies1&h=3c907202';
 import {buildGameZip,buildSaveZip,publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=13bfc0c2';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
-import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=7a46732a';
+import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=cf20781e';
 import * as provenFiles from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=1ee0514f';
-import {BUILDS_WITHOUT_UPDATE,chooseNightlyEditorFiles,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=a095a9c4';
+import {BUILDS_WITHOUT_UPDATE,chooseNightlyEditorFiles,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=c968a8b0';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&h=0ee37694';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1&h=c079b3de';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=e3951a5c';
 import {PUBLIC_EDITOR_FEATURES} from './editor-public-features.mjs?v=20261113-alicecopies1&h=2b81fdf6';
-import {editorReviewSupport} from './editor-review-support.mjs?v=20261113-alicecopies1&h=0372405c';
+import {editorReviewSupport} from './editor-review-support.mjs?v=20261113-alicecopies1&h=f54cbdf7';
 import {createMiscExamples} from './editor-misc-examples.mjs?v=20261113-alicecopies1&h=a9fc870e';
 import {decodeMapIcon} from './editor-map-icons.mjs?v=20261113-alicecopies1&h=4c8aee96';
 import {exSBeamCloneIds,freshExSBeamCloneIds} from './editor-exs-beam-ui.mjs?v=20261113-alicecopies1&h=bf899f39';
-import {planSrw4UnusedImport,breaksSrw4Set} from './editor-srw4-unused.mjs?v=20261113-alicecopies1&h=3b80598c';
+import {planSrw4UnusedImport,breaksSrw4Set} from './editor-srw4-unused.mjs?v=20261113-alicecopies1&h=4b2fa68c';
 import {captureSrw4Import,pendingSrw4Import,rollbackSrw4Import} from './editor-srw4-undo.mjs?v=20261113-alicecopies1&h=804f8c72';
 import {decorateAlicePilot} from './editor-alice.mjs?v=20261113-alicecopies1&h=5e09df47';
 import {aliceEditorRow} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 import {createAliceCrewEditor} from './editor-alice-crew-ui.mjs?v=20261113-alicecopies1&h=29111440';
-import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=7703099c';
+import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=10918a73';
 import {criticalValues,criticalChoices,criticalPercentLabel,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4';
 import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&h=3296bfee';
 import {createFCampaignSourcePanel,campaignCanonicalTracks,campaignDownloadCue,ingameCanonicalTracks,ingameDownloadCue} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1&h=b6cee305';
 import {ALICE_SEATS,aliceSeats,isAliceUnit} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1&h=83a8ab6d';
-import {leaveUnidentified} from './editor-migration.mjs?v=20261113-alicecopies1&h=41202a69';
-import {createUnitUpgradeUI} from './editor-unit-upgrade-ui.mjs?v=20261113-alicecopies1&h=d53daeca';
+import {leaveUnidentified} from './editor-migration.mjs?v=20261113-alicecopies1&h=3ef38090';
+import {createUnitUpgradeUI} from './editor-unit-upgrade-ui.mjs?v=20261113-alicecopies1&h=5ca7b90e';
 import {createEditorStorageUI} from './editor-storage-ui.mjs?v=20261113-alicecopies1&h=2d1859ea';
 import {encodeEditorText,editorTextMetrics,nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
-import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=e40f4bc7';
+import {validateScenarioDialogueText,validateScenarioDialoguePages,validateScenarioDialogueSpeaker,validateScenarioAfterDialogue} from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=46ada213';
 import {afterDialogueText} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {createBattleTimeline} from './editor-battle-timeline.mjs?v=20261113-alicecopies1&h=a6bdbee8';
 import {createWeaponNameControl} from './editor-name-control.mjs?v=20261113-alicecopies1&h=4530daef';
 import {createWeaponDialogueSource} from './editor-weapon-dialogue-ui.mjs?v=20261113-alicecopies1&h=fe543c71';
-import {UNUSED_UNIT_PRESETS,UNIT_CONSTRUCTION_VISIBLE_PRESETS,constructUnitRow,replaceUnitRow,cancelUnitConstruction,unitConstructionPreset,UNIT_CONCEPTS,planConceptUnitConstruction,planExSCruiserConstruction,planSCruiserConstruction,pruneConstructionWeaponClones} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=c19c109e';
-import {createWeaponCloneRow,cancelWeaponClone} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=6f437009';
-import { createSaveEditor } from './save-ui.mjs?v=20261113-alicecopies1&h=592bbbf6';
+import {UNUSED_UNIT_PRESETS,UNIT_CONSTRUCTION_VISIBLE_PRESETS,constructUnitRow,replaceUnitRow,cancelUnitConstruction,unitConstructionPreset,UNIT_CONCEPTS,planConceptUnitConstruction,planExSCruiserConstruction,planSCruiserConstruction,pruneConstructionWeaponClones} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=665837cc';
+import {createWeaponCloneRow,cancelWeaponClone} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=9f3ef7ef';
+import { createSaveEditor } from './save-ui.mjs?v=20261113-alicecopies1&h=20f40b48';
 import { UNIT_WEAPON_FIELDS, isUnitWeaponField, pendingUnitWeapons,planUnitLoadouts } from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
 import { createUnitWeaponScroller } from './editor-loadout-ui.mjs?v=20261113-alicecopies1&h=a933ca58';
-import {createUnitWeaponEditor} from './editor-unit-weapon-ui.mjs?v=20261113-alicecopies1&h=6b8c2ec6';
-import { screenFieldLimit, screenFieldOverflows } from './editor-fields.mjs?v=20261113-alicecopies1&h=b82eae1c';
+import {createUnitWeaponEditor} from './editor-unit-weapon-ui.mjs?v=20261113-alicecopies1&h=c269288f';
+import { screenFieldLimit, screenFieldOverflows } from './editor-fields.mjs?v=20261113-alicecopies1&h=80156f15';
 import { unitsOfWeapon, weaponOwnership } from './editor-weapon-links.mjs?v=20261113-alicecopies1&h=561183bd';
 import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1&h=24640298';
 import { directoryForGame, editorDirectoryFromFiles, directDiscFiles, selectFolderDisc } from "./mixed-game-folder.mjs?v=20261113-alicecopies1&h=5227b069";
@@ -53,8 +53,8 @@ import { createEntityArtwork } from './editor-entity-art.mjs?v=20261113-alicecop
 import { createSkillPagination } from "./editor-skill-pagination.mjs?v=20261113-alicecopies1&h=865661b7";
 import { gameplayHelp, fieldHelp } from "./editor-help.mjs?v=20261113-alicecopies1&h=f759111f";
 import { eventFlagInfo } from "./editor-event-flags.mjs?v=20261113-alicecopies1&h=13edb206";
-import { animationChoices,animationDefaultPilot, createInlineAnimationPreview } from "./editor-animation.mjs?v=20261113-alicecopies1&h=87afc3bb";
-import {createPreviewResources} from './editor-preview-resources.mjs?v=20261113-alicecopies1&h=35aaf4f3';
+import { animationChoices,animationDefaultPilot, createInlineAnimationPreview } from "./editor-animation.mjs?v=20261113-alicecopies1&h=345d4917";
+import {createPreviewResources} from './editor-preview-resources.mjs?v=20261113-alicecopies1&h=6b9a1b70';
 import {
   canStep,
   filterRecords,
@@ -117,16 +117,16 @@ import {
 import { LOCKED_UNIT_ABILITY_IDS } from "./editor-locks.mjs?v=20261113-alicecopies1&h=e7731e88";
 import { canAddUnitAbilityAt, unitAbilityRemoval } from "./editor-unit-abilities.mjs?v=20261113-alicecopies1&h=fe674067";
 import { sha256Hex } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
-import { createEditorChanges, fieldTitle, skipReason } from "./editor-changes.mjs?v=20261113-alicecopies1&h=4fccf5fc";
+import { createEditorChanges, fieldTitle, skipReason } from "./editor-changes.mjs?v=20261113-alicecopies1&h=a61b7647";
 import { createTerrainEditor } from "./editor-terrain-ui.mjs?v=20261113-alicecopies1&h=3a3a5109";
 import { TERRAIN_LABELS as MAP_TERRAIN_LABELS } from "./editor-terrain.mjs?v=20261113-alicecopies1&h=debf0f56";
 import { createCostEditor } from "./editor-cost-ui.mjs?v=20261113-alicecopies1&h=bbae54eb";
 import { createRewardEditor } from "./editor-reward-ui.mjs?v=20261113-alicecopies1&h=a1a79072";
 import { additionTexts, bringsAdditions, countAdditions, nightlyRoomText } from "./nightly-limits.mjs?v=20261113-alicecopies1&h=1125c6bd";
-import { buildSessionRequest, outputSwitchKey, outputSwitchRows, prepareSessionRows, sessionFieldsFor } from "./editor-session-rows.mjs?v=20261113-alicecopies1&h=0069ef68";
-import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=dcf5178e";
-import { createScenarioEditor } from "./editor-scenario-ui.mjs?v=20261113-alicecopies1&h=f54ffada";
-import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=c85f09b5";
+import { buildSessionRequest, outputSwitchKey, outputSwitchRows, prepareSessionRows, sessionFieldsFor } from "./editor-session-rows.mjs?v=20261113-alicecopies1&h=c1464503";
+import { createScenarioModel } from "./editor-scenario-model.mjs?v=20261113-alicecopies1&h=3ebcba20";
+import { createScenarioEditor } from "./editor-scenario-ui.mjs?v=20261113-alicecopies1&h=f7be113c";
+import { createEditorSearchTools } from "./editor-search-tools.mjs?v=20261113-alicecopies1&h=d803928f";
 import { findPatchedEditorImage } from "./editor-directory.mjs?v=20261113-alicecopies1&h=cffc1e63";
 import { normalizeSelectedSource, normalizeSourceDirectory, discSetForExpectedSize } from "./disc-source.mjs?v=20261113-alicecopies1&h=d4fa8d62";
 import {
@@ -911,7 +911,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=a8b39bfb',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=8d2b9b78',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(worker===optionalFWorker&&m.type==='proven'){
@@ -1093,7 +1093,7 @@ async function looksLikeFinalStock(blob,signal,onPercent){
  // A file that was read whole and found to be the original needs no second look.
  if(provenFiles.provenAs(blob)===SOLO.source.sha256)return true;
  // The browser's own digest, and the table of blocks, are loaded only for somebody who links F.
- const {looksLikePinned,pinnedImage}=await import('./pinned-proof.mjs?v=20261113-alicecopies1&h=c3db4b64');
+ const {looksLikePinned,pinnedImage}=await import('./pinned-proof.mjs?v=20261113-alicecopies1&h=5740e226');
  const image=pinnedImage(SOLO.source.sha256);
  return Boolean(image)&&looksLikePinned(blob,image,{signal,onProgress:({processed,total})=>onPercent(Math.floor(100*processed/total))});
 }
@@ -1664,7 +1664,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=4de819ef",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=49410269",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin){
  void autoCarryover.start({bin,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -1943,7 +1943,7 @@ function openUpgradedRom(candidate,image){
 // only a worker that stops reporting progress is given up.
 const UPGRADE_BUILD_IDLE_MS = 120000;
 function buildUpgradeBase(release, sourceFile, donorFile, onProgress = () => {}) {
-  const worker = new Worker(new URL("./patch-worker-v3.mjs?v=20261113-alicecopies1&h=87878d4e",import.meta.url),{type:"module"});
+  const worker = new Worker(new URL("./patch-worker-v3.mjs?v=20261113-alicecopies1&h=4e47cc0b",import.meta.url),{type:"module"});
   const jobId=createJobId(), key=releaseKey(release);
   return new Promise((resolve,reject)=>{
     let timeout=0;
@@ -2031,7 +2031,7 @@ async function applyCarriedFourth(){
   const {token,numbers}=carriedFourth??{};
   if(!numbers||token!==state.editorSessionToken)return;
   try{
-    const {carryNightlyNumbers}=await import("./editor-carry.mjs?v=20261113-alicecopies1&h=6b082557");
+    const {carryNightlyNumbers}=await import("./editor-carry.mjs?v=20261113-alicecopies1&h=dad0332c");
     if(token!==state.editorSessionToken)return;
     const {preset,left}=carryNightlyNumbers(numbers,carryTarget());
     editorChanges.offerPreset(preset,{fileName:"이전 편집 ROM의 제4차 기체",leftovers:left});
@@ -2075,7 +2075,7 @@ async function additionsProblem(){
 async function applyCarriedEdits(carry,token){
   let result=null;
   try{
-    const {carryLeftovers,carryNightlyNumbers,carryPreset,carrySession}=await import("./editor-carry.mjs?v=20261113-alicecopies1&h=6b082557");
+    const {carryLeftovers,carryNightlyNumbers,carryPreset,carrySession}=await import("./editor-carry.mjs?v=20261113-alicecopies1&h=dad0332c");
     if(token!==state.editorSessionToken)return;
     const target=carryTarget();
     const {preset,left,waiting}=carry.numbers?carryNightlyNumbers(carry.numbers,target)
@@ -4567,7 +4567,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=c3e03f7b',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=c1afee3d',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -4637,7 +4637,7 @@ function continueEditorPlan(plan, note) {
 }
 
 function createEditorBuildWorker(release) {
-  return new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=87878d4e" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=3dea8313`, import.meta.url), {
+  return new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=4e47cc0b" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=6d67d234`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -6023,7 +6023,7 @@ function getPatchWorker() {
     return state.worker;
   }
 
-  const worker = new Worker(new URL(`./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=3dea8313`, import.meta.url), {
+  const worker = new Worker(new URL(`./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=6d67d234`, import.meta.url), {
     type: "module",
     name: "srwf-local-patcher",
   });
@@ -6128,7 +6128,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=c3e03f7b`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=c1afee3d`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -6441,6 +6441,28 @@ function handleEditorWorkerMessage(event) {
   if (message.type === "PROGRESS") {
     // It would turn the stop button on again.
     if (!stopping) updateEditorProgress(message);
+    return;
+  }
+  if (message.type === 'LINKED_EDITS') {
+    if (!stopping && !cancellingExport && state.editorOperation === 'EXPORT' && optionalFLinked()) openLinkedAhead();
+    return;
+  }
+  if (message.type === 'LINKED_DEFAULT') {
+    const saving = state.editorOperation === 'EXPORT';
+    const current = !stopping && !cancellingExport && (saving || state.editorOperation === 'PREFLIGHT' && roomChecked)
+      && message.sessionToken === state.editorSessionToken && message.revision === state.editorEditRevision
+      && mountedSoloEditor() && optionalFLinked() && message.srw4 === state.editorSrw4Connected;
+    finishEditorOperation();
+    elements.editorProgressPanel.hidden = true;
+    if (!saving) editorStorageUI.invalidate();
+    if (!current) {
+      if (saving) showSaveStopped(SAVE_STOPPED.build);
+    } else if (saving) {
+      // The linked worker still verifies the F base and every changed Fourth block.
+      runOptionalF('export',{edits:[],srw4Enabled:message.srw4});
+      return;
+    } else setEditorStatus(editorChangeStatus());
+    updateControls();
     return;
   }
   if(message.type==='STORAGE_BUDGET'){
@@ -10604,20 +10626,24 @@ function requestBattleDialogue(pilot){
 }
 let savePreviewToken=null;
 const savePreviewCache=new Map();
-function requestSaveEditorPreview(kind,recordIndex,{heroFaceId}={}){
+function requestSaveEditorPreview(kind,recordIndex,{heroFaceId,unitPreset}={}){
   const token=state.editorSessionToken,worker=state.editorWorker;
   if(!token||!worker)return Promise.reject(new Error('ROM 세션이 없습니다.'));
   if(savePreviewToken!==token){savePreviewToken=token;savePreviewCache.clear();}
-  const key=`${kind}:${recordIndex}:${heroFaceId??''}`;if(savePreviewCache.has(key))return savePreviewCache.get(key);
+  // The catalog may describe the output, while this worker still previews
+  // the input disc. Resolve pending additions against its verified empty slot.
+  if(kind==='unit')unitPreset=state.editorUnits.find(u=>u.recordIndex===recordIndex)?.pendingConstruction??unitPreset;
+  const revision=state.editorEditRevision;
+  const key=JSON.stringify([revision,kind,recordIndex,heroFaceId,unitPreset]);if(savePreviewCache.has(key))return savePreviewCache.get(key);
   const previewId=`save-preview-${++state.editorPreviewSequence}`;
   const promise=new Promise((resolve,reject)=>{
     const timer=setTimeout(()=>{worker.removeEventListener('message',receive);savePreviewCache.delete(key);reject(new Error('그림을 읽지 못했습니다.'));},15000);
     function receive(event){const m=event.data;if(m?.previewId!==previewId)return;
       worker.removeEventListener('message',receive);clearTimeout(timer);
-      if(token!==state.editorSessionToken||m.type==='PREVIEW_ERROR'){savePreviewCache.delete(key);reject(new Error('그림을 읽지 못했습니다.'));return;}
+      if(token!==state.editorSessionToken||revision!==state.editorEditRevision||m.type==='PREVIEW_ERROR'){savePreviewCache.delete(key);reject(new Error('그림을 읽지 못했습니다.'));return;}
       resolve({...m,bounds:m.image?editorVisibleImageBounds(m.image):null});
     }
-    worker.addEventListener('message',receive);worker.postMessage({type:'PREVIEW',previewId,sessionToken:token,kind,recordIndex,...heroFaceId===undefined?{}:{heroFaceId}});
+    worker.addEventListener('message',receive);worker.postMessage({type:'PREVIEW',previewId,sessionToken:token,kind,recordIndex,...heroFaceId===undefined?{}:{heroFaceId},...unitPreset===undefined?{}:{unitPreset}});
   });savePreviewCache.set(key,promise);if(savePreviewCache.size>80)savePreviewCache.delete(savePreviewCache.keys().next().value);return promise;
 }
 
@@ -11180,15 +11206,18 @@ async function startEditorOutputJob(type, { inList = false } = {}) {
     "압축·디스크 무결성 확인 중", 0, { inList });
   updateControls();
   try {
-    const forLinkedDisc = type === "EXPORT" && !upgradeSaveJob && mountedSoloEditor() && optionalFLinked();
+    const linked = !upgradeSaveJob && mountedSoloEditor() && optionalFLinked();
+    const forLinkedDisc = type === "EXPORT" && linked;
+    // Only the automatic room check after an import. A manual query still computes a budget.
+    const checkLinkedRoom = type === "PREFLIGHT" && linked && Boolean(roomChecked);
     getEditorWorker().postMessage({
       type,
       jobId,
       revision:state.editorEditRevision,
       request,
       ...(forLinkedDisc ? { forLinkedDisc } : {}),
+      ...(forLinkedDisc || checkLinkedRoom ? {linkedFourth:state.editorSrw4Connected,checkLinkedRoom} : {}),
     });
-    if (forLinkedDisc) openLinkedAhead();
   } catch (error) {
     finishEditorOperation();
     if(type==='PREFLIGHT')editorStorageUI.failed();
@@ -11312,7 +11341,7 @@ async function completeUpgradeSave(result,{context,file}){
     showEditorOutputProgress("세이브 호환성 확인 중", "원본 세이브는 수정하지 않습니다.");
     updateControls();
     try{
-      const {checkUpgradeSaveCatalog}=await import("./nightly-upgrade-save.mjs?v=20261113-alicecopies1&h=f5e5aa51");
+      const {checkUpgradeSaveCatalog}=await import("./nightly-upgrade-save.mjs?v=20261113-alicecopies1&h=5c54363f");
       companion=await checkUpgradeSaveCatalog(file,context.source,{gameId:state.editorGameId,units:state.editorUnits,pilots:state.editorPilots,weapons:state.editorWeapons,partNames:state.editorPartNames});
       controller.signal.throwIfAborted();
     }catch(error){
@@ -12325,6 +12354,11 @@ function updateControls() {
       ? (state.patchCompleted ? "다운로드 다시 만들기" : "다운로드 만들기")
       : "패치 실행";
   updateFolderSafeDownloadOffer(interactionBusy);
+  // After the Fourth source is accepted a capacity check can still be
+  // running. Match the click guards until that worker has finished.
+  elements.setupToggle.disabled = controlsLocked;
+  byId('alicePilotToggle').disabled = controlsLocked;
+  byId('aliceOfferButton').disabled = controlsLocked;
   elements.editorExportButton.disabled = !state.editorSessionToken || controlsLocked;
   // 받을 수 있는 결과가 있는 동안에는 그 결과가 현재 편집 내용이다. 값을 고치면 결과를 치우고 버튼이 돌아온다.
   elements.editorExportButton.hidden = false;

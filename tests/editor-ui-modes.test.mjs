@@ -341,6 +341,11 @@ test("a moved standalone disc that holds the S without ALICE stays that way unti
   // The disc is a current one now: no second move is offered, and everything can be edited.
   assert.deepEqual([state.editorNightlyFull,byId("nightlyLimits").hidden,state.workflowStage],[true,false,"save"]);
   assert.deepEqual([alice(),shown()],[[0,0,0],[true,true]]);
+  const locked=()=>['setupToggle','alicePilotToggle','aliceOfferButton'].map(id=>byId(id).disabled);
+  state.editorBusy=true;hooks.updateControls();
+  assert.deepEqual(locked(),[true,true,true]);
+  state.editorBusy=false;hooks.updateControls();
+  assert.deepEqual(locked(),[false,false,false]);
   byId("aliceOfferButton").click();
   assert.deepEqual([alice(),shown()],[[1,1,2],[false,false]]);
   // Declined again: nothing of her is left to save, and only the pilot tab offers her.

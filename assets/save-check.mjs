@@ -4,7 +4,7 @@
 // them safe. Warnings are unusual but possibly legitimate and are never changed.
 // Original values cannot be recovered, so a repair never invents them.
 import { SAVE_EXPERIENCE_SCREEN_MAX, SAVE_MONEY_SCREEN_MAX } from './save-field-rules.mjs?v=20261113-alicecopies1&h=847af239';
-import { saveUnitGroup } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=002b8b16';
+import { saveUnitGroup, fourthSaveRoster } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=274fcc68';
 const UNIT_BASE=0x100,UNIT_SIZE=30,PILOT_BASE=0x1000,PILOT_SIZE=12,SLOTS=128,NONE=255,PART_MAX=22;
 const UPGRADES=Object.freeze({hpUpgrade:[3,7,'HP'],enUpgrade:[4,11,'EN'],armorUpgrade:[4,7,'장갑'],limitUpgrade:[5,11,'한계'],mobilityUpgrade:[5,7,'운동성']});
 const u16=(b,p)=>b[p]*256+b[p+1];
@@ -90,6 +90,11 @@ export function checkSaveBytes(b,{gameId=null,upgradeLimit=5}={},catalog={}){
  const aliceDuplicateAllowed=pilotRows.some(row=>row.recordIndex===399&&row.authenticatedSubpilot===true&&row.subpilot===true);
  const unitAt=slot=>u16(b,UNIT_BASE+slot*UNIT_SIZE),pilotAt=slot=>u16(b,PILOT_BASE+slot*PILOT_SIZE);
  const add=(level,type,slot,id,message,fix=null)=>issues.push({level,type,slot,id,message,fix});
+ // A partial catalog can omit a valid Nightly family. Keep the actual IDs
+ // intact through repair and still check the saved values and links.
+ const roster=unitIds&&gameId==='srwf-final'&&[430,431,432,433,434,435,436].some(id=>!unitIds.has(id))
+  ? fourthSaveRoster(gameId,new Set(Array.from({length:SLOTS},(_,slot)=>unitAt(slot))),catalog.units):null;
+ if(roster)for(const id of Object.keys(roster))unitIds.add(Number(id));
  const pilotOk=slot=>slot<SLOTS&&pilotAt(slot)!==0&&(!pilotIds||pilotIds.has(pilotAt(slot)));
  const unitOk=slot=>slot<SLOTS&&unitAt(slot)!==0&&(!unitIds||unitIds.has(unitAt(slot)));
  const money=b[10]*65536+b[11]*256+b[12];

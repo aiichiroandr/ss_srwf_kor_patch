@@ -4,7 +4,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createEditorWorker } from '../assets/editor-worker.mjs';
+import { buildEditorRows, splitRootSegments } from '../assets/editor-core.mjs';
+import { linkedDefaultRequest } from '../assets/nightly-linked-defaults.mjs';
+import { SOLO } from '../assets/nightly-solo-build.mjs';
 import { assetUrl } from './helpers/asset-url.mjs';
+import { constructionGame } from './helpers/synthetic-construction.mjs';
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
 
@@ -862,6 +866,105 @@ test('details with an own __proto__ key cross as nothing and do not touch the pr
   assert.equal(Object.getPrototypeOf(details), Object.prototype);
   assert.equal(Object.prototype.hasOwnProperty.call(details, '__proto__'), false);
   assert.equal({}.reason, undefined);
+});
+
+test('an exact inspected F or F + Fourth request skips the standalone writer and only the automatic room check', async () => {
+  const gameId = 'srwf-final', decoded = constructionGame(gameId, { clones: true });
+  const { units, weapons } = buildEditorRows(splitRootSegments(decoded), decoded, gameId);
+  const unitRestorationSlots = [50, 51, 52, 53, 54, 55, 56], session = { sessionToken: 'session-1' };
+  const view = {
+    ...session, gameId, nightlyFull: true, acceptedReleaseMatch: true, targetHash: SOLO.target.sha256,
+    baseTargetSha256: SOLO.target.sha256, weapons, unitRestorationSlots,
+    units: units.map(row => unitRestorationSlots.includes(row.recordIndex)
+      ? { ...row, recordKind: 'unused-filler', construction: null } : row),
+    alice: { available: true, enabled: false }, exsBeamPose: { supported: true }, exsBeamPoses: [{ enabled: 0, editable: false }],
+  };
+  const defaults = [false, true].map(fourth => linkedDefaultRequest(view, fourth));
+  assert.equal(defaults[0].unitRestorations.length, 0);
+  assert.equal(defaults[1].unitRestorations.length, 7);
+  assert.ok(defaults[1].aliceCrew.enabled && defaults[1].exsBeamPose && defaults[1].weaponClones.length);
+  for (const change of [{ linkedDisc: true }, { srw4Installed: true }, { acceptedReleaseMatch: false }, { targetHash: 'edited' }])
+    assert.equal(linkedDefaultRequest({ ...view, ...change }, false), null);
+
+  let checks = 0, writes = 0;
+  const run = harness({
+    inspectPatchedImage: async () => ({ session, view }),
+    linkedDefault: async (s, v, fourth) => {
+      assert.equal(s, session); assert.equal(v, view);
+      return defaults[Number(fourth)];
+    },
+    preflightEditedImage: async () => ({ canExport: true, probe: ++checks }),
+    exportEditedImage: async () => ({ write: ++writes }),
+  });
+  await run.send(job('INSPECT'));
+  for (const linkedFourth of [false, true]) {
+    const options = { linkedFourth, revision: 8, request: structuredClone(defaults[Number(linkedFourth)]) };
+    const before = run.posts.length;
+    await run.send(job('PREFLIGHT', { ...options, checkLinkedRoom: true }));
+    await run.send(job('EXPORT', { ...options, forLinkedDisc: true }));
+    const expected = { type: 'LINKED_DEFAULT', jobId: 'job-00001', revision: 8, sessionToken: 'session-1', srw4: linkedFourth };
+    assert.deepEqual(run.posts.slice(before).map(p => p.message), [expected, expected]);
+    await run.send(job('PREFLIGHT', options));
+    assert.equal(run.last().type, 'PREFLIGHT_COMPLETE');
+    assert.equal(run.last().budget.probe, Number(linkedFourth) + 1);
+  }
+  assert.equal(writes, 0);
+  await run.send(job('EXPORT', { linkedFourth: false, request: defaults[0] }));
+  assert.equal(run.last().type, 'EXPORT_COMPLETE');
+  assert.equal(writes, 1, 'an ordinary standalone export must still write');
+});
+
+test('a single changed field sends linked exports and automatic checks through the ordinary editor', async () => {
+  const base = { sessionToken: 'session-1', unitEdits: [{ recordIndex: 1, fields: { hp: 100 } }],
+    aliceCrew: { enabled: true, spBase: 25 }, weaponEdits: [{ recordIndex: 1, fields: { attack: 800 } }], titleLogo: true };
+  const calls = [];
+  const run = harness({
+    linkedDefault: async () => base,
+    preflightEditedImage: async (_, request) => { calls.push(request); return { canExport: true }; },
+    exportEditedImage: async (_, request) => { calls.push(request); return { ok: true }; },
+  });
+  await run.send(job('INSPECT'));
+  for (const edit of [r => r.unitEdits[0].fields.hp++, r => r.aliceCrew.spBase++, r => r.weaponEdits[0].fields.attack++, r => r.titleLogo = false]) {
+    const request = structuredClone(base), before = run.posts.length;
+    edit(request);
+    const options = { request, revision: 8, linkedFourth: true };
+    await run.send(job('PREFLIGHT', { ...options, checkLinkedRoom: true }));
+    await run.send(job('EXPORT', { ...options, forLinkedDisc: true }));
+    assert.deepEqual(run.posts.slice(before).map(p => p.message.type), ['PREFLIGHT_COMPLETE', 'LINKED_EDITS', 'EXPORT_COMPLETE']);
+    assert.deepEqual(calls.splice(0), [request, request]);
+  }
+});
+
+test('a stale token, missing link choice or inexact JSON must reach core validation even if it looks like a default', async () => {
+  const base = { sessionToken: 'session-1', fields: {} };
+  let comparisons = 0, validations = 0;
+  const run = harness({
+    linkedDefault: async () => { comparisons++; return base; },
+    exportEditedImage: async () => { validations++; throw Error('refused by the writer'); },
+  });
+  await run.send(job('INSPECT'));
+  for (const [linkedFourth, request] of [[false, { ...base, sessionToken: 'old' }], [undefined, base], [0, base],
+    [false, { ...base, extra: undefined }], [false, { ...base, fields: new Map() }]]) {
+    await run.send(job('EXPORT', { request, linkedFourth, forLinkedDisc: true }));
+    assert.equal(run.last().error.message, 'refused by the writer');
+  }
+  assert.equal(comparisons, 0);
+  assert.equal(validations, 5);
+});
+
+test('cancelling while a linked default is being reconstructed cannot publish it or start an export', async () => {
+  for (const type of ['CANCEL', 'RESET']) {
+    let finish;
+    const run = gated({ linkedDefault: () => new Promise(resolve => { finish = resolve; }) });
+    await run.send(job('INSPECT'));
+    run.pending[0].resolve(sessionOf('session-1')); await settle();
+    const request = { sessionToken: 'session-1' };
+    await run.send(job('EXPORT', { request, linkedFourth: true, forLinkedDisc: true }));
+    await run.send(job(type));
+    finish(request); await settle();
+    assert.deepEqual(run.types(), ['INSPECT_COMPLETE', 'CANCELLED']);
+    assert.equal(run.pending.length, 1);
+  }
 });
 
 test('capacity reuses only a successful report for the identical request, revision, and session',async()=>{

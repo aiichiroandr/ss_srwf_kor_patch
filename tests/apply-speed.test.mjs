@@ -166,13 +166,13 @@ async function v3Child(){
  const bytes=s=>Uint8Array.from(Buffer.from(s,'base64'));
  const patch=bytes(p.patch),sourceBytes=bytes(p.source),donorBytes=bytes(p.donor);
  // Reads of each disc by block, how many were under way at once, and digests.
- const seen={source:[],donor:[],digests:0,most:0};let open=0;
+ const seen={source:[],donor:[],sizes:[],digests:0,most:0};let open=0;
  class Disc extends Blob{
   constructor(parts,kind,step,fail){super(parts);this.kind=kind;this.step=step;this.fail=fail;}
   slice(start,end){
    const kind=this.kind,block=Math.floor(start/this.step),fail=this.fail,piece=super.slice(start,end),own=piece.arrayBuffer.bind(piece);
    piece.arrayBuffer=async()=>{
-    seen[kind].push(block);open++;seen.most=Math.max(seen.most,open);
+    seen[kind].push(block);seen.sizes.push(piece.size);open++;seen.most=Math.max(seen.most,open);
     try{if(fail?.(block))throw new DOMException('unreadable','NotReadableError');return await own();}finally{open--;}
    };
    return piece;
@@ -181,7 +181,7 @@ async function v3Child(){
  const subtle=globalThis.crypto.subtle,digest=subtle.digest;
  subtle.digest=function(...args){seen.digests++;return digest.apply(this,args);};
  const disc=(kind,alter,fail)=>{const b=(kind==='source'?sourceBytes:donorBytes).slice();alter?.(b);return new Disc([b],kind,kind==='source'?p.SB:p.DB,fail);};
- const reset=()=>{seen.source=[];seen.donor=[];seen.digests=0;seen.most=0;};
+ const reset=()=>{seen.source=[];seen.donor=[];seen.sizes=[];seen.digests=0;seen.most=0;};
  const sha=async blob=>createHash('sha256').update(new Uint8Array(await blob.arrayBuffer())).digest('hex');
  const code=async run=>{try{await run();return 'accepted';}catch(e){return typeof e?.code==='string'?e.code:e?.name??String(e);}};
  const plan=()=>core.parsePatchV3(patch,p.descriptor),opts={packLinkedSourceReads:true};
@@ -193,10 +193,10 @@ async function v3Child(){
   // 2. The same two files again: read for their bytes, not digested as discs.
   const before=seen.digests;reset();
   const again=await core.buildV3Download(s,d,plan(),opts);
-  out.again={sha:await sha(again.blob),source:seen.source.length,donor:seen.donor.length,digests:seen.digests,firstDigests:before};
+  out.again={sha:await sha(again.blob),sizes:seen.sizes.slice(),source:seen.source.length,donor:seen.donor.length,digests:seen.digests,firstDigests:before};
   // 3. Without packed reads a proven Final original is not read for its proof at all.
-  reset();await core.buildV3Download(s,d,plan(),{});
-  out.unpacked={sourceBlockReads:seen.source.filter((b,i,a)=>a.indexOf(b)===i).length,donor:seen.donor.length};}
+  reset();const unpacked=await core.buildV3Download(s,d,plan(),{});
+  out.unpacked={sha:await sha(unpacked.blob),sizes:seen.sizes.slice(),sourceBlockReads:seen.source.filter((b,i,a)=>a.indexOf(b)===i).length,donor:seen.donor.slice()};}
  // 4. Wrong bytes, short files and unreadable blocks.
  out.wrongSource=await code(()=>core.buildV3Download(disc('source',b=>{b[3*p.SB+9]^=1;}),disc('donor'),plan(),opts));
  out.wrongDonor=await code(()=>core.buildV3Download(disc('source'),disc('donor',b=>{b[2*p.DB+9]^=1;}),plan(),opts));
@@ -274,7 +274,12 @@ test('v0.4: blocks are read ahead, wrong bytes get the same codes, proven discs 
  // What is left to digest is the one window of the result, before and after its F sector.
  assert.equal(out.again.digests,2);
  assert.equal(out.again.firstDigests,sourceBlocks+donorBlocks+2);
- assert.equal(out.unpacked.donor,donorBlocks);
+ assert.ok(out.again.sizes.reduce((a,b)=>a+b,0)<S+D,'a second packed pass omits the unused ends of proven blocks');
+ // Only one F sector is retained for a reference. Other VCDIFF reads use
+ // the combined source and must still produce exactly the expected file.
+ assert.equal(out.unpacked.sha,targetSha256);
+ assert.deepEqual(out.unpacked.donor,[Math.floor((300*RAW+16)/DB)]);
+ assert.deepEqual(out.unpacked.sizes,[2048]);
  assert.ok(out.unpacked.sourceBlockReads<sourceBlocks||sourceBlocks<=1);
  assert.deepEqual([out.wrongSource,out.wrongDonor,out.shortSource,out.shortDonor],
   ['SOURCE_HASH_MISMATCH','DONOR_HASH_MISMATCH','SOURCE_SIZE_MISMATCH','DONOR_SIZE_MISMATCH']);
