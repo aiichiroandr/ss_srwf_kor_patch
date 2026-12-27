@@ -1,13 +1,14 @@
+import {F_CREDITS_HASH,F_CREDITS_FOURTH_HASH} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=0a0313d8';
 import {Crc32,noteBlobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=d47ed971';
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=72ed0774';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=798deb2b';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=73bf9804';
 import {Sha256,pauseForMessages} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=05c290f7';
+import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=8afbe811';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
- [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261227-r11-quick-start-srw4',
+ [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261228-r12-media-start-srw4',
  ...PREVIOUS_LINKED_SRW4_TARGETS,
  'd410df9bc9f268b671d83af54bc0cb1ccbd2bfea21172d6c1a3109f876f6b69c':'SRWFIN-KOR-v0.4-nightly-20261128',
  '4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a':'SRWFIN-KOR-v0.4-nightly-20261128',
@@ -40,6 +41,7 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  '876304efaa1bb882f99ac31c3abb5e289fa6a5bcea0c7ec121f310bb252f8d9e':'SRWFIN-KOR-v0.4-nightly-20261226-r9-save-settings',
  '1f9fb6bf51eec2bbf65f6a9b138d7ca8bc4057d1d80fcb658fff327f95dcf0fa':'SRWFIN-KOR-v0.4-nightly-20261226-r10-parry-sound',
  '190b764bfc963ff7c628c41abde76dd778bb70c61e733b45ae239033c8b86524':'SRWFIN-KOR-v0.4-nightly-20261227-r11-quick-start',
+ 'd393875ea331258837ca338ef02a0ce43a830f7ee1a5a2b578270d278f9fd86d':'SRWFIN-KOR-v0.4-nightly-20261228-r12-media-start',
 });
 // The first three builds, from before v0.4 had an editor. The update patches do
 // not cover them: they move to the newest build from the original discs only.
@@ -61,11 +63,11 @@ export async function chooseNightlyEditorFiles(files,{signal,hash=hashPickedNigh
  let custom=null;
  for(const file of files){
   const sha=await hash(file,signal);
-  if(nightlyBuildStem(sha))bases.push({file,sha});
+  if(sha===F_CREDITS_HASH||sha===F_CREDITS_FOURTH_HASH||nightlyBuildStem(sha))bases.push({file,sha});
   else if(custom)throw Error('편집한 BIN이 두 개 이상입니다. 열고 싶은 BIN만 둔 폴더를 골라 주세요.');
   else custom=file;
  }
- const newest=[LINKED_SRW4_HASH,SOLO_SRW4_HASH,...prefer].map(sha=>bases.find(base=>base.sha===sha)).find(Boolean);
+ const newest=[F_CREDITS_FOURTH_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH,F_CREDITS_HASH,...prefer].map(sha=>bases.find(base=>base.sha===sha)).find(Boolean);
  return {file:custom??(newest??bases[0]).file,tracks:null};
 }
 // The SHA-256 of a picked file. A published BIN is known by its blocks, which the browser hashes itself; any other
@@ -104,7 +106,7 @@ export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null,ve
  if(!Object.hasOwn(LINKED_NIGHTLY_TARGETS,sha256)||(expectSha256!==null&&expectSha256!==sha256))
   throw Object.assign(Error('검증된 미편집 Nightly BIN이 아닙니다. 이전판·단독판·편집본을 기준 BIN으로 사용할 수 없습니다.'),
    expectSha256===null?{code:'NIGHTLY_BASE_UNKNOWN',sha256}:{});
- const {locateIsoFiles}=await import('./editor-core.mjs?v=20261113-alicecopies1&h=4787a898');
+ const {locateIsoFiles}=await import('./editor-core.mjs?v=20261113-alicecopies1&h=7fa24241');
  const files=await locateIsoFiles(blob,signal,['TSR.BIN','FACE.BIN','KOM.PAC','ZZFCAMP.DAT']);
  const geometry=[['tsr',886,215040,20,1528,1],['zzfcamp.dat',255061,2831484,20,1616,2]];
  for(const [key,lba,length,recordLba,recordOffset,mode] of geometry){

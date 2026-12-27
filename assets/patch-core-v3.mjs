@@ -1,5 +1,5 @@
-import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&h=a5c03115';
-import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=6f7a5052';
+import {LINKED_INTEGRITY} from './nightly-linked-integrity.mjs?v=20261113-alicecopies1&h=2471d9c1';
+import {SOLO_INTEGRITY} from './nightly-solo-integrity.mjs?v=20261113-alicecopies1&h=2dc399b5';
 import {authenticateLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {noteProven,provenAs} from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
@@ -360,7 +360,7 @@ function planDonorRefs(refs){
 // The blocks of the original that the published disc has unchanged at the same place, by the digests of both. A window
 // that is such a block's own bytes needs no digest of its own: the block was proven and the two digests are equal.
 async function unchangedBlocks(plan,step){
- const same=new Set(),{PINNED_BLOCK_BYTES,PINNED_IMAGES}=await import('./pinned-images.mjs?v=20261113-alicecopies1&h=57868e30');
+ const same=new Set(),{PINNED_BLOCK_BYTES,PINNED_IMAGES}=await import('./pinned-images.mjs?v=20261113-alicecopies1&h=33fda58f');
  const image=PINNED_IMAGES.find(image=>image.sha256===plan.targetSha256&&image.size===plan.targetSize);
  if(!image||step!==PINNED_BLOCK_BYTES||typeof atob!=='function')return same;
  const raw=atob(image.hashes.replaceAll('-','+').replaceAll('_','/'));
@@ -671,7 +671,7 @@ async function checkedApply(source,donor,plan,opts={}){
     donorRefs=planDonorRefs(refs);
     // v3.1 packed COPY ranges in the F part are filled while the F blocks are
     // checked against their pins (offsets continue after the Final part).
-    const fill=packedReads&&plan.combined;
+    const fill=packedReads&&plan.combined,extra=plan.combined&&opts.donorExtent;
     const needed=(i,range,start,end)=>{
      if(fill){
       range.start+=plan.sourceSize;range.end+=plan.sourceSize;
@@ -679,10 +679,19 @@ async function checkedApply(source,donor,plan,opts={}){
       range.start-=plan.sourceSize;range.end-=plan.sourceSize;
      }
      donorRefs?.include(range,start,end);
+     if(extra&&extra.start<end&&extra.end>start){
+      range.start=Math.min(range.start,Math.max(extra.start,start));
+      range.end=Math.max(range.end,Math.min(extra.end,end));
+     }
     };
-    const onDonorBlock=fill||donorRefs?(i,bytes,start)=>{
+    const onDonorBlock=fill||donorRefs||extra?(i,bytes,start)=>{
      if(fill)packedReads.onBytes(plan.sourceSize+start,bytes);
      donorRefs?.onBytes(start,bytes);
+     // The auxiliary consumer never sees a writable view of a verified copy.
+     if(extra&&start<extra.end&&start+bytes.length>extra.start){
+      const from=Math.max(extra.start,start);
+      extra.take(from,bytes.slice(from-start,extra.end-start));
+     }
     }:undefined;
     await authenticatePinnedDisc(donor,plan.donorSize,step,native.pins.donor,native.digest,opts.signal,"DONOR",opts.onProgress,onDonorBlock,plan.donorSha256,needed);
    }

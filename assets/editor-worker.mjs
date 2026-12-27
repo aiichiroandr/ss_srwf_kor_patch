@@ -1,3 +1,4 @@
+import {isLinkedSize} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=0a0313d8';
 import {
   exportEditedImage,
   hasSrw4NativePlan,
@@ -13,11 +14,11 @@ import {
   prepareFCampaignEditorSource,
   attachFCampaignEditorSource,
   clearFCampaignEditorSource,
-} from "./editor-core.mjs?v=20261113-alicecopies1&h=4787a898";
-import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=51fb013d';
-import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1&h=f47f45f9';
-import {isLocalImageId} from './editor-provenance.mjs?v=20261113-alicecopies1&h=05c290f7';
-import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=3c545014';
+} from "./editor-core.mjs?v=20261113-alicecopies1&h=7fa24241";
+import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=6b362cf4';
+import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1&h=4682206e';
+import {isLocalImageId} from './editor-provenance.mjs?v=20261113-alicecopies1&h=8afbe811';
+import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=a45d2d97';
 import {provenAs} from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
 
 // The worker body takes its scope and the three core operations so that a test can drive it with a fake scope and fake
@@ -564,7 +565,7 @@ function makeError(code, message) {
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
   let nightly;
-  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=b8b0de9d').then(module=>nightly=module);
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=b1ea5945').then(module=>nightly=module);
   const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
   // Numbers-only sessions of older builds stop here; the current v0.4 builds
   // run through the stable core and share its preview and dialogue readers.
@@ -572,7 +573,7 @@ if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   const unsupportedNightly=()=>{throw makeError('EDITOR_REQUEST_INVALID','이전 v0.4 빌드에서는 이 기능을 사용할 수 없습니다.');};
   createEditorWorker(self, {
     inspectPatchedImage:async (blob,descriptor,options)=>{
-      if(descriptor?.gameId==='srwf-final'&&(blob?.size===644650272||blob?.size===522435648)){
+      if(descriptor?.gameId==='srwf-final'&&(isLinkedSize(blob?.size)||blob?.size===522435648)){
         const mod=await loadNightly();
         if(mod.acceptsNightlyMainEditor(blob,descriptor))return mod.inspectNightlyMainEditor(blob,descriptor,options);
       }
@@ -582,15 +583,15 @@ if (new URL(import.meta.url).searchParams.get('factory') !== '1'
     upgradeNightlyDisc:async(session,options)=>(await loadNightly()).upgradeNightlyMainEditor(session,options),
     exportEditedImage:(session,...args)=>isNightly(session)?nightly.exportNightlyMainEditor(session,...args):exportEditedImage(session,...args),
     preflightEditedImage:(session,...args)=>isNightly(session)?nightly.preflightNightlyMainEditor(session,...args):preflightEditedImage(session,...args),
-    readEditorSourceImage:session=>isScalar(session)?null:readEditorSourceImage(session),
+    readEditorSourceImage:session=>isScalar(session)?null:nightly?.endingSource(session)??readEditorSourceImage(session),
     previewEditorRecord:(session,...args)=>isNightly(session)?nightly.previewNightlyMainRecord(session,...args):previewEditorRecord(session,...args),
-    previewEditorBattle:(session,...args)=>isScalar(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=c4341bd9').then(m=>m.previewEditorBattle(session,...args)),
+    previewEditorBattle:(session,...args)=>isScalar(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=800cc3c4').then(m=>m.previewEditorBattle(session,...args)),
     readBattleDialogue:(session,...args)=>isScalar(session)?unsupportedNightly():readBattleDialogue(session,...args),
     async linkedDefault(session,view,fourth){
       if (!isNightly(session) || !nightly.isFullNightlySession(session) || session.nightly!=='solo'
           || hasSrw4NativePlan(session)!==fourth) return null;
       try {
-        const {linkedDefaultRequest}=await import('./nightly-linked-defaults.mjs?v=20261113-alicecopies1&h=9aea4da4');
+        const {linkedDefaultRequest}=await import('./nightly-linked-defaults.mjs?v=20261113-alicecopies1&h=619d0f60');
         return linkedDefaultRequest(view,fourth);
       } catch { return null; } // The ordinary writer handles unsupported layouts and reports errors.
     },

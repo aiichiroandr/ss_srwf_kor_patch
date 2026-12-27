@@ -1,6 +1,6 @@
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dddc610';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=f98c05e2';
-import {parsePatchV3Native,buildV3Download,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=287a6e07';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=5e0bf8d6';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=762fbabe';
+import {parsePatchV3Native,buildV3Download,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=ed332371';
 let prepared=null,active=null,early=null;
 const tell=(jobId,type,info={})=>postMessage({jobId,type,...info});
 const releaseOf=key=>key===SOLO.id+':'+SOLO.patch.sha256?SOLO:NIGHTLY;
@@ -86,12 +86,18 @@ self.addEventListener('message',async({data:m})=>{
   }else if(m.type==='BUILD_PATCH_DOWNLOAD'){
    if(prepared?.id!==id||!prepared?.token||prepared.token!==m.preparationToken)throw Error('Unprepared Nightly build');
    const p=prepared;prepared=null;
-   const result=await buildV3Download(p.source,p.donor,p.plan,{signal,packLinkedSourceReads:true,moviePins:p.release.movies,onPhase:phase=>tell(id,'phase',{phase}),onProgress:info=>tell(id,'progress',info)});
+   // An upgrade from both originals can also include F's ending.
+   // Standalone sessions and the canonical patch API retain their old geometry.
+   const media=m.withFCredits===true&&!p.release.solo?await import('./nightly-credits.mjs?v=20261113-alicecopies1&h=cdf1d5aa'):null;
+   const donorExtent=media?.collectFEnding();
+   const result=await buildV3Download(p.source,p.donor,p.plan,{signal,donorExtent,packLinkedSourceReads:true,moviePins:p.release.movies,onPhase:phase=>tell(id,'phase',{phase}),onProgress:info=>tell(id,'progress',info)});
    if(signal.aborted)throw stopped(signal);
    tell(id,'phase',{phase:'output-verify'});
    // Which of the two files were read whole and found to be the originals: the page notes it for the files it holds.
    const proven={source:provenAs(p.source),...(p.donor?{donor:provenAs(p.donor)}:{})};
-   tell(id,'complete',{operation:'BUILD_PATCH_DOWNLOAD',proven,result:{targetSha256:result.targetSha256,outputBlob:result.blob,imageName:p.release.target.filename,cueName:p.release.target.cueFilename}});
+   const base={sha256:result.targetSha256,outputBlob:result.blob};
+   const output=media?await media.attachEnding(base,await donorExtent.finish(p.donor,signal),{signal}):base;
+   tell(id,'complete',{operation:'BUILD_PATCH_DOWNLOAD',proven,result:{targetSha256:output.sha256,outputBlob:output.outputBlob,imageName:p.release.target.filename,cueName:p.release.target.cueFilename}});
   }
  }catch(e){
   prepared=null;

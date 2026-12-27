@@ -8,6 +8,11 @@ import {SOLO} from '../assets/nightly-solo-build.mjs';
 import {SOLO_SRW4_HASH,LINKED_SRW4_HASH} from '../assets/nightly-srw4-profile.mjs';
 
 const standIns={
+ // This test isolates the handover. The extent and its checksum are exercised
+ // with the real original in nightly-credits.test.mjs.
+ 'nightly-credits':`export const collectFEnding=()=>{},
+   verifyEnding=blob=>{if(blob!==self.ending)throw Error('missing ending');return blob;},
+   attachEnding=(result,ending)=>{if(ending!==self.ending)throw Error('lost ending');return {...result,size:result.outputBlob.size};}`,
  'nightly-reedit':'export const openNightlyEditor=async(blob,custom,{expectSha256})=>({baseSha256:expectSha256});',
  'nightly-srw4-editor':'export const prepareLinkedSrw4Roster=()=>({}),writeNightlySrw4Image=({outputBlob})=>({outputBlob,targetSha256:self.fourth});',
  'pinned-proof':'export const pinnedImage=()=>null,provePinned=()=>false;',
@@ -34,7 +39,7 @@ test('the F worker distinguishes a confirmed difference from an unavailable proo
  t.after(()=>{if(previous===undefined)delete globalThis.self;else globalThis.self=previous;});
  const messages=[],recoverBase=new Disc(NIGHTLY.target.size),blob=new Disc(SOLO.target.size);
  const scope=globalThis.self={
-  fourth:LINKED_SRW4_HASH,postMessage:message=>messages.push(message),
+  ending:new Blob(["ending"]),fourth:LINKED_SRW4_HASH,postMessage:message=>messages.push(message),
   checkBlocks(){
    this.calls.push('block');
    if(this.pin==='abort')this.onmessage({data:{type:'cancel'}});
@@ -56,7 +61,7 @@ test('the F worker distinguishes a confirmed difference from an unavailable proo
   messages.length=0;
   Object.assign(scope,{calls:[],pin:false,changed:false,whole:null,missing:null},options);
   const edited={blob,sha256:options.sha256??null,view:{srw4Installed:Boolean(options.srw4)}};
-  await scope.onmessage({data:{type:'export',job:'test',recoverBase,edited}});
+  await scope.onmessage({data:{type:'export',job:'test',recoverBase,recoverEnding:scope.ending,edited}});
   assert.deepEqual(scope.calls,expected);
   return messages.at(-1);
  }

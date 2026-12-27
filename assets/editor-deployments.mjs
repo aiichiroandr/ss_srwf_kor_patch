@@ -2,19 +2,19 @@ import {validateAllyReinforcement,ALLY_REINFORCEMENT_FIELDS} from './editor-scen
 // The legacy root-4 boundary evidence accompanies the bounded root-4/root-5
 // event reader. No placement or condition is discovered by byte scanning.
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import { readScenarioArchive, repackScenarioBodies } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=566d7e08';
+import { readScenarioArchive, repackScenarioBodies } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=7bd9cb66';
 import { readScenarioEvents } from './editor-scenario-events.mjs?v=20261113-alicecopies1&h=64463237';
-import { normalizeScenarioDeadlines, updateScenarioObjectiveBody } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=e6ffd1a5';
-import { updateScenarioReinforcementBody } from './editor-scenario-spawns.mjs?v=20261113-alicecopies1&h=5f79d46b';
-import { normalizeScenarioDialogues, writeScenarioDialogue } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=b29da1c1';
+import { normalizeScenarioDeadlines, updateScenarioObjectiveBody } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=ee135a69';
+import { updateScenarioReinforcementBody } from './editor-scenario-spawns.mjs?v=20261113-alicecopies1&h=1abaac54';
+import { normalizeScenarioDialogues, writeScenarioDialogue } from './editor-scenario-dialogue.mjs?v=20261113-alicecopies1&h=1dcb1037';
 import {canonicalAfterDialogueJson} from './editor-dialogue-sequence.mjs?v=20261113-alicecopies1&h=ee65a5a3';
 import {readScenarioRosterLevels,planScenarioRosterLevelEdits,applyScenarioRosterLevelEdits,rosterLevelDecodedMasks} from './editor-scenario-roster-levels.mjs?v=20261113-alicecopies1&h=9c14de58';
 
-import { EVENT_CRITERIA_FIELDS, inspectEventCriteriaHook, snapshotEventCriteria, updateScenarioEventCriteriaBody } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=da08ff24';
-import { EVENT_PHASE_FIELDS, inspectPhaseEventHook, snapshotPhaseEvent, updateScenarioEventPhaseBody } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=4fd351f1';
-import { CRITERIA_FIELDS, snapshotScenarioCriteria, criteriaPurpose, encodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=1a116a80';
+import { EVENT_CRITERIA_FIELDS, inspectEventCriteriaHook, snapshotEventCriteria, updateScenarioEventCriteriaBody } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=36cfbca4';
+import { EVENT_PHASE_FIELDS, inspectPhaseEventHook, snapshotPhaseEvent, updateScenarioEventPhaseBody } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=4e178796';
+import { CRITERIA_FIELDS, snapshotScenarioCriteria, criteriaPurpose, encodeObjectiveRule } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=bf8796ae';
 
-import {buildRegionContexts,objectiveContextFor} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=3ecec8a1';
+import {buildRegionContexts,objectiveContextFor} from './editor-scenario-region-context.mjs?v=20261113-alicecopies1&h=05e3f34c';
 const FIXED = new Map([[0x05, 3], [0x6f, 7]]);
 const SUB = new Map([
   [0x80, new Map([[0, 3], [1, 2], [2, 2]])], [0x81, new Map([[0, 2]])],

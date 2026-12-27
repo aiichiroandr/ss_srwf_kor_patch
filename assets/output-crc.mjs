@@ -5,7 +5,7 @@
 // is read once for its CRC-32, as before.
 import {Crc32,blobCrc32,noteBlobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
 import {blockCrcsOf,joinCrc32,noteBlockCrcs} from './crc32-join.mjs?v=20261113-alicecopies1&h=211325ac';
-import {UNHASHED_IMAGE,imageDigestOf,lineOf,localImageId,sameInSectors} from './editor-provenance.mjs?v=20261113-alicecopies1&h=05c290f7';
+import {UNHASHED_IMAGE,imageDigestOf,lineOf,localImageId,sameInSectors} from './editor-provenance.mjs?v=20261113-alicecopies1&h=8afbe811';
 import {noteProven,provenAs} from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
 import {Sha256} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 
@@ -31,7 +31,7 @@ function blocksOf(sectors,count){
 // The table is large and only a finished image needs it.
 let table=null;
 function pinned(){
- return table??=Promise.all([import('./pinned-proof.mjs?v=20261113-alicecopies1&h=367bcfc3'),import('./pinned-images.mjs?v=20261113-alicecopies1&h=57868e30')])
+ return table??=Promise.all([import('./pinned-proof.mjs?v=20261113-alicecopies1&h=b8a57502'),import('./pinned-images.mjs?v=20261113-alicecopies1&h=33fda58f')])
   .then(([proof,{PINNED_BLOCK_BYTES}])=>({...proof,PINNED_BLOCK_BYTES}));
 }
 // The published image or original this exact file has been found to be, if any.

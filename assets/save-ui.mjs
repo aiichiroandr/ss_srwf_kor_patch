@@ -1,15 +1,15 @@
-import {unitConstructionPreset,UNIT_CONCEPTS,CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=19c3da36';
+import {unitConstructionPreset,UNIT_CONCEPTS,CONSTRUCTION_WEAPON_ROLES} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=7258de91';
 import {canEditSaveNames,SAVE_NAME_SUPPORT_MESSAGE} from './save-name-support.mjs?v=20261113-alicecopies1&h=c079b3de';
 import {canAddSavePilots} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=e3951a5c';
 import { createUpgradeBar } from './save-upgrade-bar.mjs?v=20261113-alicecopies1&h=72957d5c';
 import { requestEditorNotice } from './editor-notice.mjs?v=20261113-alicecopies1&h=24640298';
 import { SAVE_SCALAR_RULES, requireSaveScalar } from './save-field-rules.mjs?v=20261113-alicecopies1&h=847af239';
 import { saveSummary, saveHeroName } from './save-metadata.mjs?v=20261113-alicecopies1&h=9b3d54dc';
-import { openSave } from './save-core.mjs?v=20261113-alicecopies1&h=d114005c';
+import { openSave } from './save-core.mjs?v=20261113-alicecopies1&h=adc1bca1';
 import { pageItems,fitPages } from './save-pages.mjs?v=20261113-alicecopies1&h=43e62d7c';
 import { SAVE_NAME_FIELDS,saveNameFields,saveNameSpec,savedHeroUnitId,decodeSaveName,encodeSaveName } from './save-names.mjs?v=20261113-alicecopies1&h=ac8cda21';
-import { saveUnitGroup, fourthSaveRoster } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=9795bfbf';
-import { buildSaveZip } from './save-zip.mjs?v=20261113-alicecopies1&h=7cfb6afd';
+import { saveUnitGroup, fourthSaveRoster } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=ba2d423e';
+import { buildSaveZip } from './save-zip.mjs?v=20261113-alicecopies1&h=4105dcb2';
 
 const COMMON_NUMBER_INPUTS=Object.freeze({money:'saveMoney',totalTurns:'saveTotalTurns'});
 

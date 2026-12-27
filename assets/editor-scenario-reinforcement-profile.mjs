@@ -1,7 +1,7 @@
 // Current-battle permission, derived from authenticated F scenario control graphs.
 // This is not a claim about later story joins or other scenarios.
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {immutableBytesHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=05c290f7';
+import {immutableBytesHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=8afbe811';
 import {dataRecordOffsets} from './editor-record-layout.mjs?v=20261113-alicecopies1&h=f211e354';
 import {readReinforcementPairOptions,inspectReinforcementPairLocalRisks} from './editor-scenario-reinforcement-pairs.mjs?v=20261113-alicecopies1&h=f3a0a1bb';
 // Each row carries its own proof-derived reserve. A caller cannot lower it.

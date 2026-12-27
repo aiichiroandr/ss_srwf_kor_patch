@@ -1,3 +1,4 @@
+import {WITH_F_CREDITS_SIZE,F_CREDITS_FOURTH_HASH} from "../assets/nightly-ending-layout.mjs";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -760,7 +761,7 @@ test("Nightly ignores cancelled results and waits for a click on the prepared ZI
  reset();
  const { SOLO } = await import("../assets/nightly-solo-build.mjs");
  const { NIGHTLY } = await import("../assets/nightly-build.mjs");
- const { SOLO_SRW4_HASH, LINKED_SRW4_HASH } = await import("../assets/nightly-srw4-profile.mjs");
+ const { SOLO_SRW4_HASH } = await import("../assets/nightly-srw4-profile.mjs");
  await openSession("stock", nativeView());
  Object.assign(state, {
   release: SOLO, editorBaseReleaseId: SOLO.id, editorBaseTargetHash: SOLO_SRW4_HASH,
@@ -791,10 +792,10 @@ test("Nightly ignores cancelled results and waits for a click on the prepared ZI
   assert.match(byId("editorProgressTitle").textContent, /제4차 기체 편성/);
   assert.equal(byId("editorProgressPercent").textContent, "진행 중");
   const result = {
-   outputBlob: new SizedBlob(NIGHTLY.target.size, "linked.bin"),
-   size: NIGHTLY.target.size, bytesChanged: 2352, sha256: LINKED_SRW4_HASH, optionalF: true,
+   outputBlob: new SizedBlob(WITH_F_CREDITS_SIZE, "linked.bin"),
+   size: WITH_F_CREDITS_SIZE, bytesChanged: 2352, sha256: F_CREDITS_FOURTH_HASH, optionalF: true,
    receipt: { schema: "srwf.editor-output-receipt.v1", gameId: NIGHTLY.gameId,
-    baseTargetSha256: NIGHTLY.target.sha256, size: NIGHTLY.target.size, sha256: LINKED_SRW4_HASH },
+    baseTargetSha256: NIGHTLY.target.sha256, size: WITH_F_CREDITS_SIZE, sha256: F_CREDITS_FOURTH_HASH },
   };
   byId("editorCancelButton").click();
   assert.deepEqual(worker.last("cancel"), { type: "cancel" });
@@ -809,8 +810,8 @@ test("Nightly ignores cancelled results and waits for a click on the prepared ZI
   // Real Blob length for the CRC loop, backed by references to one 2 MiB chunk.
   const chunk = new Blob([new Uint8Array(2 * 1024 * 1024)]);
   const outputBlob = new Blob([
-   ...Array(Math.floor(NIGHTLY.target.size / chunk.size)).fill(chunk),
-   chunk.slice(0, NIGHTLY.target.size % chunk.size),
+   ...Array(Math.floor(WITH_F_CREDITS_SIZE / chunk.size)).fill(chunk),
+   chunk.slice(0, WITH_F_CREDITS_SIZE % chunk.size),
   ]);
   byId("editorState").textContent = "at work";
   worker.emit({ type: "exported", job: worker.last("export").job, result: { ...result, outputBlob } });
@@ -1553,7 +1554,8 @@ test("F link: retry after an export worker crash or timeout cannot switch to sol
   if (!fourth) state.editorBaseTargetHash = SOLO.target.sha256;
   const {worker, job} = beginFLink(NIGHTLY);
   const linkedBaseBlob = new SizedBlob(NIGHTLY.target.size, "linked.bin");
-  worker.emit({type:"connected", job, sha256:NIGHTLY.target.sha256, linkedBaseBlob});
+  const endingBlob = new SizedBlob(WITH_F_CREDITS_SIZE - NIGHTLY.target.size, "ending");
+  worker.emit({type:"connected", job, sha256:NIGHTLY.target.sha256, linkedBaseBlob, endingBlob});
   const schedule = globalThis.setTimeout;
   try {
    let timeout;
@@ -1576,6 +1578,7 @@ test("F link: retry after an export worker crash or timeout cannot switch to sol
    const retry = replacement.last("export");
    assert.notEqual(replacement, worker);
    assert.equal(retry.recoverBase, linkedBaseBlob);
+   assert.equal(retry.recoverEnding, endingBlob);
    assert.equal(retry.srw4Enabled, fourth);
    assert.deepEqual(retry.edits, first.edits);
    assert.equal(workerNamed("srwf-local-data-editor").last("EXPORT"), undefined);
@@ -1586,6 +1589,7 @@ test("F link: retry after an export worker crash or timeout cannot switch to sol
    const again = replacement.last("export");
    assert.notEqual(again.job, retry.job);
    assert.equal(again.recoverBase, linkedBaseBlob);
+   assert.equal(again.recoverEnding, endingBlob);
    replacement.emit({type:"error", job:again.job, message:"검증 오류"});
    byId("workflowBackEditor").click();
    byId("nightlyFChoiceOpen").click();

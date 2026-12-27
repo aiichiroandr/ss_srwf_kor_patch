@@ -1,4 +1,4 @@
-import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=d47ed971';
+import {NIGHTLY_SRW4_ROWS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=798deb2b';
 
 // An old cartridge has slot IDs, not a disc fingerprint. Require all five
 // families, allowing either cruiser, and never override a custom assignment.

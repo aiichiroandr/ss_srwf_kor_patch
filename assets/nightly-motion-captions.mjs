@@ -3,18 +3,18 @@
 // The Fourth equipment packs duplicate motions, moving the caption storage.
 // Only offsets, lengths and hashes live here. All scripts and captions come
 // from the input disc.
-import {outputCrc32,writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=f47f45f9';
-import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=4c7eee53';
-import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=7cfb6afd';
-import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=d47ed971';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dddc610';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=f98c05e2';
+import {outputCrc32,writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=4682206e';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=55afdc72';
+import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=4105dcb2';
+import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=798deb2b';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=5e0bf8d6';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=762fbabe';
 import {sha256Hex as hash} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {bytesEqual as same,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
-import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=4787a898';
-import {readResidentBlock,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=588dd103';
+import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
+import {readResidentBlock,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=a90e133a';
 
-const plainCaptionHash='5979a297388094f7e0943460e370af90c940cd26c5bcaf418165f1de985548c6';
+const plainCaptionHash='423c9b26e3a15283a0869c46684f58b2a302d702e4b241bd0aaec5f45284572e';
 const indexHashes=['923b6bc807b8f9e3ce051af91835191da393b129a109712c0b27fb6a9869ed24',
  '79d9e38f06767b768eec627bcba73ca0764945c7684d203980a84479c792add9'];
 // Entry, original length, start of the preserved script in the packed archive.
@@ -150,7 +150,7 @@ export async function writeCaptionLayout(blob,captions,packed,fourth,{signal}={}
 // ALICE, ALICE declined, and the numbers-only Fourth build after copying
 // its unchanged stats to both tables. These ZIP checksums control only the
 // boot label. They never grant provenance, select a patch or supply a hash.
-const CLEAN_SOLO_FOURTH_EXPORTS=[0x7c8e501e,0x32d4b60a,0x146209d3];
+const CLEAN_SOLO_FOURTH_EXPORTS=[0xda43a2f1,0x941944e5,0xb2affb3c];
 export async function markNightlyExport(result,linked,{signal,onProgress,unhashed=false}={}){
  if(!result.bytesChanged||publishedBinCrc32(result.sha256)!==undefined)return result;
  const blank=await setNightlyIndicator(result.outputBlob,{linked,edited:false,signal});

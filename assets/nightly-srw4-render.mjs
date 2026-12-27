@@ -1,10 +1,10 @@
 // Both builds dispatch colors by unit ID. Enable the extra icon slots
 // only after the user has linked the Fourth cartridge.
 import {hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
-import {setNightlyIndicator} from './nightly-motion-captions.mjs?v=20261113-alicecopies1&h=2f0302e0';
+import {setNightlyIndicator} from './nightly-motion-captions.mjs?v=20261113-alicecopies1&h=393b7508';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=4787a898';
-import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=7e72f03f';
+import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
+import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=df63d65e';
 
 const bankPage = {
   before: 'e49587065194501b2b7fef5517be4be1c2dcde49d6e2b6463abb29329fca4b54',
@@ -20,9 +20,11 @@ const bankPage = {
   },
 };
 // Reviewed CRC of the new 40 KiB bank, at IP + 0x1678, for each supported
-// boot page: the 2026-12-20 base (resident block run from VDP1 VRAM) and the
-// 2026-12-18 bases before it.
+// boot page. New entries are prepended. The two most recent pages also
+// have a separate indicator in the loader (verified by setNightlyIndicator).
 const bootPages = [
+  {before: '9691635b0e83ad3dde4856f4333ac1db6f06f02ec9ca2ea4e70ffa1c00f07681',
+   after: 'df98f5c4a66c02fedb678cbdc6bf1d3fb824ea4fa760795136f4383ff4806d8f', crc: [0x0e,0x6d,0x91,0x78]},
   {before: '62b8f18708c89051e03a5cfe14b657edaba5e65e293ce0c99f57f51c7fd45e7a',
    after: 'f4ec86b91d2e282ed42c7eccd3898f5f81deddad3cab8c3ea511346f9aa6c1ee', crc: [0xef,0xbc,0x6b,0xfb]},
   {before: '6e54f5c137cbeb3b118aaee2d62339f20a27466ad7cd3cd2b865192b42e3ea41',
@@ -32,6 +34,11 @@ const bootPages = [
   {before: '0656da41f25565b3335d293d5ff587a08073a292394e6210ecd1c4e6180ff21c',
    after: '365c82408ed8eef27d6d1963c416b694932d30f624712e76c25a82facdcd3852', crc: [0xd6,0x23,0xac,0x7d]},
 ].map(({before,after,crc}) => ({before, after, apply(page) { page.set(crc, 0x678); }}));
+// Do not select a boot format by array index. Older revisions have no panel.
+const indicatorPages = new Set([
+  '9691635b0e83ad3dde4856f4333ac1db6f06f02ec9ca2ea4e70ffa1c00f07681',
+  '62b8f18708c89051e03a5cfe14b657edaba5e65e293ce0c99f57f51c7fd45e7a',
+]);
 const invalid = () => new Error('제4차 기체색 처리 코드가 연동판과 일치하지 않습니다.');
 
 export async function installLinkedSrw4Map(blob, {signal} = {}) {
@@ -48,7 +55,7 @@ export async function installLinkedSrw4Map(blob, {signal} = {}) {
     const written = await rewriteCdUserExtent(outputBlob, {extentLba,byteLength:2048}, page, {signal});
     changedSectors.push(...written.changedSectors);
     outputBlob = written.outputBlob;
-    if (extentLba===2 && before==='62b8f18708c89051e03a5cfe14b657edaba5e65e293ce0c99f57f51c7fd45e7a') {
+    if (extentLba===2 && indicatorPages.has(before)) {
       const status=await setNightlyIndicator(outputBlob,{linked:true,fourth:true,signal});
       changedSectors.push(...status.changedSectors);
       outputBlob=status.outputBlob;

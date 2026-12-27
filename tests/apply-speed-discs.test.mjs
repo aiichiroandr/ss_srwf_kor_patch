@@ -1,3 +1,4 @@
+import {F_CREDITS_HASH,WITH_F_CREDITS_SIZE} from '../assets/nightly-ending-layout.mjs';
 // Every published disc still comes out of its worker with its published hash, made from the original discs.
 // No disc is in the repository: set SRWF_GOLDEN_STOCK_DIR to the folder that holds the two stock dumps
 // "Super Robot Taisen F - Kanketsu-hen (Japan) (Rev A) (11M)/" and "Super Robot Taisen F (Japan) (Rev B) (21M)/".
@@ -53,16 +54,17 @@ for(const [label,pick,needsF] of [['standalone',m=>m.SOLO,false],['F-linked',m=>
   const worker=await scope('https://example.test/assets/patch-worker-v3.mjs','patch-worker-v3.mjs');
   try{
    worker.send({type:'LOAD_PATCH_AHEAD',releaseKey});
-   const build=async(jobId,proven={})=>{
+   const build=async(jobId,proven={},withFCredits=false)=>{
     worker.send({type:'PREPARE_SOURCE',jobId,releaseKey,descriptor:{...release.descriptor},sourceFile,...(donorFile?{donorFile}:{}),...proven});
     const prepared=await worker.done(jobId);
     assert.equal(prepared.type,'complete',JSON.stringify(prepared.error));
     worker.posted.length=0;
-    worker.send({type:'BUILD_PATCH_DOWNLOAD',jobId,preparationToken:prepared.preparationToken});
+    worker.send({type:'BUILD_PATCH_DOWNLOAD',jobId,preparationToken:prepared.preparationToken,withFCredits});
     const built=await worker.done(jobId);
     assert.equal(built.type,'complete',JSON.stringify(built.error));
-    assert.equal(built.result.targetSha256,release.target.sha256);
-    assert.equal(await shaOf(built.result.outputBlob),release.target.sha256);
+    const expected=withFCredits&&needsF?F_CREDITS_HASH:release.target.sha256;
+    assert.equal(built.result.targetSha256,expected);
+    assert.equal(await shaOf(built.result.outputBlob),expected);
     return built;
    };
    const first=await build('first');
@@ -71,7 +73,7 @@ for(const [label,pick,needsF] of [['standalone',m=>m.SOLO,false],['F-linked',m=>
    // What the page then says about the same files: no block of an original is digested again.
    const subtle=globalThis.crypto.subtle,own=subtle.digest,digested=[];
    subtle.digest=function(algorithm,bytes){digested.push(bytes.byteLength);return own.call(this,algorithm,bytes);};
-   try{await build('second',{sourceProven:first.proven.source,donorProven:first.proven.donor});}finally{delete subtle.digest;}
+   try{await build('second',{sourceProven:first.proven.source,donorProven:first.proven.donor},needsF);}finally{delete subtle.digest;}
    assert.equal(digested.filter(length=>length===4*1024*1024).length,0);
   }finally{worker.restore();}
  });
@@ -135,5 +137,11 @@ test('F link in its own worker: the Final original is read while the F file is s
   // With the Final original read ahead, what is left is the F track and a little of both for the result and its check.
   assert.ok(reads.count.sliceBytes<NIGHTLY.descriptor.donorSize+160*1024*1024,String(reads.count.sliceBytes));
   assert.equal(await shaOf(linked.linkedBaseBlob),NIGHTLY.target.sha256);
+  assert.equal(linked.endingBlob.size,WITH_F_CREDITS_SIZE-linked.linkedBaseBlob.size);
+  worker.send({type:'export',job:'save',edits:[]});
+  const done=await worker.wait(m=>m.job==='save'&&m.type!=='progress');
+  assert.equal(done.type,'exported',done.message);
+  assert.equal(done.result.sha256,F_CREDITS_HASH);
+  assert.equal(await shaOf(done.result.outputBlob),F_CREDITS_HASH);
  }finally{worker.restore();}
 });

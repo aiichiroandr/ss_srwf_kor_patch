@@ -7,13 +7,13 @@
 // none is listed instead of being lost without a word. Both discs leave the same
 // font cells blank: added glyphs keep their cells, and with them the names in a
 // save.
-import {carryPreset,carryRequest,carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=d3aebc67';
-import {outputSwitchKey} from './editor-session-rows.mjs?v=20261113-alicecopies1&h=c2ecb1fd';
+import {carryPreset,carryRequest,carrySession} from './editor-carry.mjs?v=20261113-alicecopies1&h=c8216df0';
+import {outputSwitchKey} from './editor-session-rows.mjs?v=20261113-alicecopies1&h=5638b7f4';
 import {isAliceUnit} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
 import {UNIT_WEAPON_FIELDS} from './editor-loadout.mjs?v=20261113-alicecopies1&h=c6f7809f';
-import {freeCopyNumbers,freeUnitNumbers,matchCopies,matchUnits,moveRules,placeAdditions,ruleUnits,sessionAdditions,unitGroups} from './editor-renumber.mjs?v=20261113-alicecopies1&h=26b11500';
-import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=1a116a80';
-import {unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=19c3da36';
+import {freeCopyNumbers,freeUnitNumbers,matchCopies,matchUnits,moveRules,placeAdditions,ruleUnits,sessionAdditions,unitGroups} from './editor-renumber.mjs?v=20261113-alicecopies1&h=bf59f194';
+import {CRITERIA_FIELDS} from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=bf8796ae';
+import {unitConstructionPreset} from './editor-unit-construction.mjs?v=20261113-alicecopies1&h=7258de91';
 
 const ABILITIES=Object.freeze(['ability1','ability2','ability3','ability4']),CHANGE_FORM=17;
 const byIndex=rows=>new Map(rows.map(row=>[row.recordIndex,row]));

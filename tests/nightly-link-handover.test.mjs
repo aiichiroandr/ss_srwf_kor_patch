@@ -2,9 +2,9 @@
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import test from 'node:test';
-import {asset,discBlob,have,inspectBlob,sessionOf,requestFor,find,core} from './helpers/nightly-golden.mjs';
+import {asset,discBlob,have,endingBlob,haveEnding,inspectBlob,sessionOf,requestFor,find,core} from './helpers/nightly-golden.mjs';
 
-const skip=!have('solo','linked'),timeout=600000;
+const skip=!haveEnding||!have('solo','linked'),timeout=600000;
 const [{Crc32},{isLocalImageId}]=await Promise.all(['crc32.mjs','editor-provenance.mjs'].map(asset));
 async function whole(blob){
  const sha=createHash('sha256'),crc=new Crc32();
@@ -27,7 +27,7 @@ test('the linked disc is the same from the handed-over contents as from the file
  find(s.units,20).hp+=100;find(s.weapons,30).power+=50;
  const written=await core.exportEditedImage(opened.session,requestFor(s),{unhashed:true}),{view}=await inspectBlob(written.outputBlob,written.sha256),worker=await linkWorker();
  try{
-  const file=await worker.ask({type:'export',recoverBase:linked,edited:{blob:written.outputBlob,sha256:null}});assert.equal(file.type,'exported',file.message);
+  const file=await worker.ask({type:'export',recoverBase:linked,recoverEnding:await endingBlob(),edited:{blob:written.outputBlob,sha256:null}});assert.equal(file.type,'exported',file.message);
   // The page gets a name for the file and the checksum of its ZIP, joined from the blocks of the published disc.
   const {outputBlob:blob}=written,expected=await whole(file.result.outputBlob),watch=watchReads();
   assert.ok(isLocalImageId(file.result.sha256));assert.equal(file.result.receipt.sha256,file.result.sha256);assert.equal(file.result.verifiedBinCrc32,expected.crc32);
@@ -44,11 +44,11 @@ test('the linked disc is the same from the handed-over contents as from the file
  }finally{worker.close();}
 });
 test('a disc without an edit still gives the published linked disc',{skip,timeout},async()=>{
- const linked=await discBlob('linked'),blob=await discBlob('solo'),{view}=await inspectBlob(blob),{NIGHTLY}=await asset('nightly-build.mjs'),worker=await linkWorker();
+ const linked=await discBlob('linked'),blob=await discBlob('solo'),{view}=await inspectBlob(blob),{F_CREDITS_HASH}=await asset('nightly-ending-layout.mjs'),worker=await linkWorker();
  const watch=watchReads();
  try{
   // Known by its hash, and unknown: block proofs are enough to tell.
-  for(const sha256 of [view.targetHash,null]){const {type,result,message}=await worker.ask({type:'export',recoverBase:linked,edited:{blob,sha256,view}});assert.equal(type,'exported',message);assert.equal(result.sha256,NIGHTLY.target.sha256);}
+  for(const sha256 of [view.targetHash,null]){const {type,result,message}=await worker.ask({type:'export',recoverBase:linked,recoverEnding:await endingBlob(),edited:{blob,sha256,view}});assert.equal(type,'exported',message);assert.equal(result.sha256,F_CREDITS_HASH);}
   assert.deepEqual(watch.reads,[]);
  }finally{watch.stop();worker.close();}
 });

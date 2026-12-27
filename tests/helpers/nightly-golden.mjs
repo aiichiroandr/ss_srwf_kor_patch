@@ -43,3 +43,13 @@ export function addWeapon(s,source,name){
  replaceRow(place,{...createWeaponCloneRow(place,find(s.weapons,source),'srwf-final'),name});return place.recordIndex;
 }
 export const newLetters=(view,letters)=>planGlyphAdditions(view.glyphSource,letters,{gameId:'srwf-final',baseSha256:view.baseTargetSha256,glyphMap:FINAL_NAME_MAP,existingEntries:view.glyphEntries}).entries;
+
+// Extra linked extent. The public update patches and this test suite contain
+// no movie bytes. Optional local tests use an original Track 1 as on the site.
+const donorName='Super Robot Taisen F (Japan) (Rev B) (21M)';
+const donorPath=process.env.SRWF_GOLDEN_STOCK_DIR&&join(process.env.SRWF_GOLDEN_STOCK_DIR,donorName,donorName+' (Track 1).bin');
+export const haveEnding=Boolean(donorPath)&&existsSync(donorPath);
+export const endingBlob=async()=>{
+ const {collectFEnding}=await asset('nightly-credits.mjs');
+ return collectFEnding().finish(await openAsBlob(donorPath));
+};
