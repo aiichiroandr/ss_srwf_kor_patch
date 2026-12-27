@@ -308,6 +308,8 @@ test("an older v0.4 image moves to the newest build without any other disc",asyn
   // The result opens like any other image, and the numbers follow it.
   const inspect=editor.last("INSPECT"),next=viewFor({provenanceMode:"nightly-linked",base:SOLO.id,targetHash:"2".repeat(64),baseHash:SOLO.target.sha256,match:false});
   assert.deepEqual([inspect.imageBlob,inspect.descriptor.imageKind,inspect.descriptor.targetSha256],[newest,"local",SOLO.target.sha256]);
+  // The Fourth image is the same size as the plain disc but has another SHA and ZIP CRC.
+  assert.equal(Object.hasOwn(inspect.descriptor,"builtTargetSha256"),false);
   eachNumberRow(next);
   editor.emit({type:"INSPECT_COMPLETE",jobId:inspect.jobId,view:{...next,nightlyFull:true,srw4Installed:{aliceEnabled:false}}});
   await savePage();
@@ -432,6 +434,7 @@ test("while a v0.3 image moves to v0.4 its session cannot be edited, and an edit
   // An edit while the new disc is read stops that reading in the worker too.
   hp(1000);await (await move())(built);
   assert.deepEqual([inspected(),locked()],[opened+1,LOCKED]);
+  assert.equal(editor.last("INSPECT").descriptor.builtTargetSha256,SOLO.target.sha256);
   hp(5123);const reading=editor.last("INSPECT").jobId;assert.equal(editor.last("CANCEL").jobId,reading);
   editor.emit({type:"CANCELLED",jobId:reading});
   assert.deepEqual([locked(),kept(5123),refused()],[FREE,[true,true,false],true]);

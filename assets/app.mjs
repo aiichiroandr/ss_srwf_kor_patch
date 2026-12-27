@@ -1929,14 +1929,17 @@ function refuseEditedMove(){
 }
 // The clean v0.4 opens as an ordinary session and the edits are put on it
 // there, by the same rules as an editor JSON file.
-function openUpgradedRom(candidate,image){
+// An in-place Nightly update can include Fourth units. Its size and base
+// release alone cannot identify the BIN or its ZIP checksum. Open it by its
+// own blocks. Only buildUpgradeBase verifies the plain release target.
+function openUpgradedRom(candidate,image,{builtHere=false}={}){
   editorUpgradeRomStatus.textContent="";
   if(candidate!==editorUpgradeCandidate||candidate.token!==state.editorSessionToken){editorUpgradeRomStatus.textContent="그 사이 다른 파일을 열어서 앞의 BIN은 v0.4로 옮기지 않았습니다.";return;}
   if(!canUpgradeEditorRom()){refuseEditedMove();return;}
   if(anyJobBusy()){editorUpgradeRomStatus.textContent="그 사이 다른 작업을 시작해서 v0.4로 옮기지 않았습니다. 그 작업이 끝난 뒤 다시 눌러 주세요.";return;}
   if(!confirmReplaceEditorSession())return;
   state.workflowDestination="editor";
-  beginEditorInspection(image,{origin:"patched",localImage:true,builtHere:true,release:nightlyRelease(candidate.linked?NIGHTLY:SOLO),upgradeFromStable:candidate.saveCatalog,
+  beginEditorInspection(image,{origin:"patched",localImage:true,builtHere,release:nightlyRelease(candidate.linked?NIGHTLY:SOLO),upgradeFromStable:candidate.saveCatalog,
     carry:candidate.numbers?{numbers:candidate.numbers}:{view:candidate.view}});
 }
 // Building reads and hashes two whole discs. Slow storage can take minutes, so
@@ -2011,7 +2014,7 @@ async function upgradeEditorRom(candidate) {
       const total=Number(message.total),done=Number(message.processed);
       if(total>0&&done>=0)editorUpgradeRomStatus.textContent=`${making} ${Math.min(100,Math.floor(done/total*100))}%`;
     });
-    openUpgradedRom(candidate,base);
+    openUpgradedRom(candidate,base,{builtHere:true});
   }catch(error){
     // A disc that is not the original is asked for again at the next press.
     if(NIGHTLY_SOURCE_CODES.has(error.code))candidate.stock=null;
