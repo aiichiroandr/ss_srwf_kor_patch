@@ -1,6 +1,6 @@
 // The linked game runs Final's VM with the F scripts in the same archive.
-import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
-import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=7bd9cb66';
+import {compressTsr,decodeFramedLz,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5';
+import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=da195acd';
 import {buildAliceFFirstClearProgram} from './editor-alice-f-first-clear.mjs?v=20261113-alicecopies1&h=2da535be';
 import {bytesEqual,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';

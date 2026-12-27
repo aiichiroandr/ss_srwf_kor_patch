@@ -3,7 +3,7 @@
 // everything else is compared byte by byte, and inside those files everything but
 // the editable values is compared after decoding. Switches are set back and units,
 // weapons and names that were added are undone first.
-import {dataRecordOffsets,editorDecodedMasks,readCdUserExtent,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
+import {dataRecordOffsets,editorDecodedMasks,readCdUserExtent,splitRootSegments} from './editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5';
 import {normalizeDebugEntry} from './editor-debug-entry.mjs?v=20261113-alicecopies1&h=ddbe58f0';
 import {immutableBytesHash,immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=8afbe811';
 import {normalizePilotLayout} from './editor-pilot-layout.mjs?v=20261113-alicecopies1&h=88dbc8a1';
@@ -11,12 +11,12 @@ import {normalizeUnitRestorations} from './editor-unit-restoration.mjs?v=2026111
 import {normalizeUnitStorage} from './editor-unit-storage.mjs?v=20261113-alicecopies1&h=a2f26e0e';
 import {normalizeWeaponClones} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=59839e3a';
 import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=635f74e8';
-import {shippedDictionaryImage} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=5f225d69';
-import {shippedFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=ad904a17';
+import {shippedDictionaryImage} from './editor-dictionary-options.mjs?v=20261113-alicecopies1&h=d48e8064';
+import {shippedFinalTitleLogoImage} from './editor-title-logo-image.mjs?v=20261113-alicecopies1&h=dc5bc9fc';
 import {statModuleBytes} from './nightly-stat-tables.mjs?v=20261113-alicecopies1&h=3ac35100';
-import {pointListDigest,writePointLists} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=75b9e5b6';
-import {setIntermissionGrant,shippedGrantBodies,shippedSettingsImage} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=ac59f40b';
-import {linkedMapDigest,linkedScenarioDigest} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=8091df4f';
+import {pointListDigest,writePointLists} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=bfae571b';
+import {setIntermissionGrant,shippedGrantBodies,shippedSettingsImage} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=a79436ec';
+import {linkedMapDigest,linkedScenarioDigest} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=7501fd51';
 import {LINKED_TSR_BYTES,LINKED_FIXED_UNITS,aliceDigest,isShippedClone,isShippedUnit,linkedUnitStorage,storeLinkedTsr} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=758b7591';
 import {bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
@@ -109,7 +109,7 @@ export async function matchLinkedProfile(profiles,candidate,rows,streamEnd,{sign
  const {synced,bytes}=candidate.statTables,stat=synced?null:sha256Hex(bytes);
  const options={gameId,signal,nightly:'linked'},{outputBlob:titled}=await shippedFinalTitleLogoImage(candidate.sourceBlob,options);
  const {outputBlob:listed}=await shippedDictionaryImage(titled,options),{outputBlob:settings}=await shippedSettingsImage(listed,{signal});
- const {setNightlyIndicator}=await import('./nightly-motion-captions.mjs?v=20261113-alicecopies1&h=393b7508');
+ const {setNightlyIndicator}=await import('./nightly-motion-captions.mjs?v=20261113-alicecopies1&h=de0fe505');
  const {outputBlob}=await setNightlyIndicator(settings,{linked:true,edited:false,signal});
  // Older v0.4 editors saved the edits to TSR.BIN alone. Such an image still has
  // the shipped copies; the next export brings them up to date.

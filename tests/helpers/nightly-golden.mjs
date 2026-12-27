@@ -49,7 +49,8 @@ export const newLetters=(view,letters)=>planGlyphAdditions(view.glyphSource,lett
 const donorName='Super Robot Taisen F (Japan) (Rev B) (21M)';
 const donorPath=process.env.SRWF_GOLDEN_STOCK_DIR&&join(process.env.SRWF_GOLDEN_STOCK_DIR,donorName,donorName+' (Track 1).bin');
 export const haveEnding=Boolean(donorPath)&&existsSync(donorPath);
+export const fEndingTrack=()=>openAsBlob(donorPath);
 export const endingBlob=async()=>{
  const {collectFEnding}=await asset('nightly-credits.mjs');
- return collectFEnding().finish(await openAsBlob(donorPath));
+ return collectFEnding().finish(await fEndingTrack());
 };

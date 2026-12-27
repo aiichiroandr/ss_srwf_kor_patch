@@ -4,15 +4,15 @@
 // Only offsets, lengths and hashes live here. All scripts and captions come
 // from the input disc.
 import {outputCrc32,writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=4682206e';
-import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=55afdc72';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=da48faae';
 import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=4105dcb2';
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=798deb2b';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=5e0bf8d6';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=762fbabe';
 import {sha256Hex as hash} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {bytesEqual as same,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
-import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
-import {readResidentBlock,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=a90e133a';
+import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5';
+import {readResidentBlock,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=2ca166ca';
 
 const plainCaptionHash='423c9b26e3a15283a0869c46684f58b2a302d702e4b241bd0aaec5f45284572e';
 const indexHashes=['923b6bc807b8f9e3ce051af91835191da393b129a109712c0b27fb6a9869ed24',

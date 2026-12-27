@@ -19,8 +19,8 @@
     <link rel="stylesheet" href="assets/editor-battle-preview.css?v=20261113-alicecopies1&amp;h=8f85045a">
     <link rel="stylesheet" href="assets/editor-runtime.css?v=20261113-alicecopies1&amp;h=e0a860aa">
     <link rel="stylesheet" href="assets/editor-graphite.css?v=20261113-alicecopies1&amp;h=486c20f8">
-    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;h=0ee3e2e2"></script>
-    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;h=3d69a0db"></script>
+    <script type="module" src="assets/app.mjs?v=20261113-alicecopies1&amp;h=205dc7fb"></script>
+    <script type="module" src="assets/save-srw4-carryover-ui.mjs?v=20261113-alicecopies1&amp;h=69529cf0"></script>
     <script type="module" src="assets/user-guide.mjs?v=20261113-alicecopies1&amp;h=bfb1e88d"></script>
   <link rel="stylesheet" href="assets/saturn-theme.css?v=20261113-alicecopies1&amp;h=cedf1032">
   <script type="module" src="assets/saturn-theme.mjs?v=20261113-alicecopies1&amp;h=dfcbeaa3"></script>
@@ -441,6 +441,7 @@
             <section class="workflow-save workflow-zone" id="workflowSaveRegion" tabindex="-1" hidden aria-labelledby="workflow-save-heading">
               <h3 id="workflow-save-heading">4. BIN/CUE 저장</h3>
               <p id="workflowSaveSummary" role="status"></p>
+              <p id="workflowEndingNote" hidden>F 엔딩 영상은 포함되지 않습니다. 추가하려면 ‘편집으로’ → 기타 → F 엔딩 제작진에서 F 원본을 선택하세요.</p>
               <p class="workflow-save-alice" id="workflowSaveAlice" role="status" hidden>이 BIN의 S건담·Ex-S건담에는 ALICE가 타지 않습니다. 태우려면 저장하기 전에 ‘편집으로’를 누르고 파일럿 탭에서 ‘ALICE 등록’을 누르세요.</p>
               <p class="editor-fallback-note" id="workflowSaveFallback" role="status" hidden></p>
               <div id="workflowSaveFeedback"></div>
@@ -531,6 +532,13 @@
                 <button id="nightlyFChoiceOpen" type="button" class="record-tool">F 본편 고르기</button>
                 <button id="nightlyFChoiceCancel" type="button" class="record-tool" hidden>취소</button>
                 <p class="nightly-f-choice-state"><span id="nightlyFChoiceStatus" role="status">완결편 단독</span><span id="nightlyFChoicePercent" aria-hidden="true"></span></p>
+              </section>
+              <section class="game-panel collection-unlock-panel" id="endingSupplement" aria-labelledby="endingSupplementHeading" hidden>
+                <h3 id="endingSupplementHeading">F 엔딩 제작진</h3>
+                <p>이 합본에는 영상이 없습니다. F 원본만 추가하면 F 클리어 후 자동 재생과 옵션 다시 보기를 쓸 수 있습니다.</p>
+                <input id="endingSupplementFile" type="file" accept=".bin,.img" hidden>
+                <button id="endingSupplementButton" type="button" class="record-tool">F 원본 선택</button>
+                <p id="endingSupplementStatus" role="status"></p>
               </section>
               <section class="game-panel srw4-source-panel" id="srw4SourcePanel" aria-label="제4차 원본 자료 연결"></section>
               <section class="game-panel collection-unlock-panel critical-fix-panel" id="exsBeamPoseSettings" aria-labelledby="exsBeamPoseHeading" hidden>

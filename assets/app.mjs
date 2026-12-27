@@ -1,4 +1,4 @@
-import {WITH_F_CREDITS_SIZE,isLinkedSize,F_CREDITS_HASH,F_CREDITS_FOURTH_HASH} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=0a0313d8';
+import {WITH_F_CREDITS_SIZE,isLinkedSize,F_CREDITS_HASH,F_CREDITS_FOURTH_HASH,MENU_ONLY_HASH,MENU_ONLY_FOURTH_HASH} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=a80d5868';
 import {nightlySrw4IconId} from './editor-srw4-nightly-map.mjs?v=20261113-alicecopies1&h=635f74e8';
 import {NIGHTLY_SRW4_ROWS,nightlySrw4Installed,nightlySrw4GrantsOnLoad,BROKEN_SRW4_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=798deb2b';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=5e0bf8d6';
@@ -7,10 +7,10 @@ import {createAutoCarryoverUI} from './save-auto-carryover-ui.mjs?v=20261113-ali
 import {holdsDigested,writeDigested} from './folder-write.mjs?v=20261113-alicecopies1&h=3c907202';
 import {buildGameZip,buildSaveZip,publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=4105dcb2';
 import {probeLinkedNightlyDonor} from './nightly-donor.mjs?v=20261113-alicecopies1&h=e42f3d11';
-import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=ed332371';
+import {VIDEO_ONLY_DONOR_FORMATS} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=5220032b';
 import * as provenFiles from './proven-files.mjs?v=20261113-alicecopies1&h=b4d3f786';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=762fbabe';
-import {BUILDS_WITHOUT_UPDATE,chooseNightlyEditorFiles,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=55afdc72';
+import {BUILDS_WITHOUT_UPDATE,chooseNightlyEditorFiles,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=da48faae';
 import {createBattlePreview} from './editor-battle-preview.mjs?v=20261113-alicecopies1&h=0ee37694';
 import {createSaveNameAuthority} from './save-name-support.mjs?v=20261113-alicecopies1&h=c079b3de';
 import {createSavePilotAuthority} from './save-pilot-support.mjs?v=20261113-alicecopies1&h=e3951a5c';
@@ -24,13 +24,13 @@ import {captureSrw4Import,pendingSrw4Import,rollbackSrw4Import} from './editor-s
 import {decorateAlicePilot} from './editor-alice.mjs?v=20261113-alicecopies1&h=5e09df47';
 import {aliceEditorRow} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 import {createAliceCrewEditor} from './editor-alice-crew-ui.mjs?v=20261113-alicecopies1&h=29111440';
-import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=84f43a5e';
+import {collectionEditorRow} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=d075c136';
 import {criticalValues,criticalChoices,criticalPercentLabel,criticalAppliedText} from './editor-critical-values.mjs?v=20261113-alicecopies1&h=792fa0b4';
 import {createSrw4SourcePanel} from './editor-srw4-source-ui.mjs?v=20261113-alicecopies1&h=3296bfee';
 import {createFCampaignSourcePanel,campaignCanonicalTracks,campaignDownloadCue,ingameCanonicalTracks,ingameDownloadCue} from './editor-v04-unsupported.mjs?v=20261113-alicecopies1&h=b6cee305';
 import {ALICE_SEATS,aliceSeats,isAliceUnit} from './editor-alice-targets.mjs?v=20261113-alicecopies1&h=d8cbd27c';
 import {connectDefaultAlice,cancelDefaultAlice} from './editor-alice-construction.mjs?v=20261113-alicecopies1&h=83a8ab6d';
-import {leaveUnidentified} from './editor-migration.mjs?v=20261113-alicecopies1&h=0d72316b';
+import {leaveUnidentified} from './editor-migration.mjs?v=20261113-alicecopies1&h=85124e95';
 import {createUnitUpgradeUI} from './editor-unit-upgrade-ui.mjs?v=20261113-alicecopies1&h=852bbbe3';
 import {createEditorStorageUI} from './editor-storage-ui.mjs?v=20261113-alicecopies1&h=2d1859ea';
 import {encodeEditorText,editorTextMetrics,nameMap} from './editor-text-codec.mjs?v=20261113-alicecopies1&h=24be7377';
@@ -870,7 +870,44 @@ function optionalFHelpText(){
   if(optionalFNeedsSource())return `먼저 편집하기 전의 완결편 원본을 고른 뒤, F 본편 원본을 고릅니다. 완결편은 11M 합본 또는 10M·11M의 CUE와 BIN 3개를 선택하세요. ${optionalFNeed()}`;
   return `F 본편 원본이 들어 있는 폴더를 고르세요. ${optionalFNeed()} 연결한 뒤 저장하면 F부터 또는 완결편부터 시작할 수 있습니다.`;
 }
+// Only a linked, fully editable image that lacks the movie needs a donor.
+// Keep it on this disc's session so changing the input also clears the choice.
+function canAddEnding(){
+  return state.editorNightlyFull && state.editorLinkedDisc && state.editorInputSize===NIGHTLY.target.size
+    && state.editorDisc && !state.editorDisc.hasEnding;
+}
+function endingDonor(){return canAddEnding()?state.editorDisc.endingDonor:null;}
+function refreshEndingSupplement(){
+  const enabled=Boolean(canAddEnding());
+  const selected=enabled&&Boolean(endingDonor()||state.editorDisc.endingMessage);
+  byId('workflowEndingNote').hidden=!enabled||selected;
+  byId('endingSupplement').hidden=!enabled;
+  byId('endingSupplementButton').disabled=!enabled||anyJobBusy();
+  byId('endingSupplementButton').textContent=selected?'선택 해제':'F 원본 선택';
+  byId('endingSupplementStatus').textContent=enabled?(state.editorDisc.endingMessage||
+    (endingDonor()?'F 원본 선택됨 · 저장할 때 검증합니다.':'선택 사항 · Rev B 21M Track 1 또는 전체 트랙 합본 BIN')):'';
+}
+function chooseEndingDonor(file){
+  if(!canAddEnding()||anyJobBusy())return;
+  const valid=!file||file.size===NIGHTLY.descriptor.donorSize||file.size===optionalFFullSize;
+  state.editorDisc.endingDonor=file&&valid?trimOptionalFDonor(file):null;
+  state.editorDisc.endingMessage=valid?'':'F 본편 원본의 크기가 다릅니다. 선택 해제 후 Rev B 21M Track 1 또는 전체 트랙 합본 BIN을 골라 주세요.';
+  invalidateEditorDownloads();
+  noteEditorEdit();
+  updateControls();
+}
+byId('endingSupplementButton').addEventListener('click',()=>{
+  if(!canAddEnding()||anyJobBusy())return;
+  if(endingDonor()||state.editorDisc.endingMessage)chooseEndingDonor(null);
+  else byId('endingSupplementFile').click();
+});
+byId('endingSupplementFile').addEventListener('change',event=>{
+  const file=event.target.files?.[0];
+  event.target.value='';
+  if(file)chooseEndingDonor(file);
+});
 function refreshOptionalF(){
+  refreshEndingSupplement();
   const node=byId('nightlyFChoice');
   const enabled=mountedSoloEditor();
   node.hidden=!enabled;
@@ -912,7 +949,7 @@ function finishOptionalF(){
 }
 function getOptionalFWorker(){
  if(optionalFWorker)return optionalFWorker;
- const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=2226d68f',import.meta.url),{type:'module'});
+ const worker=new Worker(new URL('./nightly-f-choice-worker.mjs?v=20261113-alicecopies1&h=5eacc5ab',import.meta.url),{type:'module'});
  worker.addEventListener('message',({data:m})=>{
   const job=optionalFJob;
   if(worker===optionalFWorker&&m.type==='proven'){
@@ -1665,7 +1702,7 @@ const autoCarryover=createAutoCarryoverUI({
  root:byId("autoCarryover"),status:byId("autoCarryoverStatus"),details:byId("autoCarryoverDetails"),
  fInput:byId("autoCarryoverF"),saveInput:byId("autoCarryoverSave"),slot:byId("autoCarryoverSlot"),download:byId("autoCarryoverDownload"),filename:byId("autoCarryoverFilename"),
  filenameValue:byId("autoCarryoverFilenameValue"),filenameFormat:byId("autoCarryoverFilenameFormat"),
- createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=1f690353",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
+ createWorker:()=>new Worker(new URL("./save-srw4-carryover-worker.mjs?v=20261113-alicecopies1&h=2a91d238",import.meta.url),{type:"module",name:"srwf-auto-carryover"})
 });
 function startAutoCarryover(bin){
  void autoCarryover.start({bin,handles:state.workflowCompanionHandles,rememberedF:rememberedLinkedF});
@@ -1947,7 +1984,7 @@ function openUpgradedRom(candidate,image,{builtHere=false}={}){
 // only a worker that stops reporting progress is given up.
 const UPGRADE_BUILD_IDLE_MS = 120000;
 function buildUpgradeBase(release, sourceFile, donorFile, onProgress = () => {}) {
-  const worker = new Worker(new URL("./patch-worker-v3.mjs?v=20261113-alicecopies1&h=37a903e4",import.meta.url),{type:"module"});
+  const worker = new Worker(new URL("./patch-worker-v3.mjs?v=20261113-alicecopies1&h=627b4062",import.meta.url),{type:"module"});
   const jobId=createJobId(), key=releaseKey(release);
   return new Promise((resolve,reject)=>{
     let timeout=0;
@@ -3790,6 +3827,12 @@ function editorDiscDescription(disc = state.editorDisc) {
     return {chip:'F·제4차 구판 확인',chipClass:'zone-state is-personal',check:'i',checkClass:'file-check is-personal',
       meta:'BIN/CUE를 저장하면 편집값을 유지하고 슈퍼계 1화 시작 전 멈춤을 수정합니다. 원본 파일은 그대로입니다.'};
   }
+  if(canAddEnding())return {chip:'F 연동판 확인',chipClass:'zone-state is-complete',check:'✓',checkClass:'file-check',
+    meta:'F 엔딩 영상 미포함 · 편집 → 기타에서 F 원본만 추가할 수 있습니다.'};
+  if(disc.menuOnlyCredits)return {chip:'F 엔딩 영상 확인',chipClass:'zone-state is-complete',check:'✓',checkClass:'file-check',
+    meta:'BIN/CUE를 다시 저장하면 F 클리어 후 제작진 영상이 자동 재생됩니다. 원본 ROM은 다시 고르지 않아도 됩니다.'};
+  if(disc.hasEnding)return {chip:'F 엔딩 자동 재생 포함',chipClass:'zone-state is-complete',check:'✓',checkClass:'file-check',
+    meta:nightlyRevisionLabel(nightlyRevisionHash())+(disc.srw4Base||disc.kind==="nightly"?' · 미편집 BIN 해시 일치':' · 개인 편집본')};
   if(disc.srw4Base)return {chip:'제4차 연동판 확인',chipClass:'zone-state is-complete',check:'✓',checkClass:'file-check',
     meta:`${nightlyRevisionLabel(nightlyRevisionHash())} · 미편집 BIN 해시 일치`};
   if(reviewSession())return {chip:localEditorSupport.label(state.editorBaseTargetHash),chipClass:'zone-state is-personal',check:'i',checkClass:'file-check is-personal',meta:state.editorProvenance==='private-candidate'?'검수본 원본 해시 확인':'검수본 기반 편집 BIN 확인'};
@@ -4573,7 +4616,7 @@ async function openEditorFromFolder(directoryHandle) {
   // Returning from a review image must also restore the public editor engine.
   if(patched&&localEditorSupport&&reviewSession()){
     try{
-      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=7004c72e',import.meta.url).href,signal:controller.signal,
+      const opened=await openLocalEditorFile({file:patched.file,release,workerUrl:new URL('./editor-worker.mjs?v=20261113-alicecopies1&h=ae080c4f',import.meta.url).href,signal:controller.signal,
         onProgress:progress=>showEditorProgress({...EDITOR_STAGES.inspect,percent:progress.total?progress.processed/progress.total*100:null})});
       if(opened){state.workflowSourceHandles=sourceHandles;state.workflowCompanionHandles=companionHandles;return;}
       endEditorJob();state.editorSource=previous;updateControls();return;
@@ -4643,7 +4686,7 @@ function continueEditorPlan(plan, note) {
 }
 
 function createEditorBuildWorker(release) {
-  return new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=37a903e4" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=db6651f6`, import.meta.url), {
+  return new Worker(new URL(release.nightly ? "./patch-worker-v3.mjs?v=20261113-alicecopies1&h=627b4062" : `./patch-worker.mjs?v=${STATIC_ASSET_REVISION}&h=db6651f6`, import.meta.url), {
     type: "module",
     name: "srwf-local-editor-build",
   });
@@ -6134,7 +6177,7 @@ function getEditorWorker(release = null) {
   if (state.editorWorker) return state.editorWorker;
   state.editorWorkerProfile=profile;
   const worker = new Worker(
-    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=7004c72e`, import.meta.url),
+    profile==='review'?localEditorSupport.workerUrl:new URL(`./editor-worker.mjs?v=${STATIC_ASSET_REVISION}&h=ae080c4f`, import.meta.url),
     { type: "module", name: "srwf-local-data-editor" },
   );
   saveNameAuthority?.dispose();savePilotAuthority?.dispose();
@@ -6499,6 +6542,10 @@ function handleEditorWorkerMessage(event) {
   }
   if (message.type === "ERROR") {
     const operation = state.editorOperation;
+    if(operation==="EXPORT"&&message.error?.code==="EDITOR_F_ENDING_SOURCE_INVALID"&&endingDonor()){
+      state.editorDisc.endingDonor=null;
+      state.editorDisc.endingMessage="원본 검증 실패 · 선택 해제 후 F 본편 Rev B 21M을 골라 주세요.";
+    }
     if(operation==="EXPORT"){upgradeSaveJob=null;optionalFWorker?.postMessage({type:'drop-ahead'});}
     if(operation==='PREFLIGHT')editorStorageUI.failed();
     const context = state.editorInspectContext;
@@ -6549,8 +6596,9 @@ function handleEditorWorkerMessage(event) {
       && (fromStock ? view?.baseTargetSha256===release.target.sha256
         : context.localImage && nightlyBuildStem(view?.baseTargetSha256)!==null);
     const withEnding = isNightly && !fromStock && context.inputSize === WITH_F_CREDITS_SIZE && view.hasFCredits === true;
-    const acceptedHash = withEnding ? (view.baseTargetSha256 === NIGHTLY.target.sha256 ? F_CREDITS_HASH
-      : view.baseTargetSha256 === LINKED_SRW4_HASH ? F_CREDITS_FOURTH_HASH : null)
+    const menuOnlyCredits = withEnding && view.menuOnlyCredits === true;
+    const acceptedHash = withEnding ? (view.baseTargetSha256 === NIGHTLY.target.sha256 ? (menuOnlyCredits ? MENU_ONLY_HASH : F_CREDITS_HASH)
+      : view.baseTargetSha256 === LINKED_SRW4_HASH ? (menuOnlyCredits ? MENU_ONLY_FOURTH_HASH : F_CREDITS_FOURTH_HASH) : null)
       : isNightly ? view.baseTargetSha256 : release?.target.sha256;
     const isCleanNightly = isNightly && !view.srw4Installed && view.acceptedReleaseMatch && view.targetHash === acceptedHash;
     const isReview = localEditorSupport?.isTarget(view?.baseTargetSha256) && view?.provenanceMode === "private-candidate";
@@ -6652,7 +6700,10 @@ function handleEditorWorkerMessage(event) {
     editorUpgradeRomStatus.textContent="";
     state.editorDisc = {
       kind: isCleanNightly ? "nightly" : native ? "native" : fromStock ? "stock" : isPublic ? "accepted" : "personal",
-      srw4Base: Boolean(isNightly && nightlySrw4Installed(view.targetHash)),
+      srw4Base: Boolean(isNightly && (nightlySrw4Installed(view.targetHash) ||
+        (withEnding && view.acceptedReleaseMatch && view.baseTargetSha256 === LINKED_SRW4_HASH))),
+      menuOnlyCredits,
+      hasEnding: withEnding,
       baseReleaseId: view.baseReleaseId,
     };
     if(view.gameId==="srwf-f" && view.srw4Installed && context.plan?.patched?.file instanceof Blob)
@@ -7073,6 +7124,7 @@ function updateEditorProgress(message) {
   const phases = {
     compress: ["수정한 게임 데이터를 다시 압축하고 있습니다", "새 게임 데이터가 원래 파일 자리에 들어가는지 확인합니다."],
     "output-hash": ["개인 수정 BIN을 확인하고 있습니다", "수정한 결과 전체의 SHA-256을 계산합니다."],
+    "ending-source": ["F 엔딩 영상을 확인하고 있습니다", "F 원본 Track 1을 검사하면서 제작진 영상을 읽습니다."],
     "output-check": ["저장할 BIN을 다시 열어 확인하고 있습니다", "바꾼 값이 파일에 그대로 들어 있는지 대조합니다."],
     "linked-recovery": ["F 연동 BIN을 다시 확인하고 있습니다", "저장을 재개하기 전에 보관한 연동 BIN의 전체 SHA-256을 확인합니다."],
     "srw4-source": ["제4차 ROM을 확인하고 있습니다", "연결한 ROM과 적용할 기체 자료를 검사합니다."],
@@ -7247,6 +7299,7 @@ const EDITOR_ERROR_COPY = Object.freeze({
   EDITOR_BUSY: ["이미 다른 작업이 진행 중입니다", "진행 중인 확인이나 저장이 끝난 뒤 다시 시도해 주세요."],
   EDITOR_JOB_INVALID: ["작업을 시작하지 못했습니다", "페이지를 새로 고친 뒤 처음부터 다시 시도해 주세요."],
   EDITOR_FAILED: ["에디터 작업을 완료하지 못했습니다", "저장된 파일은 없고, 고른 원본도 바뀌지 않았습니다. 마지막에 바꾼 항목을 되돌린 뒤 다시 시도해 주세요. 그래도 안 되면 편집값을 저장해 두고 BIN을 다시 열어 주세요."],
+  EDITOR_F_ENDING_SOURCE_INVALID: ["F 원본을 확인하지 못했습니다", "기타 → F 엔딩 제작진에서 선택을 해제한 뒤 F 본편 개정판 B(21M)의 1번 트랙 또는 전체 트랙 합본 BIN을 골라 주세요. 기존 편집 내용은 그대로입니다."],
   EDITOR_IMAGE_F_CREDITS_INVALID: ["F 엔딩 영상을 확인하지 못했습니다", "영상이나 목록이 손상됐습니다. 완결편 원본을 열고 F 원본을 다시 연동해 주세요."],
   EDITOR_IMAGE_INVALID: ["선택한 BIN이 비어 있습니다", "내용이 있는 BIN 파일을 골라 주세요."],
   EDITOR_RELEASE_INVALID: ["공개 버전 정보를 확인할 수 없습니다", "게임과 패치 버전을 다시 고른 뒤 시도해 주세요."],
@@ -11148,6 +11201,11 @@ function buildEditorExportRequest() {
 
 function checkEditorStorage(){if(scalarNightly())return;return startEditorOutputJob('PREFLIGHT',{inList:true});}
 function exportEditorImage(){
+  // Never silently fall back to an image without credits after a failed pick.
+  if(canAddEnding()&&state.editorDisc.endingMessage){
+    showEditorError("F 원본을 확인하지 못했습니다","편집 → 기타 → F 엔딩 제작진에서 선택을 해제하고 다시 시도해 주세요.");
+    return;
+  }
   // No file is made as if it had the edits that still wait in their list.
   if(editorChanges.waiting()){editorChanges.open();return;}
   if(upgradeSaveContext?.token===state.editorSessionToken&&state.workflowStage==="save"&&!state.workflowOutput&&!optionalFLinked()){
@@ -11227,6 +11285,7 @@ async function startEditorOutputJob(type, { inList = false } = {}) {
       revision:state.editorEditRevision,
       request,
       ...(forLinkedDisc ? { forLinkedDisc } : {}),
+      ...(type==="EXPORT"&&endingDonor()?{endingDonor:endingDonor()}:{}),
       ...(forLinkedDisc || checkLinkedRoom ? {linkedFourth:state.editorSrw4Connected,checkLinkedRoom} : {}),
     });
   } catch (error) {
@@ -11350,7 +11409,7 @@ async function completeUpgradeSave(result,{context,file}){
     showEditorOutputProgress("세이브 호환성 확인 중", "원본 세이브는 수정하지 않습니다.");
     updateControls();
     try{
-      const {checkUpgradeSaveCatalog}=await import("./nightly-upgrade-save.mjs?v=20261113-alicecopies1&h=8abfabc3");
+      const {checkUpgradeSaveCatalog}=await import("./nightly-upgrade-save.mjs?v=20261113-alicecopies1&h=4e1d8417");
       companion=await checkUpgradeSaveCatalog(file,context.source,{gameId:state.editorGameId,units:state.editorUnits,pilots:state.editorPilots,weapons:state.editorWeapons,partNames:state.editorPartNames});
       controller.signal.throwIfAborted();
     }catch(error){
@@ -11381,9 +11440,10 @@ async function completeUpgradeSave(result,{context,file}){
   updateControls();
 }
 function installEditorDownload(result, companion) {
+  const expectedSize=endingDonor()?WITH_F_CREDITS_SIZE:(state.editorCanonicalSize??state.editorInputSize);
   if (!result
     || !(result.outputBlob instanceof Blob)
-    || (result.optionalF ? (optionalFState?.token!==state.editorSessionToken||result.size!==WITH_F_CREDITS_SIZE) : (!state.editorFCampaign&&!state.editorIngame&&result.outputBlob.size !== (state.editorCanonicalSize??state.editorInputSize)))
+    || (result.optionalF ? (optionalFState?.token!==state.editorSessionToken||result.size!==WITH_F_CREDITS_SIZE) : (!state.editorFCampaign&&!state.editorIngame&&result.outputBlob.size !== expectedSize))
     || result.size !== result.outputBlob.size
     || !Number.isSafeInteger(result.bytesChanged)
     || result.bytesChanged < 0
@@ -11790,7 +11850,9 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "",
     "2026.12.28 · 영상 넘기기와 엔딩 다시 보기",
     "- 동영상, 이벤트 데모, 가라오케 재생 중 START를 한 번 누르세요. 옵션에서는 보고 있던 줄로 돌아가고, 시나리오에서는 다음 장면으로 이어집니다. 연속 영상은 한 편씩 넘길 수 있습니다.",
-    "- 옵션 → 데모선택에 ‘완결편 에필로그 A’, ‘완결편 에필로그 B’, ‘완결편 엔딩 제작진’을 추가했습니다. F 원본까지 연동해 만들면 ‘F 엔딩 제작진’도 볼 수 있습니다. 이전 연동 BIN만으로 업데이트하면 F 제작진 영상은 포함되지 않습니다.",
+    "- F 마지막 화를 클리어하면 에필로그 뒤에 F 엔딩 제작진 영상이 재생됩니다. 끝까지 보거나 START로 넘기면 같은 계열의 완결편 시나리오로 이어집니다.",
+    "- 옵션 → 데모선택에서 ‘완결편 에필로그 A’, ‘완결편 에필로그 B’, ‘완결편 엔딩 제작진’을 다시 볼 수 있습니다. F 연동판은 ‘F 엔딩 제작진’도 지원합니다.",
+    "- 데모선택에 ‘F 엔딩 제작진’이 이미 있는 합본은 그 BIN/CUE를 열어 다시 저장하면 자동 재생이 적용됩니다. 영상이 없는 합본은 최신 v0.4로 옮긴 뒤 기타 → F 엔딩 제작진에서 F 원본만 추가할 수 있습니다.",
     "- ‘최후의 사자’ 카오루 장면 중간의 일본어 문장을 한글로 바꾸고 겹치는 자막을 정리했습니다.",
     "- ZIP을 준비한 뒤 ‘BIN/CUE 다운로드’를 누르면 두 파일을 한 번에 받습니다. 자동으로 다운로드하지 않습니다.",
     "",

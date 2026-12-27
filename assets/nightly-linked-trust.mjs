@@ -1,4 +1,4 @@
-import {F_CREDITS_HASH,F_CREDITS_FOURTH_HASH} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=0a0313d8';
+import {F_CREDITS_HASH,F_CREDITS_FOURTH_HASH,MENU_ONLY_HASH,MENU_ONLY_FOURTH_HASH} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=a80d5868';
 import {Crc32,noteBlobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
 import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=798deb2b';
 import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=73bf9804';
@@ -63,11 +63,11 @@ export async function chooseNightlyEditorFiles(files,{signal,hash=hashPickedNigh
  let custom=null;
  for(const file of files){
   const sha=await hash(file,signal);
-  if(sha===F_CREDITS_HASH||sha===F_CREDITS_FOURTH_HASH||nightlyBuildStem(sha))bases.push({file,sha});
+  if([F_CREDITS_HASH,F_CREDITS_FOURTH_HASH,MENU_ONLY_HASH,MENU_ONLY_FOURTH_HASH].includes(sha)||nightlyBuildStem(sha))bases.push({file,sha});
   else if(custom)throw Error('편집한 BIN이 두 개 이상입니다. 열고 싶은 BIN만 둔 폴더를 골라 주세요.');
   else custom=file;
  }
- const newest=[F_CREDITS_FOURTH_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH,F_CREDITS_HASH,...prefer].map(sha=>bases.find(base=>base.sha===sha)).find(Boolean);
+ const newest=[F_CREDITS_FOURTH_HASH,MENU_ONLY_FOURTH_HASH,LINKED_SRW4_HASH,SOLO_SRW4_HASH,F_CREDITS_HASH,MENU_ONLY_HASH,...prefer].map(sha=>bases.find(base=>base.sha===sha)).find(Boolean);
  return {file:custom??(newest??bases[0]).file,tracks:null};
 }
 // The SHA-256 of a picked file. A published BIN is known by its blocks, which the browser hashes itself; any other
@@ -106,7 +106,7 @@ export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null,ve
  if(!Object.hasOwn(LINKED_NIGHTLY_TARGETS,sha256)||(expectSha256!==null&&expectSha256!==sha256))
   throw Object.assign(Error('검증된 미편집 Nightly BIN이 아닙니다. 이전판·단독판·편집본을 기준 BIN으로 사용할 수 없습니다.'),
    expectSha256===null?{code:'NIGHTLY_BASE_UNKNOWN',sha256}:{});
- const {locateIsoFiles}=await import('./editor-core.mjs?v=20261113-alicecopies1&h=7fa24241');
+ const {locateIsoFiles}=await import('./editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5');
  const files=await locateIsoFiles(blob,signal,['TSR.BIN','FACE.BIN','KOM.PAC','ZZFCAMP.DAT']);
  const geometry=[['tsr',886,215040,20,1528,1],['zzfcamp.dat',255061,2831484,20,1616,2]];
  for(const [key,lba,length,recordLba,recordOffset,mode] of geometry){

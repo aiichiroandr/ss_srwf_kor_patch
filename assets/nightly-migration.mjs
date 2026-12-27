@@ -11,15 +11,15 @@ export async function inspectSoloBase(blob,{signal}={}){
  return {files,sha256,stem:soloTargetStem(sha256),solo:true};
 }
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=762fbabe';
-import {inspectLinkedNightlyBase,hashNightlyBlob,hashPickedNightly,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=55afdc72';
+import {inspectLinkedNightlyBase,hashNightlyBlob,hashPickedNightly,nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=da48faae';
 export {hashNightlyBlob};
 import {immutableImageHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=8afbe811';
 import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=4682206e';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {bytesEqual as equal} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {parsePatchV2,buildVerifiedPatchedBlobV2} from './patch-core-v2.mjs?v=20261113-alicecopies1&h=842c37dc';
-import {compressTsr,decodeFramedLz,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
-import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=0d72316b';
+import {compressTsr,decodeFramedLz,decompressTsr,inspectMigrationImage,inspectPatchedImage,exportEditedImage,locateIsoFiles,readCdUserExtent,repackTsr,rewriteCdUserExtent,splitRootSegments,tsrStreamEnd} from './editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5';
+import {extractMigrationPreset,requireMigrationIdentities} from './editor-migration.mjs?v=20261113-alicecopies1&h=85124e95';
 import {parsePreset,serializePreset,planPresetApplication,applyPresetPlan} from './editor-preset.mjs?v=20261113-alicecopies1&h=87fcb95d';
 import {isFieldValueInBounds,isScreenFieldEditAllowed} from './editor-fields.mjs?v=20261113-alicecopies1&h=2d5a09c2';
 import {MIGRATION_INDEX} from './nightly-migration-index.mjs?v=20261113-alicecopies1&h=13c56c98';

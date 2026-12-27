@@ -1,8 +1,8 @@
 import {LINKED_SRW4_HASH,PARRY_SRW4_HASH,SETTINGS_SRW4_HASH,PARRYSOUND_SRW4_HASH,QUICKSTART_SRW4_HASH,HITFIX_SRW4_HASH,BADGEFIX_SRW4_HASH,LSONGFIX_SRW4_HASH,BATTLEFIX_SRW4_HASH,MOVIES_SRW4_HASH,CALVARY_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,nightlySrw4HasColorSlots,nightlySrw4HasUnitColors} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=798deb2b';
-import {NIGHTLY_SRW4_COLOR_RAW_SHA256} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=df63d65e';
+import {NIGHTLY_SRW4_COLOR_RAW_SHA256} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=33335977';
 import {Sha256,sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {locateIsoFiles,readCdUserExtent,decompressTsr,decodeFramedLz,splitRootSegments,buildEditorRows}
-  from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
+  from './editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5';
 import {readAlicePilot} from './editor-alice.mjs?v=20261113-alicecopies1&h=5e09df47';
 import {expandFinalInlineAuxiliary} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1&h=274c3cde';
 import {readWeaponNames} from './editor-weapon-names.mjs?v=20261113-alicecopies1&h=7d1d11ba';
@@ -56,7 +56,7 @@ export async function readNightlyCarryoverCatalog(blob,{signal,expectSha256,veri
  let baseHash=targetHash;
  if(!NIGHTLY_HASHES.has(targetHash)){
   // Any other build, and an edited image of any, proves which one it is.
-  const {isReadFailure,proveNightlyBase}=await import('./nightly-migration.mjs?v=20261113-alicecopies1&h=4a231b95');
+  const {isReadFailure,proveNightlyBase}=await import('./nightly-migration.mjs?v=20261113-alicecopies1&h=df4a28fa');
   baseHash=await proveNightlyBase(blob,{signal}).then(({profile})=>profile.sha256,reason=>{
    signal?.throwIfAborted();
    if(isReadFailure(reason))throw reason;

@@ -1,21 +1,21 @@
-import {WITH_F_CREDITS_SIZE} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=0a0313d8';
-import {splitEnding,attachEnding,withCreditsHash} from './nightly-credits.mjs?v=20261113-alicecopies1&h=cdf1d5aa';
+import {WITH_F_CREDITS_SIZE} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=a80d5868';
+import {splitEnding,attachEnding,withCreditsHash,endingFromTrack} from './nightly-credits.mjs?v=20261113-alicecopies1&h=7b2e144b';
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=798deb2b';
-import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=a42db829';
+import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=1a891e7d';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=5e0bf8d6';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=73bf9804';
-import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=55afdc72';
+import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=da48faae';
 import {isBlockIdentity,localImageId,pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=8afbe811';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=762fbabe';
-import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=4a231b95';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=32dc0bc6';
-import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
+import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=df4a28fa';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=d98e1c66';
+import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5';
 import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=4682206e';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {isShippedUnit} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=758b7591';
-import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=ac59f40b';
+import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=a79436ec';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
-import {NIGHTLY_EDITOR_TARGETS,inspectNightlyEditorImage,nightlyEditorTargetFor} from './nightly-editor-trust.mjs?v=20261113-alicecopies1&h=5c64a139';
+import {NIGHTLY_EDITOR_TARGETS,inspectNightlyEditorImage,nightlyEditorTargetFor} from './nightly-editor-trust.mjs?v=20261113-alicecopies1&h=9a93914f';
 
 const sha=NIGHTLY.target.sha256;
 // Older builds and images the current build cannot vouch for: numbers only.
@@ -65,15 +65,15 @@ const isEarlierBuild=sha256=>!CURRENT.has(sha256)&&nightlyBuildStem(sha256)!==nu
 // ending proof alone never authorizes a base or any of its editable fields.
 export function endingSource(session){return fullOwners.get(session)?.source;}
 async function inspectWithEnding(src,options){
- const {core,ending}=await splitEnding(src,options);
+ const {core,ending,menuOnly}=await splitEnding(src,options);
  const opened=await inspectNightlyMainEditor(core,{gameId:'srwf-final',imageKind:'local',targetSize:core.size,targetSha256:sha},options);
  const full=fullOwners.get(opened.session);
  if(!full?.view.linkedDisc)fail('F 엔딩 영상과 연동판 정보가 일치하지 않습니다.','EDITOR_IMAGE_F_CREDITS_INVALID');
- const published=withCreditsHash(opened.view.targetHash);
+ const published=withCreditsHash(opened.view.targetHash,menuOnly);
  const targetHash=published??writtenHashes.get(src)??localImageId();
  full.ending=ending;
  full.source={blob:src,descriptor:{...opened.session.descriptor,targetSize:src.size,targetSha256:targetHash}};
- const view={...opened.view,targetHash,acceptedReleaseMatch:Boolean(published),hasFCredits:true};
+ const view={...opened.view,targetHash,acceptedReleaseMatch:Boolean(published),hasFCredits:true,menuOnlyCredits:menuOnly};
  if(!published)view.targetHashKind='blocks';
  return {session:opened.session,view};
 }
@@ -146,7 +146,7 @@ async function inspectScalarNightly(src,descriptor,hashed,{signal,onProgress}){
 // ends here already, for the same reason as at the patch itself.
 export async function loadNightlyUpdate(signal){
  try{
-  const [code,index]=await Promise.all([import('./nightly-old-upgrade.mjs?v=20261113-alicecopies1&h=3e81bb67'),import('./nightly-upgrades.mjs?v=20261113-alicecopies1&h=1f4877bd')]);
+  const [code,index]=await Promise.all([import('./nightly-old-upgrade.mjs?v=20261113-alicecopies1&h=1106b871'),import('./nightly-upgrades.mjs?v=20261113-alicecopies1&h=1f4877bd')]);
   return {...code,...index};
  }catch(cause){
   signal?.throwIfAborted();
@@ -212,13 +212,16 @@ async function exportLinkedRoster(session,{view,srw4},request,options){
 }
 async function exportFullNightly(session,full,request,options){
  const draft=await (full.srw4?exportLinkedRoster(session,full,request,options):exportEditedImage(session,request,options)),baseSha=full.view.baseTargetSha256;
- let result=draft.bytesChanged?await (await import('./nightly-motion-captions.mjs?v=20261113-alicecopies1&h=393b7508')).markNightlyExport(draft,Boolean(full.view.linkedDisc),options):draft;
- if(full.ending)result=await attachEnding(result,full.ending,options);
+ let result=draft.bytesChanged?await (await import('./nightly-motion-captions.mjs?v=20261113-alicecopies1&h=de0fe505')).markNightlyExport(draft,Boolean(full.view.linkedDisc),options):draft;
+ const ending=full.ending??(options.endingDonor?await endingFromTrack(options.endingDonor,options):null);
+ if(ending)result=await attachEnding(result,ending,options);
  if(result.outputBlob!==session.sourceBlob)writtenHashes.set(result.outputBlob,result.sha256);
  return {...result,cueText:nightlyCueText((soloTargetStem(baseSha)??NIGHTLY.target.filename.replace(/\.bin$/i,''))+'-custom-'+result.sha256.slice(0,8),baseSha)};
 }
 export async function exportNightlyMainEditor(session,request,options={}){
  const {signal,onProgress}=options,full=fullOwners.get(session);
+ if(options.endingDonor&&(!full?.view.linkedDisc||full.ending||session.sourceBlob.size!==NIGHTLY.target.size))
+  fail('F 엔딩 영상을 추가할 수 있는 연동판이 아닙니다.','EDITOR_F_ENDING_SOURCE_INVALID');
  if(full)return exportFullNightly(session,full,request,options);
  const data=requireRequest(session,request);
  const {bounded,view,base}=data;

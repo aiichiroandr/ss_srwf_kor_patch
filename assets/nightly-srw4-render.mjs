@@ -1,10 +1,10 @@
 // Both builds dispatch colors by unit ID. Enable the extra icon slots
 // only after the user has linked the Fourth cartridge.
 import {hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
-import {setNightlyIndicator} from './nightly-motion-captions.mjs?v=20261113-alicecopies1&h=393b7508';
+import {setNightlyIndicator} from './nightly-motion-captions.mjs?v=20261113-alicecopies1&h=de0fe505';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
-import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=df63d65e';
+import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5';
+import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=33335977';
 
 const bankPage = {
   before: 'e49587065194501b2b7fef5517be4be1c2dcde49d6e2b6463abb29329fca4b54',

@@ -105,6 +105,21 @@ async function authenticatePinnedDisc(blob,expectedSize,step,chunks,digest,signa
  }
  if(typeof sha256==='string')noteProven(blob,sha256);
 }
+// Add the missing movie to an already authenticated linked core. Use the
+// same original-track proof as a fresh build. Neither a Final disc nor the
+// multi-disc delta is needed here. Only the verified overlap is retained.
+export async function verifyFEndingSource(track,extent,{signal,onProgress}={}){
+ const {donor,donorBlockBytes,image}=LINKED_INTEGRITY;
+ const {size,sha256}=V31_DONOR;
+ check(image.donorSize===size&&image.donorSha256===sha256);
+ const subtle=globalThis.crypto?.subtle;
+ if(typeof subtle?.digest!=='function'){
+  await authenticate(track,size,sha256,signal,'DONOR',onProgress);
+  return;
+ }
+ await authenticatePinnedDisc(track,size,donorBlockBytes,donor,subtle.digest.bind(subtle),signal,'DONOR',onProgress,
+  (_,bytes,start)=>extent.take(start,bytes),sha256);
+}
 function parseWindows(bytes,d){
  check(bytes.length===d.patchSize&&bytes.length<=V3_PATCH_MAX&&d.targetSize<=MAX_DISC);
  const r=reader(bytes);

@@ -1,6 +1,6 @@
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=5e0bf8d6';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=762fbabe';
-import {parsePatchV3Native,buildV3Download,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=ed332371';
+import {parsePatchV3Native,buildV3Download,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=5220032b';
 let prepared=null,active=null,early=null;
 const tell=(jobId,type,info={})=>postMessage({jobId,type,...info});
 const releaseOf=key=>key===SOLO.id+':'+SOLO.patch.sha256?SOLO:NIGHTLY;
@@ -88,7 +88,7 @@ self.addEventListener('message',async({data:m})=>{
    const p=prepared;prepared=null;
    // An upgrade from both originals can also include F's ending.
    // Standalone sessions and the canonical patch API retain their old geometry.
-   const media=m.withFCredits===true&&!p.release.solo?await import('./nightly-credits.mjs?v=20261113-alicecopies1&h=cdf1d5aa'):null;
+   const media=m.withFCredits===true&&!p.release.solo?await import('./nightly-credits.mjs?v=20261113-alicecopies1&h=7b2e144b'):null;
    const donorExtent=media?.collectFEnding();
    const result=await buildV3Download(p.source,p.donor,p.plan,{signal,donorExtent,packLinkedSourceReads:true,moviePins:p.release.movies,onPhase:phase=>tell(id,'phase',{phase}),onProgress:info=>tell(id,'progress',info)});
    if(signal.aborted)throw stopped(signal);

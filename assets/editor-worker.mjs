@@ -1,4 +1,4 @@
-import {isLinkedSize} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=0a0313d8';
+import {isLinkedSize} from './nightly-ending-layout.mjs?v=20261113-alicecopies1&h=a80d5868';
 import {
   exportEditedImage,
   hasSrw4NativePlan,
@@ -14,8 +14,8 @@ import {
   prepareFCampaignEditorSource,
   attachFCampaignEditorSource,
   clearFCampaignEditorSource,
-} from "./editor-core.mjs?v=20261113-alicecopies1&h=7fa24241";
-import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=6b362cf4';
+} from "./editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5";
+import {readBattleDialogue} from './editor-battle-dialogue.mjs?v=20261113-alicecopies1&h=da912830';
 import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1&h=4682206e';
 import {isLocalImageId} from './editor-provenance.mjs?v=20261113-alicecopies1&h=8afbe811';
 import {findUnsavedEdit} from './editor-reopen-check.mjs?v=20261113-alicecopies1&h=a45d2d97';
@@ -106,8 +106,10 @@ export function createEditorWorker(scope, api) {
 
   // No SHA-256 of the whole image is taken here: every writer reads back what it wrote, the image is opened again before
   // it is offered, and the page takes the hash when its user asks for it.
-  async function prepareExport(session, request, job, { onProgress, onBudget } = {}) {
-    const key = exportRequestKey(request);
+  async function prepareExport(session, request, job, { onProgress, onBudget, endingDonor } = {}) {
+    // A picked File is outside the JSON edit key. Never reuse a previous
+    // export in place of proving it or retain its result after deselection.
+    const key = endingDonor ? null : exportRequestKey(request);
     requireExportLive(job, session);
     completedCapacity=null;
     if (key !== null && completedExport?.session === session && completedExport.key === key) {
@@ -118,6 +120,7 @@ export function createEditorWorker(scope, api) {
     completedExport = null;
     let budget, hasBudget = false;
     const result = await api.exportEditedImage(session, request, {
+      ...(endingDonor ? { endingDonor } : {}),
       signal: job.controller.signal,
       onProgress,
       unhashed: true,
@@ -451,8 +454,13 @@ export function createEditorWorker(scope, api) {
         return;
       }
       if (forLinkedDisc) scope.postMessage({type:'LINKED_EDITS',jobId:message.jobId});
+      const endingDonor = message.endingDonor;
+      if (endingDonor && (!(endingDonor instanceof Blob) || forLinkedDisc || !editorView?.nightlyFull
+          || !editorView.linkedDisc || editorView.hasFCredits)) {
+        throw makeError("EDITOR_F_ENDING_SOURCE_INVALID", "This image cannot take an extra movie.");
+      }
       const prepared = await prepareExport(editorSession, message.request, job, {
-        onProgress,
+        onProgress, endingDonor,
         onBudget:(budget)=>{if(live())scope.postMessage({type:'STORAGE_BUDGET',jobId:message.jobId,budget});},
       });
       // Taken first, so that opening the file again stays the last step before it is offered.
@@ -565,7 +573,7 @@ function makeError(code, message) {
 if (new URL(import.meta.url).searchParams.get('factory') !== '1'
   && typeof self !== "undefined" && typeof self.addEventListener === "function") {
   let nightly;
-  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=b1ea5945').then(module=>nightly=module);
+  const loadNightly=()=>import('./nightly-main-editor.mjs?v=20261113-alicecopies1&h=5be773e1').then(module=>nightly=module);
   const isNightly=session=>nightly?.isNightlyMainSession(session)===true;
   // Numbers-only sessions of older builds stop here; the current v0.4 builds
   // run through the stable core and share its preview and dialogue readers.
@@ -585,7 +593,7 @@ if (new URL(import.meta.url).searchParams.get('factory') !== '1'
     preflightEditedImage:(session,...args)=>isNightly(session)?nightly.preflightNightlyMainEditor(session,...args):preflightEditedImage(session,...args),
     readEditorSourceImage:session=>isScalar(session)?null:nightly?.endingSource(session)??readEditorSourceImage(session),
     previewEditorRecord:(session,...args)=>isNightly(session)?nightly.previewNightlyMainRecord(session,...args):previewEditorRecord(session,...args),
-    previewEditorBattle:(session,...args)=>isScalar(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=800cc3c4').then(m=>m.previewEditorBattle(session,...args)),
+    previewEditorBattle:(session,...args)=>isScalar(session)?unsupportedNightly():import('./editor-battle-disc-preview.mjs?v=20261113-alicecopies1&h=885c3820').then(m=>m.previewEditorBattle(session,...args)),
     readBattleDialogue:(session,...args)=>isScalar(session)?unsupportedNightly():readBattleDialogue(session,...args),
     async linkedDefault(session,view,fourth){
       if (!isNightly(session) || !nightly.isFullNightlySession(session) || session.nightly!=='solo'

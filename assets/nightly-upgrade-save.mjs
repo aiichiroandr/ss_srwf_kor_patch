@@ -1,6 +1,6 @@
 // v0.3 Final -> v0.4 Final standalone only. Both ROMs were already
 // authenticated by the editor, including the actual output Blob from EXPORT.
-import {locateIsoFiles,readCdUserExtent,decompressTsr,splitRootSegments,buildEditorRows} from './editor-core.mjs?v=20261113-alicecopies1&h=7fa24241';
+import {locateIsoFiles,readCdUserExtent,decompressTsr,splitRootSegments,buildEditorRows} from './editor-core.mjs?v=20261113-alicecopies1&h=7c93f4f5';
 import {expandFinalInlineAuxiliary} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1&h=274c3cde';
 import {readWeaponNames} from './editor-weapon-names.mjs?v=20261113-alicecopies1&h=7d1d11ba';
 import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=59839e3a';
