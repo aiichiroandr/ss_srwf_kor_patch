@@ -20,8 +20,8 @@ const PAGES = {
   "weapon-terrain": ["무기 지형 적응 바꾸기", "공·육·해·우의 등급을 고르면 해당 무기의 지형 적응이 바뀝니다. 기체 지형 적응과 별도 항목입니다. ⓘ에서 등급 효과와 게임 화면 표시의 주의점을 확인하세요."],
   changes: ["변경 목록 확인하기", "아래의 ‘이번 변경 …건’을 누르면 바꾼 항목과 이전·현재 값이 나옵니다. 목록의 항목을 누르면 해당 편집 칸으로 돌아갑니다. BIN/CUE를 만들기 전에 확인하세요."],
   preset: ["편집값 저장·불러오기", "‘편집값 저장’은 이번에 바꾼 값을 JSON으로 보관합니다. ‘편집값 불러오기’는 JSON을 읽어 적용 내용을 확인합니다. 완결편에서 본편 JSON을 불러오면 확인된 공통 수치만 한 방향으로 옮길 수 있습니다."],
-  save: ["플레이할 BIN/CUE 만들기", "‘BIN/CUE 저장’으로 이동해 적용 언어·변경 건수를 확인하고 ‘BIN/CUE 만들기’를 누르세요. JSON과 별도로 게임 파일을 만듭니다."],
-  downloads: ["BIN과 CUE 함께 저장하기", "준비가 끝나면 BIN과 CUE를 둘 다 받아 같은 폴더에 두세요. 저장한 파일의 폴더를 다시 열어 계속 편집할 수 있습니다."],
+  save: ["플레이할 BIN/CUE 만들기", "‘BIN/CUE 저장’으로 이동하면 v0.4 나이틀리는 ZIP을 준비합니다. ‘BIN/CUE 만들기’가 보이면 눌러 주세요."],
+  downloads: ["BIN과 CUE 함께 저장하기", "‘BIN/CUE 다운로드’를 눌러 ZIP을 받은 뒤 압축을 푸세요. 다운로드 버튼이 두 개면 BIN과 CUE를 각각 받아 같은 폴더에 두세요."],
 };
 
 export const EDIT_GUIDE_PAGES = Object.freeze(["edit", "unit", "unit-terrain", "unit-abilities", "pilot", "spirits", "skills", "weapon", "weapon-terrain", "changes"]);

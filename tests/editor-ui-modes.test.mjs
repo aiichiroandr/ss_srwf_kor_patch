@@ -756,7 +756,7 @@ test("stock can skip editing and export unchanged without adding Korean patch by
  assert.equal(state.editorInputSize,FINAL_STOCK);
 });
 
-test("Nightly linked save starts one ZIP download and ignores the cancelled result", async () => {
+test("Nightly ignores cancelled results and waits for a click on the prepared ZIP before marking edits saved", async () => {
  reset();
  const { SOLO } = await import("../assets/nightly-solo-build.mjs");
  const { NIGHTLY } = await import("../assets/nightly-build.mjs");
@@ -778,6 +778,8 @@ test("Nightly linked save starts one ZIP download and ignores the cancelled resu
  const clickZip = zipLink.click;
  zipLink.click = () => { downloadClicks++; clickZip.call(zipLink); };
  try {
+  const previousRevision = state.editorExportedRevision;
+  state.editorEditRevision = previousRevision + 1;
   byId("editorExportButton").click();
   const first = worker.last("export");
   assert.equal(state.workflowStage, "save");
@@ -815,19 +817,31 @@ test("Nightly linked save starts one ZIP download and ignores the cancelled resu
   // The editor's own line does not speak of a running save any more.
   assert.notEqual(byId("editorState").textContent, "at work");
   assert.match(byId("editorProgressTitle").textContent, /ZIP/);
-  for (let end = Date.now() + 10000; !downloadClicks && Date.now() < end;) await settle(20);
-  assert.equal(downloadClicks, 1);
+  for (let end = Date.now() + 10000; state.workflowZipController && Date.now() < end;) await settle(20);
+  assert.equal(state.workflowZipController, null);
+  assert.equal(downloadClicks, 0);
+  assert.equal(state.editorExportedRevision, previousRevision);
   assert.equal(byId("editorProgressPanel").hidden, true);
   assert.equal(byId("editorDownloadActions").hidden, false);
   assert.equal(byId("editorDownloadBinLink").hidden, true);
   assert.equal(byId("editorDownloadCueLink").hidden, true);
+  assert.equal(zipLink.hidden, false);
+  assert.equal(zipLink.textContent, "BIN/CUE 다운로드");
   assert.match(zipLink.download, /\.zip$/);
+  const readyUrl = zipLink.href;
+  assert.match(readyUrl, /^blob:/);
   const exportCount = worker.messages.filter(message => message.type === "export").length;
   byId("workflowBackEditor").click();
   byId("editorExportButton").click();
   assert.equal(worker.messages.filter(message => message.type === "export").length, exportCount);
   assert.equal(byId("editorDownloadActions").hidden, false);
+  assert.equal(zipLink.href, readyUrl);
+  assert.equal(downloadClicks, 0);
+  zipLink.click();
   assert.equal(downloadClicks, 1);
+  assert.equal(state.editorExportedRevision, state.editorEditRevision);
+  assert.equal(zipLink.textContent, "BIN/CUE 다운로드");
+  assert.equal(zipLink.href, readyUrl);
  } finally {
   zipLink.click = clickZip;
   byId("nightlyFChoiceOpen").click();

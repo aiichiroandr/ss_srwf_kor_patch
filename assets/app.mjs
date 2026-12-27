@@ -6406,7 +6406,7 @@ function handleEditorWorkerMessage(event) {
   if (message.jobId !== state.editorJobId) return;
   const stopping = state.editorCancelJobId === message.jobId;
   // CANCEL can cross an already posted completion. Keep the worker session
-  // until its reply, but never publish that output or start its ZIP download.
+  // until its reply, but never publish that output or prepare its ZIP.
   const cancellingExport = state.editorOperation === "EXPORT" && state.editorExportCancelling;
   if (cancellingExport && (message.type === "PROGRESS" || message.type === "STORAGE_BUDGET")) return;
   if(state.editorOperation?.startsWith('F_CAMPAIGN_')&&fCampaignSourceJob){
@@ -11297,7 +11297,7 @@ async function prepareNightlyZip(output) {
   const { signal } = controller;
   state.workflowZipController = controller;
   elements.editorError.hidden = true;
-  showEditorOutputProgress("BIN과 CUE를 ZIP으로 묶고 있습니다", "완료되면 ZIP 다운로드를 시작합니다.", 0);
+  showEditorOutputProgress("BIN과 CUE를 ZIP으로 묶고 있습니다", "준비가 끝나면 ‘BIN/CUE 다운로드’를 눌러 주세요.", 0);
   updateControls();
   try {
     let lastPercent = 0;
@@ -11318,11 +11318,9 @@ async function prepareNightlyZip(output) {
     state.editorDownloadUrls = [url];
     link.href = url;
     link.download = output.imageName.replace(/\.bin$/i, ".zip");
-    link.textContent = output.companion ? "BIN/CUE + 세이브 ZIP 다시 다운로드" : "BIN/CUE ZIP 다시 다운로드";
     link.hidden = false;
     elements.editorDownloadActions.hidden = false;
-    link.click();
-    announce(output.companion?.note??"BIN과 CUE가 들어 있는 ZIP을 준비했습니다.");
+    announce("ZIP이 준비됐습니다. ‘BIN/CUE 다운로드’를 눌러 주세요.");
   } catch (error) {
     if (!signal.aborted) showEditorError("ZIP을 준비하지 못했습니다", koreanMessage(error, "BIN/CUE ZIP을 다시 만들어 주세요."));
   } finally {
@@ -11795,7 +11793,7 @@ const NIGHTLY_PATCH_NOTES = Object.freeze({
     "- 단독판: 첫 전투 맵에서 아군·적군 기체색이 켜집니다. Y+L로 맵 HP/EN 설정, Y+R로 기체색 설정을 엽니다. Y+START로 여는 「전투맵 편의 설정」은 연동판과 항목이 다르며, 소속 표식 「표시방법」 창은 단독판에 없습니다.",
     "",
     "2. 편집과 이전 버전 이관",
-    "- ‘편집 없이 저장’ 또는 롬 에디터의 ‘BIN/CUE 저장’을 한 번 누르면 BIN과 CUE가 들어 있는 ZIP을 내려받습니다.",
+    "- ‘편집 없이 저장’ 또는 롬 에디터의 ‘BIN/CUE 저장’으로 ZIP을 만듭니다. 준비가 끝나면 ‘BIN/CUE 다운로드’를 눌러 받으세요.",
     "- 롬 에디터에서 v0.3과 같은 항목을 편집합니다. 단독판과 F 연동판 모두 기체·파일럿·무기·개조 비용·지형·격추 보상·맵·배치·이벤트에 무기 이름·독립 복제·무장 추가·기체 추가, 글꼴에 없는 한글, ALICE 서브파일럿까지 지원합니다. F 연동판에서 바꾼 수치는 F 편과 완결편 양쪽에 적용됩니다.",
     "- 롬 에디터 → 기타에서 인물사전 숨은 주인공, 타이틀 로고, 도감·영상 해금, 크리티컬 보정, 디버그 메뉴를 켜고 끕니다. 넣을 수 있는 기체·무기·이름의 수도 같은 곳에 나옵니다.",
     "- 저장한 BIN은 다른 컴퓨터나 브라우저에서도 그대로 다시 열어 이어서 편집할 수 있습니다.",
