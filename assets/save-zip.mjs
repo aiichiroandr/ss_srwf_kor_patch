@@ -6,10 +6,10 @@ function zipError(){return Error('ZIP에 담을 파일 이름 또는 크기를 �
 // The checksums of the published v0.4 BINs, by their SHA-256. A result that has
 // just been proven to be one of them need not be read again for its ZIP.
 const PUBLISHED_BIN_CRC32=new Map([
- ['7d0039493aced8ccde582b31d66215091224cd42f8543af582367937debe64a8',0x9d3f9151],
- ['c525f6b14beff7b81aa09b09c2997768b321d5ff52a40094a353e75a467e28d0',0x77f37088],
- ['1f9fb6bf51eec2bbf65f6a9b138d7ca8bc4057d1d80fcb658fff327f95dcf0fa',0xdb97a949],
- ['dffcabc262d16711390830524e2620fafc5381a7d1eca1d71b7bafb8b8b9aa67',0x58ab2f13],
+ ['27e09540b4f18c3ee747a34694e4d5f979d4895603bc2e132ede9e29590d1a12',0x2ab9bbf9],
+ ['857dad79d116efb4c1b979c00ac2dfb0e5fba450a1db3c37dcc43b87fe3ebe12',0x3ed13246],
+ ['190b764bfc963ff7c628c41abde76dd778bb70c61e733b45ae239033c8b86524',0xb8073f35],
+ ['2443e6ec067958f73639b1a5efd21584c259398ecddf3e4640d11c62051d5544',0xb2be6de8],
 ]);
 export const publishedBinCrc32=sha256=>PUBLISHED_BIN_CRC32.get(sha256);
 const bytes=(length)=>{const a=new Uint8Array(length);return [a,new DataView(a.buffer)];};

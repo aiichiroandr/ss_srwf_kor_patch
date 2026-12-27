@@ -5,7 +5,7 @@ import {existsSync,openAsBlob} from 'node:fs';
 import {join} from 'node:path';
 import {NIGHTLY} from '../assets/nightly-build.mjs';
 import {LINKED_NIGHTLY_TARGETS} from '../assets/nightly-linked-trust.mjs';
-import {CALVARY_SRW4_HASH,MOVIES_SRW4_HASH,BATTLEFIX_SRW4_HASH,LSONGFIX_SRW4_HASH,BADGEFIX_SRW4_HASH,HITFIX_SRW4_HASH,SETTINGS_SRW4_HASH,PARRY_SRW4_HASH,LINKED_SRW4_HASH,nightlySrw4HasUnitColors,nightlySrw4GrantsOnLoad} from '../assets/nightly-srw4-profile.mjs';
+import {CALVARY_SRW4_HASH,MOVIES_SRW4_HASH,BATTLEFIX_SRW4_HASH,LSONGFIX_SRW4_HASH,BADGEFIX_SRW4_HASH,HITFIX_SRW4_HASH,SETTINGS_SRW4_HASH,PARRYSOUND_SRW4_HASH,PARRY_SRW4_HASH,LINKED_SRW4_HASH,nightlySrw4HasUnitColors,nightlySrw4GrantsOnLoad} from '../assets/nightly-srw4-profile.mjs';
 import {decompressTsr,locateIsoFiles,readCdUserExtent} from '../assets/editor-core.mjs';
 import {readScenarioArchive} from '../assets/editor-scenario-archive.mjs';
 
@@ -17,13 +17,14 @@ const badgefixF='15ff1502a421068d57e3eda22070d8527c972811ee3b5963239b71f3766d800
 const hitfixF='96d839d27af1fda6ab231ede49eb0afe2d83b5590ef3f9846aeec6208e0c3f03';
 const parryF='2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004';
 const settingsF='876304efaa1bb882f99ac31c3abb5e289fa6a5bcea0c7ec121f310bb252f8d9e';
+const parrysoundF='1f9fb6bf51eec2bbf65f6a9b138d7ca8bc4057d1d80fcb658fff327f95dcf0fa';
 const hash=b=>createHash('sha256').update(b).digest('hex');
 test('Nightly keeps previous clean F and Fourth-linked discs distinct and eligible for carryover',()=>{
- const paired=[priorF,CALVARY_SRW4_HASH,moviesF,MOVIES_SRW4_HASH,battlefixF,BATTLEFIX_SRW4_HASH,lsongfixF,LSONGFIX_SRW4_HASH,badgefixF,BADGEFIX_SRW4_HASH,hitfixF,HITFIX_SRW4_HASH,parryF,PARRY_SRW4_HASH,settingsF,SETTINGS_SRW4_HASH,NIGHTLY.target.sha256,LINKED_SRW4_HASH];
- assert.equal(new Set(paired).size,18);
- assert.equal(new Set(paired.map(h=>LINKED_NIGHTLY_TARGETS[h])).size,18);
+ const paired=[priorF,CALVARY_SRW4_HASH,moviesF,MOVIES_SRW4_HASH,battlefixF,BATTLEFIX_SRW4_HASH,lsongfixF,LSONGFIX_SRW4_HASH,badgefixF,BADGEFIX_SRW4_HASH,hitfixF,HITFIX_SRW4_HASH,parryF,PARRY_SRW4_HASH,settingsF,SETTINGS_SRW4_HASH,parrysoundF,PARRYSOUND_SRW4_HASH,NIGHTLY.target.sha256,LINKED_SRW4_HASH];
+ assert.equal(new Set(paired).size,20);
+ assert.equal(new Set(paired.map(h=>LINKED_NIGHTLY_TARGETS[h])).size,20);
  for(const h of paired)assert.ok(Object.hasOwn(LINKED_NIGHTLY_TARGETS,h));
- for(const h of [CALVARY_SRW4_HASH,MOVIES_SRW4_HASH,BATTLEFIX_SRW4_HASH,LSONGFIX_SRW4_HASH,BADGEFIX_SRW4_HASH,HITFIX_SRW4_HASH,PARRY_SRW4_HASH,SETTINGS_SRW4_HASH,LINKED_SRW4_HASH]){
+ for(const h of [CALVARY_SRW4_HASH,MOVIES_SRW4_HASH,BATTLEFIX_SRW4_HASH,LSONGFIX_SRW4_HASH,BADGEFIX_SRW4_HASH,HITFIX_SRW4_HASH,PARRY_SRW4_HASH,SETTINGS_SRW4_HASH,PARRYSOUND_SRW4_HASH,LINKED_SRW4_HASH]){
   assert.equal(nightlySrw4HasUnitColors(h),true);
   assert.equal(nightlySrw4GrantsOnLoad(h),true);
  }
@@ -37,7 +38,13 @@ for(const lane of ['linked','linked4']){
   const files=await locateIsoFiles(disc,undefined,['0','TSR.BIN','SCEDATA.BIN','MAP_MAP.BIN']);
   const read=async name=>Buffer.from(await readCdUserExtent(disc,files[name].extentLba,files[name].byteLength));
   const exe=await read('0'),tsr=Buffer.from(decompressTsr(await read('tsr')));
-  assert.equal(hash(exe.subarray(0x83318,0x84018)),'42915422fd7203e24c1931555ce523bfb0258f8eff3196646d7775927048b89a');
+  // Only the pointer to movie exit changed. The caption cleanup entry
+  // chains to the original restore routine. Still prove every other byte.
+  assert.equal(exe.readUInt32BE(0x83620),0x2024bff2);
+  assert.equal(exe.readUInt32BE(0xf0b4),0x060043b8);
+  const player=Buffer.from(exe.subarray(0x83318,0x84018));
+  player.writeUInt32BE(0x060043b8,0x83620-0x83318);
+  assert.equal(hash(player),'42915422fd7203e24c1931555ce523bfb0258f8eff3196646d7775927048b89a');
   const menu=exe.subarray(0xb8018,0xb8039);
   assert.deepEqual([...menu],[...Array.from({length:32},(_,i)=>i),255]);
   for(let id=0;id<13;id++){

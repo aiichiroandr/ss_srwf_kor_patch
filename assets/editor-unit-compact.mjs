@@ -4,7 +4,7 @@
 // records below Final's 2028d000 CD-sector reserve. Active units remain independent.
 // The small footer retains the logical pointer table for lossless reopening;
 // the existing provenance normalizers still authenticate that logical layout.
-import {unusedUnitFillerTest} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=84d34f64';
+import {unusedUnitFillerTest} from './editor-unit-restoration.mjs?v=20261113-alicecopies1&h=42873878';
 import {writeRelative32,requireTsrRuntimeSize,tsrRuntimeLimit,tsrHistoricalStorageLimit} from './editor-storage-safety.mjs?v=20261113-alicecopies1&h=59db75ad';
 import {bytesEqual as equal,bytesToHex,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 const MAGIC=new TextEncoder().encode('SRUCMP01'),MAGIC_F=new TextEncoder().encode('SRUCMP02'),MAGIC_FINAL=new TextEncoder().encode('SRUCMP03'),MAGIC_SPLIT_OLD=new TextEncoder().encode('SRUCMP04'),MAGIC_SPLIT=new TextEncoder().encode('SRUCMP05'),FOOTER=32,SPLIT_FOOTER=40;
@@ -102,7 +102,13 @@ export function repackFUnitOffsetLedger(staged){
  const packed=packOffsetLedger(raw);if(packed.length>=raw.length)return staged;
  const out=staged.slice();out.fill(0,gap,foot);out.set(packed,foot-packed.length);out.set(MAGIC_INLINE_F7,foot);return out;
 }
+// The reviewed quick-boot solo+Fourth BIN retains the previous SRUCMP09
+// pointer-table key. Both releases have identical unitStorage and decoded
+// lengths. This key identifies the layout only; never use it to trust a BIN.
+const unitLayoutKey=base=>base==='27e09540b4f18c3ee747a34694e4d5f979d4895603bc2e132ede9e29590d1a12'
+ ?'7d0039493aced8ccde582b31d66215091224cd42f8543af582367937debe64a8':base;
 export function compactUnitStorage(decoded,storage,gameId,{experimentalFinalInline=false,experimentalFinalReference=false}={}){
+ if(gameId==='srwf-final'&&storage?.baseSha)storage={...storage,baseSha:unitLayoutKey(storage.baseSha)};
  const marker=gameId==='srwf-f'?MAGIC_F:experimentalFinalReference?MAGIC_INLINE_FINAL_REF:experimentalFinalInline?MAGIC_INLINE_FINAL:MAGIC_FINAL;
  try{return encodeStorage(decoded,storage,gameId,marker,true);}
  catch(error){
@@ -259,7 +265,7 @@ function expandFinalReference(stored,foot,profiles,inlineAuxiliary){
   ||108+v.getInt32(108)!==unitStart||stored.subarray(unitStart+used,metaStart).some(Boolean))fail('compact-layout');
  const hash=bytesToHex(stored.subarray(metaStart,foot));
  if(!Array.isArray(profiles))fail('reference-profile');
- const matches=profiles.filter(p=>p.gameId==='srwf-final'&&p.baseTargetSha256===hash&&p.unitStorage),profile=matches[0];
+ const matches=profiles.filter(p=>p.gameId==='srwf-final'&&unitLayoutKey(p.baseTargetSha256)===hash&&p.unitStorage),profile=matches[0];
  const storage=profile?.unitStorage,offsets=storage?.offsets;
  if(!storage||storage.start!==unitStart||storage.length!==unitLength||!Array.isArray(offsets)||offsets.length!==tableSize/4
   ||offsets.some(x=>!Number.isSafeInteger(x)||x<tableSize||x>=unitLength)

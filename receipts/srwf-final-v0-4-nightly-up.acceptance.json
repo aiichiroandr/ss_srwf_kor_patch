@@ -2,7 +2,7 @@
   "schema": "srwf-kor.nightly-update-acceptance.v1",
   "state": "ACCEPTED_NIGHTLY_UPDATE",
   "channel": "v0.4 Nightly",
-  "acceptedOn": "2026-12-23",
+  "acceptedOn": "2026-12-27",
   "scope": "아래 업데이트 패치 4개의 공개만 승인합니다. 안정판 승인이 아니며 다른 파일에는 적용하지 않습니다.",
   "stableRelease": false,
   "gates": {
@@ -14,48 +14,48 @@
     {
       "kind": "solo",
       "path": "patches/srwf-final-v0-4-nightly-up-solo.srwfp",
-      "size": 18859,
-      "sha256": "d0d27ed0586eb8e4e9626f9081152afb62149a2dfb0a133ed71ba7e7d126243d",
+      "size": 95639,
+      "sha256": "936c50e2c40c9766cba0a300ca1e2ef9f1ce2614e6f7ce427529a8c9afabf613",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "2e357bf7b0e9a7626844fff9fafb6418aae5aec165e22c5758e51e3a488ff467",
-      "targetSha256": "c1bb6c208a0813bc4bdd11e59ac58f93ba9cd8280a714d145ccab5c89cf52f2c",
-      "newestBuildSha256": "7d0039493aced8ccde582b31d66215091224cd42f8543af582367937debe64a8"
+      "sourceSha256": "bf4dcd90fe106847f310ecbdcc7c9c703f9b20e848d6d9ab05d029133ceb931b",
+      "targetSha256": "58bc6835c15576d0fef30ec433f5688e8e8410b35dc05751b3237019ec96cec0",
+      "newestBuildSha256": "27e09540b4f18c3ee747a34694e4d5f979d4895603bc2e132ede9e29590d1a12"
     },
     {
       "kind": "solo4",
       "path": "patches/srwf-final-v0-4-nightly-up-solo4.srwfp",
-      "size": 16134,
-      "sha256": "475ae9eb89539be1ab8df65c1206ad8ebf538c0505675f73020ca36af5fea06d",
+      "size": 70417,
+      "sha256": "928c11467753a0d6bbc5def817d99bcf1e2469f59fbb2c8eb6dab5a18bb05e07",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "abd1524b5556bcba5ea7f1b2c2f36c1609d3d33c713eddd7d63fca436798d673",
-      "targetSha256": "28e48cfb8ec192d08bad308a4df123bc0b8199565f361944e62d9b814f736246",
-      "newestBuildSha256": "c525f6b14beff7b81aa09b09c2997768b321d5ff52a40094a353e75a467e28d0"
+      "sourceSha256": "f96bd40f976f34c313ff4534b8a4c9104b4e46b6be39d479df617053e7e5289b",
+      "targetSha256": "c3cbda4f66750ee1c756c98979d8d34a54dd8241d3565326544e8861b8867799",
+      "newestBuildSha256": "857dad79d116efb4c1b979c00ac2dfb0e5fba450a1db3c37dcc43b87fe3ebe12"
     },
     {
       "kind": "linked",
       "path": "patches/srwf-final-v0-4-nightly-up-linked.srwfp",
-      "size": 48912,
-      "sha256": "b6f447f7fdac9157a7db6c0b9ebcd23dad3735fa5a16b3c505861a061a97fc0a",
+      "size": 121780,
+      "sha256": "9cce12cbd1733b828de53bd09521adc42556363564ee31a3e44f43bae140ca53",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "f74f5eb9a8721448e0aa702f522f917ba216ab59609bec6b589b406dc86d229c",
-      "targetSha256": "3c432cbd42e57e11508126dd72495420e2f533044419f391d394adedc6522d11",
-      "newestBuildSha256": "1f9fb6bf51eec2bbf65f6a9b138d7ca8bc4057d1d80fcb658fff327f95dcf0fa"
+      "sourceSha256": "c85552c3662608c3250c2f9e1cdfc0e5bfc907d8ddb86d9b3a707d392b4ceb1c",
+      "targetSha256": "ba1447d7afb146d886d62853dfa7d6ec75db1cf733d6f9e331b9f67075f494e6",
+      "newestBuildSha256": "190b764bfc963ff7c628c41abde76dd778bb70c61e733b45ae239033c8b86524"
     },
     {
       "kind": "linked4",
       "path": "patches/srwf-final-v0-4-nightly-up-linked4.srwfp",
-      "size": 50260,
-      "sha256": "6d8811694ad50f2efedd782a4f211db7747dc177771911d5a609bf035754b2e8",
+      "size": 124471,
+      "sha256": "1208b1c17ac6ff887b750bb6601111c0b9b3ff8bf0f0b5d8647ff48770ad946b",
       "format": "srwf.sparse-byte-delta.v1",
-      "sourceSha256": "0a23302dfda100a099c3e6e2055b2ca1cec6daf4505654f66220aa5d3c9ec4e2",
-      "targetSha256": "f6af8727d6352a53cc67970e4c67b78774174c303a0228fd1711b6e523676541",
-      "newestBuildSha256": "dffcabc262d16711390830524e2620fafc5381a7d1eca1d71b7bafb8b8b9aa67"
+      "sourceSha256": "358a21e467fcb3baa878701ab4a4b7dd6844ee90f3d19aace1a6b515e736cdcb",
+      "targetSha256": "72fc48e110e8d266fb6009a33d650b490695ae9087f8bb8f56808bca92cbbe95",
+      "newestBuildSha256": "2443e6ec067958f73639b1a5efd21584c259398ecddf3e4640d11c62051d5544"
     }
   ],
   "index": {
     "path": "assets/nightly-upgrades.mjs",
-    "size": 76650,
-    "sha256": "be111d7236596f1634e209cacc5c08dc95d0f7341befcb9a63977bb66fc86f94"
+    "size": 1252655,
+    "sha256": "dc08f9b681ec8b5caec747f1f31bd5301500ce858bb109f8c17f88a463491d9c"
   },
-  "decisionAuthority": "저장소 소유자가 2026-12-23에 이 업데이트 패치 4개의 공개를 승인함. 단독판 2개는 2026-12-24 수리 지시에 따라 다시 만듦. 파일 해시는 그 뒤에 기록함. 실기·장시간 진행 미검증."
+  "decisionAuthority": "저장소 소유자가 2026-12-23에 네 종류의 업데이트 패치 공개를 승인했고 2026-12-27에 빠른 부팅과 START 가속을 포함한 v0.4 나이틀리 네 조합의 배포를 요청함. 네 파일은 해당 검수판을 기준으로 재생성함. 실기·장시간 진행 미검증."
 }

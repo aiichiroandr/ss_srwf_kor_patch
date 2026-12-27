@@ -5,12 +5,12 @@ import { paintTilePreview } from './editor-map-graphics.mjs?v=20261113-alicecopi
 import {decodeMapIcon} from './editor-map-icons.mjs?v=20261113-alicecopies1&h=4c8aee96';
 import { eventConditionLabel } from './editor-scenario-events.mjs?v=20261113-alicecopies1&h=64463237';
 import { rewardOutcomeLabel } from './editor-rewards.mjs?v=20261113-alicecopies1&h=2d9efdf8';
-import {createScenarioCombatRewards} from './editor-scenario-combat-rewards.mjs?v=20261113-alicecopies1&h=1994767a';
+import {createScenarioCombatRewards} from './editor-scenario-combat-rewards.mjs?v=20261113-alicecopies1&h=0304633a';
 import { scenarioSelectionLabel, scenarioSelectionDescription, scenarioSharedCaption, sortScenarioSelections } from './editor-scenario-labels.mjs?v=20261113-alicecopies1&h=6eeb0978';
-import { CRITERIA_FIELDS, encodeObjectiveRule, decodeObjectiveRule, snapshotScenarioCriteria, criteriaPurpose } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=77a48ed7';
-import { objectiveUnitIdLimit } from './editor-fields.mjs?v=20261113-alicecopies1&h=80156f15';
-import { EVENT_CRITERIA_FIELDS, snapshotEventCriteria, eventCriteriaTurnSummary } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=fd89974e';
-import { EVENT_PHASE_FIELDS, snapshotPhaseEvent } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=4efa5cfe';
+import { CRITERIA_FIELDS, encodeObjectiveRule, decodeObjectiveRule, snapshotScenarioCriteria, criteriaPurpose } from './editor-scenario-criteria.mjs?v=20261113-alicecopies1&h=1a116a80';
+import { objectiveUnitIdLimit } from './editor-fields.mjs?v=20261113-alicecopies1&h=ac9234f6';
+import { EVENT_CRITERIA_FIELDS, snapshotEventCriteria, eventCriteriaTurnSummary } from './editor-scenario-event-criteria.mjs?v=20261113-alicecopies1&h=da08ff24';
+import { EVENT_PHASE_FIELDS, snapshotPhaseEvent } from './editor-scenario-event-phase.mjs?v=20261113-alicecopies1&h=4fd351f1';
 import { createRegionRuleControls, paintRegionOutline } from './editor-scenario-region-ui.mjs?v=20261113-alicecopies1&h=8f6f4ce1';
 import {createScenarioRosterEditor} from './editor-scenario-roster-ui.mjs?v=20261113-alicecopies1&h=debb8c87';
 import {createAllyReinforcementEditor} from './editor-scenario-reinforcement-ui.mjs?v=20261113-alicecopies1&h=43bac768';

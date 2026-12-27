@@ -1,22 +1,22 @@
-import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
-import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=dd9f7264';
-import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=1ee0514f';
-import {parsePatchV3Native,buildV3Download,readV3SourceAhead,isVerifiedBuiltV3Blob,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=cf20781e';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=33e938b0';
-import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1&h=9f178549';
-import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=3064b57c';
-import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=13bfc0c2';
-import {hashNightlyBlob,isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=acf6c95e';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=75a3d58f';
-const linkedSha='1f9fb6bf51eec2bbf65f6a9b138d7ca8bc4057d1d80fcb658fff327f95dcf0fa';
-const linkedSrw4Sha='dffcabc262d16711390830524e2620fafc5381a7d1eca1d71b7bafb8b8b9aa67';
+import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=d47ed971';
+import {prepareLinkedSrw4Roster,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=3ea6608e';
+import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=f98c05e2';
+import {parsePatchV3Native,buildV3Download,readV3SourceAhead,isVerifiedBuiltV3Blob,noteProven,provenAs} from './patch-core-v3.mjs?v=20261113-alicecopies1&h=287a6e07';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=048722c2';
+import {outputCrc32} from './output-crc.mjs?v=20261113-alicecopies1&h=f47f45f9';
+import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=05c290f7';
+import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=7cfb6afd';
+import {hashNightlyBlob,isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3a530a12';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dddc610';
+const linkedSha='190b764bfc963ff7c628c41abde76dd778bb70c61e733b45ae239033c8b86524';
+const linkedSrw4Sha='2443e6ec067958f73639b1a5efd21584c259398ecddf3e4640d11c62051d5544';
 // Independent whole-image comparison of the two reviewed linked BINs.
 const srw4BlockBytes=2*1024*1024;
 const srw4ChangedBlocks=new Map([
- [0,'f6f5e67cd5d629bc2ac4e97f37861c14f535eca6080cecf4160bec7687b40637'],
+ [0,'87be48bd3cc40e5b0b3482464652575cb5c69412a31cfcb10970b643361997dd'],
  [1,'2b34e5f901ccb4d7f694ee7049c764c936e015baa78620cbab4f62a72343885d'],
- [3,'faafb5367aa741dce7b79bd94b3f401a55ba943d3a53321425d3ee4f5986f9ee'],
- [289,'262acfbaa84e436e3c6278e7378067cbe48c8dfcf19b70689fc6b957400be4be'],
+ [3,'58056977ec059a1614c08625cf145efa532231c57ea89af97a75aac98bc221e6'],
+ [289,'be72bd84d81b73e082f4b8600c34147a186d72a26f74c0c8a98f4932c3480c8c'],
  [306,'d18997ccd829a80ad1f651d06f0bcded538757924450d9dd61631dcb6e045e4f'],
  [307,'6f17bf944afa78a631886ac28f78fd28814fd9ef01bdac6542576cdbf6cae999'],
 ]);
@@ -74,7 +74,7 @@ const quiet={stage(){},progress(){}};
 async function openLinkedTarget(srw4,tools){
  const {signal,progress=()=>{}}=tools,base=srw4?await linkedWithSrw4(tools):{outputBlob:linkedBaseBlob,targetSha256:linked.baseSha256,bytesChanged:0};
  tools.stage('linked-read');
- const {inspectNightlyEditorImage}=await import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=adbc85a1');
+ const {inspectNightlyEditorImage}=await import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=1011486c');
  return {base,target:await inspectNightlyEditorImage(base.outputBlob,{sha256:base.targetSha256,signal,onProgress:progress})};
 }
 // It does not depend on the edits. So it is opened while the editor's worker is still writing them, and kept for that one
@@ -118,7 +118,7 @@ async function carryEditedSolo({edited,allowPartial},tools){
  };
  stage('linked-read');
  const inspect=async(image,hash,phase)=>{
-  const {inspectNightlyEditorImage}=await import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=adbc85a1');
+  const {inspectNightlyEditorImage}=await import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=1011486c');
   signal.throwIfAborted();
   return (await inspectNightlyEditorImage(image,{sha256:hash,signal,onProgress:reading(phase)})).view;
  };
@@ -135,8 +135,8 @@ async function carryEditedSolo({edited,allowPartial},tools){
  };
  if(published()){dropAhead();return {srw4,out:srw4?await linkedWithSrw4(tools):{outputBlob:linkedBaseBlob,targetSha256:linked.baseSha256,bytesChanged:0}};}
  const [{exportEditedImage},{planLinkedCarry},{SOLO_TERRAIN_BASE},{findUnsavedEdit}]=await Promise.all([
-  import('./editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d'),import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=5c54b5bc'),
-  import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=d2fc2a97'),import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=adfc2244'),
+  import('./editor-core.mjs?v=20261113-alicecopies1&h=9a82c804'),import('./nightly-linked-carry.mjs?v=20261113-alicecopies1&h=ae908551'),
+  import('./nightly-editor-profiles.mjs?v=20261113-alicecopies1&h=646f299e'),import('./editor-reopen-check.mjs?v=20261113-alicecopies1&h=3c545014'),
  ]);
  signal.throwIfAborted();
  const {base,target}=await linkedTarget(srw4,tools);
@@ -146,7 +146,10 @@ async function carryEditedSolo({edited,allowPartial},tools){
  if(plan.left.length&&allowPartial!==true)return {left:plan.left};
  stage('nightly-edits');
  // The page gets a name for the file, not its SHA-256: that is taken when its user asks for it.
- const written=await exportEditedImage(target.session,plan.request,{signal,onProgress:progress,unhashed:true});
+ const options={signal,onProgress:progress,unhashed:true};
+ const draft=await exportEditedImage(target.session,plan.request,options);
+ const {markNightlyExport}=await import('./nightly-motion-captions.mjs?v=20261113-alicecopies1&h=85ff4db1');
+ const written=await markNightlyExport(draft,true,options);
  // The same last step as in the editor worker: no file that does not open with every edit in it.
  stage('output-check');
  let unsaved;
@@ -266,7 +269,7 @@ self.onmessage=async({data:m})=>{
     // values. A file that does not pass, or cannot be read that way, is hashed whole and refused by that, as before.
     let proven=false;
     try{
-     const {pinnedImage,provePinned}=await import('./pinned-proof.mjs?v=20261113-alicecopies1&h=5740e226'),image=pinnedImage(NIGHTLY.target.sha256);
+     const {pinnedImage,provePinned}=await import('./pinned-proof.mjs?v=20261113-alicecopies1&h=367bcfc3'),image=pinnedImage(NIGHTLY.target.sha256);
      proven=Boolean(image)&&await provePinned(base,image,{signal,onProgress:({processed,total})=>progress({phase:'linked-recovery',processed,total})});
     }catch{signal.throwIfAborted();}
     const verified=await openNightlyEditor(base,null,{signal,expectSha256:NIGHTLY.target.sha256,

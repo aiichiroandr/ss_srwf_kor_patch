@@ -15,8 +15,8 @@ import {
   parsePatchV2,
 } from "./patch-core-v2.mjs?v=20261113-alicecopies1&h=842c37dc";
 import { Sha256 } from "./sha256.mjs?v=20261113-alicecopies1&h=0962fecf";
-import { PINNED_BLOCK_BYTES } from "./pinned-images.mjs?v=20261113-alicecopies1&h=97c0c601";
-import { pinnedImage, provePinned } from "./pinned-proof.mjs?v=20261113-alicecopies1&h=5740e226";
+import { PINNED_BLOCK_BYTES } from "./pinned-images.mjs?v=20261113-alicecopies1&h=57868e30";
+import { pinnedImage, provePinned } from "./pinned-proof.mjs?v=20261113-alicecopies1&h=367bcfc3";
 
 let activeJob = null;
 let preparedSource = null;

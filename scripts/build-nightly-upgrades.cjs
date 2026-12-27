@@ -26,7 +26,7 @@ const root=resolve(__dirname,'..'),index=join(root,'assets/nightly-upgrades.mjs'
 // One module instance per file: use the query strings the site itself uses.
 const source=['nightly-main-editor.mjs','nightly-migration.mjs','nightly-old-upgrade.mjs','nightly-linked-scenario.mjs'].map(name=>readFileSync(join(root,'assets',name),'utf8')).join('');
 const load=name=>import(pathToFileURL(join(root,'assets',name)).href+(source.match(new RegExp(`\\./${name.replaceAll('.','\\.')}(\\?[^'"]*)`))?.[1]??''));
-const KINDS=['solo','solo4','linked','linked4'],SECTOR=2352,HEAD=16,DATA=2048,END=HEAD+DATA;
+const KINDS=['solo','solo4','linked','linked4'],SECTOR=2352,HEAD=16,DATA=2048;
 // Shorter stretches than this are chance: a few instructions or zero bytes.
 const COPY=8,STEP=2048;
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -112,8 +112,11 @@ async function build(kind,disc,older,previous,tools){
     if(inTsr(lba+i))continue;
     const a=now.subarray(i*SECTOR,(i+1)*SECTOR),b=then.subarray(i*SECTOR,(i+1)*SECTOR);
     if(a.equals(b))continue;
-    if(a[15]!==1||!a.equals(Buffer.from(tools.createMode1Sector(lba+i,Uint8Array.from(a.subarray(HEAD,END))))))throw Error(`${kind}: sector ${lba+i} is no plain data sector`);
-    changed.set(lba+i,Uint8Array.from({length:DATA},(_,k)=>a[HEAD+k]===b[HEAD+k]?0:1));
+    const {head,from,to}=tools.upgradeSectorLayout(lba+i);
+    if(!a.equals(tools.rebuildUpgradeSector(lba+i,a)))throw Error(`${kind}: sector ${lba+i} is not canonical`);
+    const hits=Uint8Array.from({length:DATA},(_,k)=>a[head+k]===b[head+k]?0:1);
+    if(hits.subarray(0,from).includes(1)||hits.subarray(to).includes(1))throw Error(`${kind}: change outside subtitle padding in sector ${lba+i}`);
+    changed.set(lba+i,hits);
    }
   }
   for(const file of list)if(!files.has(file.at))for(let at=file.at;at<file.at+file.bytes;at++)if(changed.get(Math.floor(at/DATA))?.[at%DATA]){files.set(file.at,{...file});break;}
@@ -137,15 +140,20 @@ async function build(kind,disc,older,previous,tools){
   const parts=previous.entry.files.map(old=>{const part={start,length:old.unpacked,file:files.get(old.at),ranges:recipeRanges(Buffer.from(old.recipe,'base64'))};start+=old.unpacked;return part;});
   for(const {file,ranges} of parts)file.ranges.push(...ranges);
   for(const [offset,length] of previous.positions)for(let at=offset;at<offset+length;at++){
-   if(at<previous.size){hitsAt(Math.floor(at/SECTOR))[at%SECTOR-HEAD]=1;continue;}
+   if(at<previous.size){
+    const lba=Math.floor(at/SECTOR),{head,from,to}=tools.upgradeSectorLayout(lba),inside=at%SECTOR-head;
+    if(inside<from||inside>=to)throw Error(`${kind}: previous patch position out of bounds in sector ${lba}`);
+    hitsAt(lba)[inside]=1;continue;
+   }
    const part=parts.find(item=>at<item.start+item.length);
    if(at-part.start<part.file.unpacked)part.file.hits[at-part.start]=1;
   }
  }
  const stretches=[];
  for(const [lba,hits] of [...sectors].sort((a,b)=>a[0]-b[0])){
-  const bytes=new Uint8Array(await disc.slice(lba*SECTOR+HEAD,lba*SECTOR+END).arrayBuffer());
-  stretches.push({start:lba*SECTOR+HEAD,bytes,hits});
+  const start=lba*SECTOR+tools.upgradeSectorLayout(lba).head;
+  const bytes=new Uint8Array(await disc.slice(start,start+DATA).arrayBuffer());
+  stretches.push({start,bytes,hits});
  }
  const isPacked=lba=>packed.some(file=>(lba+1)*DATA>file.at&&lba*DATA<file.at+file.bytes);
  for(const {start,opened,hits} of packed)stretches.push({start,bytes:opened.output,hits});

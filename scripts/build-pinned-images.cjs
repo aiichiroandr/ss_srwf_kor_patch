@@ -15,8 +15,8 @@ const {join}=require('node:path');
 const {crc32}=require('node:zlib');
 
 const ROOT=join(__dirname,'..'),BLOCK=4*1024*1024,[mode,...rest]=process.argv.slice(2);
-const NIGHTLY={solo:'7d0039493aced8ccde582b31d66215091224cd42f8543af582367937debe64a8',solo4:'c525f6b14beff7b81aa09b09c2997768b321d5ff52a40094a353e75a467e28d0',
- linked:'1f9fb6bf51eec2bbf65f6a9b138d7ca8bc4057d1d80fcb658fff327f95dcf0fa',linked4:'dffcabc262d16711390830524e2620fafc5381a7d1eca1d71b7bafb8b8b9aa67'};
+const NIGHTLY={solo:'27e09540b4f18c3ee747a34694e4d5f979d4895603bc2e132ede9e29590d1a12',solo4:'857dad79d116efb4c1b979c00ac2dfb0e5fba450a1db3c37dcc43b87fe3ebe12',
+ linked:'190b764bfc963ff7c628c41abde76dd778bb70c61e733b45ae239033c8b86524',linked4:'2443e6ec067958f73639b1a5efd21584c259398ecddf3e4640d11c62051d5544'};
 // The builds of 24 December. Such a disc is what most people bring to be updated, so it is proven by its blocks too.
 // (The first builds of 26 December were there for some hours only; such a disc is hashed whole.)
 const EARLIER={'earlier-solo':'668ea93e92c84bf8e9c6a0a3426ced273bd441e0256138f9c4826aca954146f0','earlier-solo4':'712bc8d4a5d12952c311f4e621d62366b30ac3805e60221227fdb1ad16f5680e','earlier-linked':'2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004','earlier-linked4':'a6bb39f9222861587624d3bea62814b286dadc2d620a6d9b6633f7e387949a91'};

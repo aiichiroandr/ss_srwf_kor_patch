@@ -66,7 +66,8 @@ for(const [kind,{size}] of Object.entries(NEWEST))test(`${kind}: the patch file 
   assert.ok(!i||offset>=spans[i-1][0]+spans[i-1][1]);
   if(offset>=size)return;
   const lba=Math.floor(offset/SECTOR),inside=offset%SECTOR;
-  assert.ok(inside>=16&&inside+length<=16+DATA&&(lba<TSR.extentLba||lba>=TSR.extentLba+TSR.byteLength/DATA));
+  const {head,from,to}=upgrade.upgradeSectorLayout(lba);
+  assert.ok(inside>=head+from&&inside+length<=head+to&&(lba<TSR.extentLba||lba>=TSR.extentLba+TSR.byteLength/DATA));
  });
  // The source holds the inverted bytes, so no hash in the file describes an older disc.
  const raw=(await import('node:zlib')).inflateSync(bytes.subarray(100));
@@ -95,6 +96,29 @@ const newest=await madeDisc({data:change(plain,[[DATA+20,...spare.subarray(300,3
 const hashOf=async blob=>sha(new Uint8Array(await blob.arrayBuffer()));
 const discs=[{name:'oldest',blob:oldest},{name:'older',blob:older}],built=await generator.build('made',newest,discs,null,tools);
 const full={...built.entry,descriptor:built.descriptor},fresh=()=>new Uint8Array(built.patch);
+test('upgrades: only the six canonical F XA headers allow edits inside the subtitle padding',async()=>{
+ const files=[built.entry.files[0]],copies=[],invalid={code:'NIGHTLY_UPDATE_UNFIT'};
+ for(const lba of [222490,229852,232910,236004,241904,249629]){
+  const start=lba*SECTOR;
+  assert.deepEqual(upgrade.upgradeSectorLayout(lba),{head:24,from:0x160,to:0x400});
+  assert.deepEqual(upgrade.upgradeSectorLayout(lba+1),{head:16,from:0,to:DATA});
+  const sector=core.createMode2Form1Sector(lba,new Uint8Array(DATA));
+  assert.deepEqual(upgrade.rebuildUpgradeSector(lba,sector),sector);
+  assert.throws(()=>upgrade.rebuildUpgradeSector(lba+1,sector),invalid);
+  assert.throws(()=>upgrade.rebuildUpgradeSector(lba,core.createMode1Sector(lba,new Uint8Array(DATA))),invalid);
+  // A sparse two-region fixture exposes a valid packed TSR and one XA sector.
+  const source=raw=>new class extends Blob{
+   get size(){return start+SECTOR;}
+   slice(a,z){return a===start?new Blob([raw]):newest.slice(a,z);}
+  }();
+  const changeAt=(at,size=1,raw=sector)=>upgrade.upgradeSource(source(raw),{files,copies},[[start+24+at,new Uint8Array(size)]]);
+  await changeAt(0x160);await changeAt(0x3ff);
+  await assert.rejects(changeAt(0x15f),invalid);
+  await assert.rejects(changeAt(0x3ff,2),invalid);
+  const bad=sector.slice();bad[20]^=1;
+  await assert.rejects(changeAt(0x160,1,bad),invalid);
+ }
+});
 
 test('one patch takes every older disc to the same newest one, byte for byte',async()=>{
  const want=await hashOf(newest);

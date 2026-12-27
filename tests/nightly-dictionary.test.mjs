@@ -52,10 +52,10 @@ test('the windows of both discs and both forms of the switch convert into each o
   assert.deepEqual(await composeNightlyDictionaryWindow(forms[from],to,undefined,{from}),forms[to],`${from} -> ${to}`);
 });
 const save=(disc,extra)=>core.exportEditedImage(disc.session,requestFor(sessionOf(disc.view),extra),{});
-// Each published disc with the list wrapper alone, the form that the site saved at first. The switch writes the same bytes
-// on every build; only the digest of the standalone disc inside solo4 is the build's own.
-const FIRST={solo:'5e860cba8325cb1ad60e106a3d4b29f9b112d02c475c442a4fcbf973864467f4',solo4:'8893f0ea5e8198bfd0f9cbbe8ecfb69997f879b3cbfc886558bd74e8fb52e508',
- linked:'9ae0f2b9c9c6afa3be57ff6e11397393978f0914e2a51d94223c112e97420a3e',linked4:'3ca2de3af565987e690e5d0119c161525a32aa93059f7cad484e4e91bdbde62e'};
+// The list-only form the site used to save, produced with each complete
+// 2026-12-27 disc. These whole-image digests also cover the boot and START code.
+const FIRST={solo:'c3cc9f34cf6de5a5cc16a0fb9f4141a2231576a5d758e0c5d3fa867f91861981',solo4:'fc5693eb17f19f8cbcb45c4961c3f714955d516625af2e105100fb68e003b806',
+ linked:'f620f243074be2e948833663172df5013e6c5ae4fcb1bfbbc1542411cdd75745',linked4:'28efcca3b62ed8de36a520702e9e80f85473bd3bed17152840b32830211db72e'};
 for(const [name,has] of [['solo',{alice:false,units:false}],['solo4',{alice:false,units:true}],['linked',{alice:true,units:true}],['linked4',{alice:true,units:true}]]){
  test(`${name}: the hidden heroes are off as shipped and switch both ways`,{skip:!have(name)},async()=>{
   const disc=await openDisc(name),{available,enabled}=disc.view.dictionaryPortraits;

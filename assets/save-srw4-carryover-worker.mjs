@@ -1,5 +1,5 @@
-import {inspectPatchedImage,isLatestEditorBase,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d';
-import {openSave} from './save-core.mjs?v=20261113-alicecopies1&h=0e51d28b';
+import {inspectPatchedImage,isLatestEditorBase,PRODUCTION_TRUST} from './editor-core.mjs?v=20261113-alicecopies1&h=9a82c804';
+import {openSave} from './save-core.mjs?v=20261113-alicecopies1&h=d114005c';
 
 const looksLikeFile=(value,max)=>value instanceof Blob&&value.size>0&&value.size<=max;
 const DEFAULT_RELEASE=Object.freeze({'srwf-f':'srwf-f-20260928-v0-5-a','srwf-final':'srwf-final-20261005-v0-3-c'});
@@ -40,13 +40,13 @@ const NIGHTLY_SIZES=Object.freeze({linked:644650272,solo:522435648});
 export async function readReceivingCatalog(blob){
  if(!Object.values(NIGHTLY_SIZES).includes(blob.size))return readCatalog(blob,'srwf-final');
  const [{inspectNightlyEditorImage},{hashNightlyBlob}]=await Promise.all([
-  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=adbc85a1'),import('./nightly-linked-trust.mjs?v=20261113-alicecopies1&h=c968a8b0')]);
+  import('./nightly-editor-trust.mjs?v=20261113-alicecopies1&h=1011486c'),import('./nightly-linked-trust.mjs?v=20261113-alicecopies1&h=7eb4b683')]);
  let view;
  try{({view}=await inspectNightlyEditorImage(blob,{sha256:await hashNightlyBlob(blob)}));}
  catch(error){
   if(stopped(error))throw refusal(error);
   if(blob.size!==NIGHTLY_SIZES.linked)throw Error('최신 v0.4에서 저장한 완결편 BIN이 아닙니다. 롬 에디터에서 최신 v0.4로 옮겨 저장한 뒤 다시 선택하세요.',{cause:error});
-  const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=a228ea51');
+  const {readNightlyCarryoverCatalog}=await import('./nightly-carryover-catalog.mjs?v=20261113-alicecopies1&h=4269dbd8');
   try{return await readNightlyCarryoverCatalog(blob);}
   catch(reason){throw stopped(reason)?refusal(reason):Error('완결편 BIN을 확인하지 못했습니다. 이 사이트에서 만들거나 저장한 v0.4 F 연동 BIN을 그대로 골라 주세요. 원본 파일은 바뀌지 않았습니다.',{cause:reason});}
  }

@@ -1,11 +1,12 @@
-import {SOLO_SRW4_HASH,PREVIOUS_SOLO_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=75a3d58f';
+import {SOLO_SRW4_HASH,PREVIOUS_SOLO_SRW4_TARGETS} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=d47ed971';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dddc610';
 
 const previousSoloSha = '79f52987d7a1f98ecc7c0f6c46430c28d142d48033c5e96d48991b7ea3f39a82';
 export function soloTargetStem(sha) {
   if (sha === SOLO_SRW4_HASH) return SOLO.target.filename.slice(0, -4)+'-srw4';
   if (Object.hasOwn(PREVIOUS_SOLO_SRW4_TARGETS, sha)) return PREVIOUS_SOLO_SRW4_TARGETS[sha];
   if (sha === SOLO.target.sha256) return SOLO.target.filename.slice(0, -4);
+  if (sha === '7d0039493aced8ccde582b31d66215091224cd42f8543af582367937debe64a8') return 'SRWFIN-KOR-v0.4-nightly-20261226-solo-parry-sound';
   if (sha === 'c481e8ecab57981affd0926003dc599edd25b3b5453c2b5955eb67c5e1cc1b3e') return 'SRWFIN-KOR-v0.4-nightly-20261226-solo-save-settings';
   if (sha === '668ea93e92c84bf8e9c6a0a3426ced273bd441e0256138f9c4826aca954146f0') return 'SRWFIN-KOR-v0.4-nightly-20261224-solo-badge-window';
   if (sha === 'b6ee478c1a1d4a61d7071c45ab35f9f1ca9c79f4bc763b35f7b2bd63843fc67b') return 'SRWFIN-KOR-v0.4-nightly-20261223-solo-parry-gfx';

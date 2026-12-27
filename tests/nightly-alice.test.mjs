@@ -78,7 +78,19 @@ for(const name of ['solo','solo4'])test(`${name}: ALICE goes on with everything 
  const none=sessionOf(on.view);Object.assign(none.aiPilots[0],{enabled:0,crewEnabled:0});
  const off=await reopen(await core.exportEditedImage(on.session,requestFor(none,{criticalFix:false,dictionaryPortraits:false,titleLogo:true}),{}));
  assert.equal(off.view.alice.enabled,false);assert.notEqual(off.view.pilots.find(row=>row.recordIndex===399).name,'ALICE');assert.equal(off.view.savePilotCatalog.aliceAbsent,true);
- assert.ok(bytesEqual((await readResidentBlock(off.session.sourceBlob)).bytes,(await readResidentBlock(first.session.sourceBlob)).bytes));
+ // Removing ALICE keeps both new Gundams. Their Ex-S motion still needs
+ // the packed caption index at soft reset, identical to the cold-boot one.
+ const expected=(await readResidentBlock(first.session.sourceBlob)).bytes;
+ if(name==='solo'){
+  const cold=await core.readCdUserExtent(off.session.sourceBlob,54,4096);
+  const index=cold.subarray(0x768,0x768+19*16+4);
+  const {sha256Hex}=await asset('sha256.mjs');
+  assert.equal(sha256Hex(index),'79d9e38f06767b768eec627bcba73ca0764945c7684d203980a84479c792add9');
+  expected.set(index,0x1b88);
+  const map=await core.readCdUserExtent(first.session.sourceBlob,991,2048);
+  expected.set(map.subarray(0x580,0x5a0),0x1b88+index.length);
+ }
+ assert.ok(bytesEqual((await readResidentBlock(off.session.sourceBlob)).bytes,expected));
  // One foreign byte in the resident block: this disc is nobody's.
  const {resident}=await inspectNightlyAliceCrew(out.outputBlob),bytes=resident.bytes.slice();bytes[0x30]^=1;
  await assert.rejects(inspectBlob((await writeResidentBlock(out.outputBlob,resident,bytes)).outputBlob),{code:'EDITOR_CUSTOM_PROVENANCE'});

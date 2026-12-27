@@ -8,10 +8,10 @@
 // tables the standalone disc is edited in, so nothing above this module has to
 // know which one a disc uses. Of ALICE's block only her settings can change.
 import {expandFinalInlineAuxiliary,packFinalInlineAuxiliary} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1&h=274c3cde';
-import {compactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=7df79e8b';
+import {compactUnitStorage} from './editor-unit-compact.mjs?v=20261113-alicecopies1&h=425149e0';
 import {readWeaponNames,writeWeaponNames} from './editor-weapon-names.mjs?v=20261113-alicecopies1&h=7d1d11ba';
-import {readWeaponCloneManifest,writeWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=9f3ef7ef';
-import {readGlyphAdditions,writeGlyphAdditions} from './editor-glyphs.mjs?v=20261113-alicecopies1&h=84880dea';
+import {readWeaponCloneManifest,writeWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=f7e642a5';
+import {readGlyphAdditions,writeGlyphAdditions} from './editor-glyphs.mjs?v=20261113-alicecopies1&h=6f785d05';
 import {ALICE_CREW_DEFAULTS,aliceCrewConfig} from './editor-alice-crew-data.mjs?v=20261113-alicecopies1&h=2e432af7';
 import {bytesEqual as same,bytesToHex,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';

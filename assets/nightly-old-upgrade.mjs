@@ -14,11 +14,11 @@
 // are computed. With the listed positions inverted, this view is the same for
 // every older build, so the source hash of the patch proves the input and its
 // target hash proves the result.
-import {compressTsr,createMode1Sector,decodeFramedLz,decompressTsr,readCdUserExtent,repackTsr,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d';
+import {compressTsr,createMode1Sector,createMode2Form1Sector,decodeFramedLz,decompressTsr,readCdUserExtent,repackTsr,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=9a82c804';
 import {packedTokenWriter,readPackedTokens} from './editor-kom-recovery.mjs?v=20261113-alicecopies1&h=0dba6e27';
 import {base64ToBytes,bytesEqual as same} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=acf6c95e';
+import {isReadFailure} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3a530a12';
 import {PATCH_HEADER_SIZE,buildVerifiedPatchedBlob,inflateZlib,parsePatch,readSafeU64} from './patch-core.mjs?v=20261113-alicecopies1&h=92042dcd';
 
 export const SECTOR=2352,DATA=2048;
@@ -29,6 +29,18 @@ export const TSR=Object.freeze({extentLba:886,byteLength:215040,recordLba:20,rec
 export const nightlyKind=(solo,srw4)=>(solo?'solo':'linked')+(srw4?'4':'');
 const unfit=cause=>Object.assign(Error('이 BIN에 맞는 업데이트가 아닙니다.',cause?{cause}:{}),{code:'NIGHTLY_UPDATE_UNFIT'});
 const need=ok=>{if(!ok)throw unfit();};
+// Only the six F movie headers have captions in XA Form 1 sectors. Restrict
+// writes to the reviewed portion of their AVI JUNK padding. The two copies
+// of the subheader, audio/video payloads, EDC and ECC are never patch data.
+const movieHeaders=new Set([222490,229852,232910,236004,241904,249629]);
+const standard=Object.freeze({head:HEAD,from:0,to:DATA});
+const captions=Object.freeze({head:24,from:0x160,to:0x400});
+export const upgradeSectorLayout=lba=>movieHeaders.has(lba)?captions:standard;
+export function rebuildUpgradeSector(lba,sector){
+ const layout=upgradeSectorLayout(lba),xa=layout===captions;
+ need(sector.length===SECTOR&&sector[15]===(xa?2:1));
+ return (xa?createMode2Form1Sector:createMode1Sector)(lba,sector.subarray(layout.head,layout.head+DATA));
+}
 
 // One kind in nightly-upgrades.mjs, with its recipes in place.
 export function upgradeEntry({kinds,recipes},kind){
@@ -82,7 +94,9 @@ async function openView(disc,files,offsets,signal){
  for(const lba of [...lbas].sort((a,b)=>a-b)){
   signal?.throwIfAborted();
   const sector=new Uint8Array(await disc.slice(lba*SECTOR,(lba+1)*SECTOR).arrayBuffer());
-  need(sector.length===SECTOR&&sector[15]===1&&(lba<TSR.extentLba||lba>=TSR.extentLba+TSR.byteLength/DATA));
+  need(sector.length===SECTOR&&(lba<TSR.extentLba||lba>=TSR.extentLba+TSR.byteLength/DATA));
+  if(movieHeaders.has(lba))need(same(sector,rebuildUpgradeSector(lba,sector)));
+  else need(sector[15]===1);
   sectors.set(lba,sector);
  }
  // A listed stretch lies in the data of one sector or in one unpacked file.
@@ -92,7 +106,8 @@ async function openView(disc,files,offsets,signal){
    need(part);return part.data.subarray(offset-part.start,offset-part.start+length);
   }
   const lba=Math.floor(offset/SECTOR),inside=offset-lba*SECTOR;
-  need(sectors.has(lba)&&inside>=HEAD&&inside+length<=HEAD+DATA);
+  const {head,from,to}=upgradeSectorLayout(lba);
+  need(sectors.has(lba)&&inside>=head+from&&inside+length<=head+to);
   return sectors.get(lba).subarray(inside,inside+length);
  };
  return {sectors,unpacked,place};
@@ -114,7 +129,7 @@ export async function upgradeSource(disc,{files,copies},records,signal){
    sectors.get(Math.floor((file.at+done)/DATA)).set(packed.subarray(done,done+take),HEAD+inside);done+=take;
   }
  }
- for(const [lba,sector] of sectors)sector.set(createMode1Sector(lba,sector.slice(HEAD,HEAD+DATA)));
+ for(const [lba,sector] of sectors)sector.set(rebuildUpgradeSector(lba,sector));
  for(const [offset,bytes] of records)place(offset,bytes.length).set(bytes.map(byte=>byte^255));
  const parts=[],blank=new Uint8Array(SECTOR-HEAD);let at=0;
  const put=(start,bytes)=>{if(start>at)parts.push(disc.slice(at,start));parts.push(bytes);at=start+bytes.length;};

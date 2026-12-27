@@ -4,7 +4,7 @@
 // them safe. Warnings are unusual but possibly legitimate and are never changed.
 // Original values cannot be recovered, so a repair never invents them.
 import { SAVE_EXPERIENCE_SCREEN_MAX, SAVE_MONEY_SCREEN_MAX } from './save-field-rules.mjs?v=20261113-alicecopies1&h=847af239';
-import { saveUnitGroup, fourthSaveRoster } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=274fcc68';
+import { saveUnitGroup, fourthSaveRoster } from './save-unit-groups.mjs?v=20261113-alicecopies1&h=9795bfbf';
 const UNIT_BASE=0x100,UNIT_SIZE=30,PILOT_BASE=0x1000,PILOT_SIZE=12,SLOTS=128,NONE=255,PART_MAX=22;
 const UPGRADES=Object.freeze({hpUpgrade:[3,7,'HP'],enUpgrade:[4,11,'EN'],armorUpgrade:[4,7,'장갑'],limitUpgrade:[5,11,'한계'],mobilityUpgrade:[5,7,'운동성']});
 const u16=(b,p)=>b[p]*256+b[p+1];

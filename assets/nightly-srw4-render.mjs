@@ -1,9 +1,10 @@
 // Both builds dispatch colors by unit ID. Enable the extra icon slots
 // only after the user has linked the Fourth cartridge.
 import {hexToBytes} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
+import {setNightlyIndicator} from './nightly-motion-captions.mjs?v=20261113-alicecopies1&h=85ff4db1';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d';
-import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=5505cd4f';
+import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=9a82c804';
+import {installNightlySrw4Color} from './nightly-srw4-color.mjs?v=20261113-alicecopies1&h=704fb53a';
 
 const bankPage = {
   before: 'e49587065194501b2b7fef5517be4be1c2dcde49d6e2b6463abb29329fca4b54',
@@ -22,6 +23,8 @@ const bankPage = {
 // boot page: the 2026-12-20 base (resident block run from VDP1 VRAM) and the
 // 2026-12-18 bases before it.
 const bootPages = [
+  {before: '62b8f18708c89051e03a5cfe14b657edaba5e65e293ce0c99f57f51c7fd45e7a',
+   after: 'f4ec86b91d2e282ed42c7eccd3898f5f81deddad3cab8c3ea511346f9aa6c1ee', crc: [0xef,0xbc,0x6b,0xfb]},
   {before: '6e54f5c137cbeb3b118aaee2d62339f20a27466ad7cd3cd2b865192b42e3ea41',
    after: '645a0b58be6dbbc98981f3b2cb8452277066bc7db742a0b4b9866c051f488fe0', crc: [0x8b,0x94,0xfd,0x80]},
   {before: '1496ff756c706ff829d6c6c4a131722eb71f49416940279c085cb01d1946b74b',
@@ -45,6 +48,11 @@ export async function installLinkedSrw4Map(blob, {signal} = {}) {
     const written = await rewriteCdUserExtent(outputBlob, {extentLba,byteLength:2048}, page, {signal});
     changedSectors.push(...written.changedSectors);
     outputBlob = written.outputBlob;
+    if (extentLba===2 && before==='62b8f18708c89051e03a5cfe14b657edaba5e65e293ce0c99f57f51c7fd45e7a') {
+      const status=await setNightlyIndicator(outputBlob,{linked:true,fourth:true,signal});
+      changedSectors.push(...status.changedSectors);
+      outputBlob=status.outputBlob;
+    }
   }
   return {outputBlob,changedSectors};
 }

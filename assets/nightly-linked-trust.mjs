@@ -1,13 +1,13 @@
 import {Crc32,noteBlobCrc32} from './crc32.mjs?v=20261113-alicecopies1&h=dbb17890';
-import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=bb6c25f5';
-import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=ee63d0bc';
+import {LINKED_SRW4_HASH,PREVIOUS_LINKED_SRW4_TARGETS,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=d47ed971';
+import {soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=72ed0774';
 import {Sha256,pauseForMessages} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
-import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=3064b57c';
+import {pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=05c290f7';
 export const LINKED_NIGHTLY_SIZE=644650272;
 
 // Each supported linked base is identified by its full BIN hash.
 export const LINKED_NIGHTLY_TARGETS=Object.freeze({
- [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261226-r10-parry-sound-srw4',
+ [LINKED_SRW4_HASH]:'SRWFIN-KOR-v0.4-nightly-20261227-r11-quick-start-srw4',
  ...PREVIOUS_LINKED_SRW4_TARGETS,
  'd410df9bc9f268b671d83af54bc0cb1ccbd2bfea21172d6c1a3109f876f6b69c':'SRWFIN-KOR-v0.4-nightly-20261128',
  '4df9ab12c1bded4d07ceae37a13fa45b8644e00bae75df9a56f277087061c39a':'SRWFIN-KOR-v0.4-nightly-20261128',
@@ -39,6 +39,7 @@ export const LINKED_NIGHTLY_TARGETS=Object.freeze({
  '2b93ba27b16cbbb23c8ee9bbe9aaea6a94170f35bd7945bade08b4f3237af004':'SRWFIN-KOR-v0.4-nightly-20261223-r7-parry-gfx',
  '876304efaa1bb882f99ac31c3abb5e289fa6a5bcea0c7ec121f310bb252f8d9e':'SRWFIN-KOR-v0.4-nightly-20261226-r9-save-settings',
  '1f9fb6bf51eec2bbf65f6a9b138d7ca8bc4057d1d80fcb658fff327f95dcf0fa':'SRWFIN-KOR-v0.4-nightly-20261226-r10-parry-sound',
+ '190b764bfc963ff7c628c41abde76dd778bb70c61e733b45ae239033c8b86524':'SRWFIN-KOR-v0.4-nightly-20261227-r11-quick-start',
 });
 // The first three builds, from before v0.4 had an editor. The update patches do
 // not cover them: they move to the newest build from the original discs only.
@@ -103,7 +104,7 @@ export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null,ve
  if(!Object.hasOwn(LINKED_NIGHTLY_TARGETS,sha256)||(expectSha256!==null&&expectSha256!==sha256))
   throw Object.assign(Error('검증된 미편집 Nightly BIN이 아닙니다. 이전판·단독판·편집본을 기준 BIN으로 사용할 수 없습니다.'),
    expectSha256===null?{code:'NIGHTLY_BASE_UNKNOWN',sha256}:{});
- const {locateIsoFiles}=await import('./editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d');
+ const {locateIsoFiles}=await import('./editor-core.mjs?v=20261113-alicecopies1&h=9a82c804');
  const files=await locateIsoFiles(blob,signal,['TSR.BIN','FACE.BIN','KOM.PAC','ZZFCAMP.DAT']);
  const geometry=[['tsr',886,215040,20,1528,1],['zzfcamp.dat',255061,2831484,20,1616,2]];
  for(const [key,lba,length,recordLba,recordOffset,mode] of geometry){

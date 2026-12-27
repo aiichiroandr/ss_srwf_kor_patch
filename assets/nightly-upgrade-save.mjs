@@ -1,12 +1,12 @@
 // v0.3 Final -> v0.4 Final standalone only. Both ROMs were already
 // authenticated by the editor, including the actual output Blob from EXPORT.
-import {locateIsoFiles,readCdUserExtent,decompressTsr,splitRootSegments,buildEditorRows} from './editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d';
+import {locateIsoFiles,readCdUserExtent,decompressTsr,splitRootSegments,buildEditorRows} from './editor-core.mjs?v=20261113-alicecopies1&h=9a82c804';
 import {expandFinalInlineAuxiliary} from './editor-final-inline-aux.mjs?v=20261113-alicecopies1&h=274c3cde';
 import {readWeaponNames} from './editor-weapon-names.mjs?v=20261113-alicecopies1&h=7d1d11ba';
-import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=9f3ef7ef';
-import {openSave} from './save-core.mjs?v=20261113-alicecopies1&h=0e51d28b';
+import {readWeaponCloneManifest} from './editor-weapon-clone.mjs?v=20261113-alicecopies1&h=f7e642a5';
+import {openSave} from './save-core.mjs?v=20261113-alicecopies1&h=d114005c';
 import {checkSaveCompatibility} from './save-compatibility.mjs?v=20261113-alicecopies1&h=4de2016a';
-import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=75a3d58f';
+import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dddc610';
 
 const gameId='srwf-final';
 export function upgradeSaveName(input){

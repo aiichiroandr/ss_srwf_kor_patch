@@ -1,5 +1,5 @@
-import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=1dbac23d';
-import {inspectFinalTitleLogo,setFinalTitleLogo} from './editor-title-logo.mjs?v=20261113-alicecopies1&h=deec53cd';
+import {locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=9a82c804';
+import {inspectFinalTitleLogo,setFinalTitleLogo} from './editor-title-logo.mjs?v=20261113-alicecopies1&h=968c6a9e';
 
 // The frame colour of the corrected logo: red on the F-linked v0.4 disc, purple
 // on v0.3 and on the standalone v0.4 disc. Both v0.4 discs ship corrected.
@@ -17,7 +17,7 @@ async function readImage(blob,{gameId,signal,nightly=null}){
 async function change(blob,options,color){
  const {signal}=options,image=await readImage(blob,options);
  if(!image||image.state.state===color)return Object.freeze({outputBlob:blob,changedSectors:[],titleLogo:image?{shape:color==='original'?'original':'straight',color}:null});
- const after=setFinalTitleLogo(image.bytes,color);
+ const after=setFinalTitleLogo(image.bytes,color,options);
  const written=await rewriteCdUserExtent(blob,image.file,after,{signal});
  return Object.freeze({...written,titleLogo:Object.freeze({shape:color==='original'?'original':'straight',color})});
 }
@@ -30,5 +30,5 @@ export function shippedFinalTitleLogoImage(blob,options={}){return change(blob,o
 // One file to write for a changed switch, or null when the disc already has it.
 export async function planFinalTitleLogoImage(blob,{enabled,...options}){
  const image=await readImage(blob,options),color=enabled?correctedColor(options.nightly):'original';
- return image&&image.state.state!==color?Object.freeze({file:image.file,before:image.bytes,after:setFinalTitleLogo(image.bytes,color)}):null;
+ return image&&image.state.state!==color?Object.freeze({file:image.file,before:image.bytes,after:setFinalTitleLogo(image.bytes,color,options)}):null;
 }
