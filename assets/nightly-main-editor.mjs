@@ -1,19 +1,19 @@
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH,nightlySrw4Installed} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=d47ed971';
-import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=3ea6608e';
+import {clearNightlySrw4Source,connectNightlySrw4Source,prepareNightlySoloSrw4,writeNightlySrw4Image} from './nightly-srw4-editor.mjs?v=20261113-alicecopies1&h=4d81a15f';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dddc610';
 import {SOLO_CUE_TRACKS,soloTargetStem} from './nightly-solo-cue.mjs?v=20261113-alicecopies1&h=72ed0774';
-import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=7eb4b683';
+import {nightlyBuildStem} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=4c7eee53';
 import {isBlockIdentity,pinnedFileHash} from './editor-provenance.mjs?v=20261113-alicecopies1&h=05c290f7';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=f98c05e2';
-import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=3a530a12';
-import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=048722c2';
-import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=9a82c804';
+import {fieldSpecs,hashNightlyBlob,isReadFailure,proveNightlyBase,writeNightlyPreset} from './nightly-migration.mjs?v=20261113-alicecopies1&h=ae3cd2e6';
+import {openNightlyEditor} from './nightly-reedit.mjs?v=20261113-alicecopies1&h=43ead941';
+import {attachSrw4EditorSource,clearSrw4EditorSource,exportEditedImage,exportLinkedDraft,locateIsoFiles,preflightEditedImage,prepareSrw4EditorSource,previewEditorRecord,readCdUserExtent,tsrStreamEnd,verifyNightlySrw4EditorSource} from './editor-core.mjs?v=20261113-alicecopies1&h=4787a898';
 import {writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=f47f45f9';
 import {sha256Hex} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {isShippedUnit} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=c6257ffc';
-import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=4e75333a';
+import {aroundShippedBoot,matchRosterGrant} from './nightly-linked-settings.mjs?v=20261113-alicecopies1&h=9c521c79';
 import {makeSrw4StartRosterConfig} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
-import {NIGHTLY_EDITOR_TARGETS,inspectNightlyEditorImage,nightlyEditorTargetFor} from './nightly-editor-trust.mjs?v=20261113-alicecopies1&h=1011486c';
+import {NIGHTLY_EDITOR_TARGETS,inspectNightlyEditorImage,nightlyEditorTargetFor} from './nightly-editor-trust.mjs?v=20261113-alicecopies1&h=84e13c10';
 
 const sha=NIGHTLY.target.sha256;
 // Older builds and images the current build cannot vouch for: numbers only.
@@ -127,7 +127,7 @@ async function inspectScalarNightly(src,descriptor,hashed,{signal,onProgress}){
 // ends here already, for the same reason as at the patch itself.
 export async function loadNightlyUpdate(signal){
  try{
-  const [code,index]=await Promise.all([import('./nightly-old-upgrade.mjs?v=20261113-alicecopies1&h=938eab46'),import('./nightly-upgrades.mjs?v=20261113-alicecopies1&h=1a250d3c')]);
+  const [code,index]=await Promise.all([import('./nightly-old-upgrade.mjs?v=20261113-alicecopies1&h=cfe1bfc9'),import('./nightly-upgrades.mjs?v=20261113-alicecopies1&h=1a250d3c')]);
   return {...code,...index};
  }catch(cause){
   signal?.throwIfAborted();
@@ -193,7 +193,7 @@ async function exportLinkedRoster(session,{view,srw4},request,options){
 }
 async function exportFullNightly(session,full,request,options){
  const draft=await (full.srw4?exportLinkedRoster(session,full,request,options):exportEditedImage(session,request,options)),baseSha=full.view.baseTargetSha256;
- const result=draft.bytesChanged?await (await import('./nightly-motion-captions.mjs?v=20261113-alicecopies1&h=85ff4db1')).markNightlyExport(draft,Boolean(full.view.linkedDisc),options):draft;
+ const result=draft.bytesChanged?await (await import('./nightly-motion-captions.mjs?v=20261113-alicecopies1&h=2f0302e0')).markNightlyExport(draft,Boolean(full.view.linkedDisc),options):draft;
  if(result.outputBlob!==session.sourceBlob)writtenHashes.set(result.outputBlob,result.sha256);
  return {...result,cueText:nightlyCueText((soloTargetStem(baseSha)??NIGHTLY.target.filename.replace(/\.bin$/i,''))+'-custom-'+result.sha256.slice(0,8),baseSha)};
 }

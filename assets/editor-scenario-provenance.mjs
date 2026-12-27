@@ -1,8 +1,8 @@
 // Bounded decoded changes accompany the compressed carrier masks. A carrier
 // mask alone never authorizes scenario code, map headers or graphic-bank edits.
-import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=e556e727';
-import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=bcfdf730';
-import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=228bf045';
+import { readScenarioArchive } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=566d7e08';
+import { readMapArchive, readMapBankArchive } from './editor-map-archive.mjs?v=20261113-alicecopies1&h=835ad012';
+import { readScenarioDeployments, deploymentDecodedMasks, validateScenarioReinforcements } from './editor-deployments.mjs?v=20261113-alicecopies1&h=6a1fc32c';
 import { immutableBytesHash } from './editor-provenance.mjs?v=20261113-alicecopies1&h=05c290f7';
 import { Sha256 } from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import { normalizeScenarioDeadlines } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=e6ffd1a5';

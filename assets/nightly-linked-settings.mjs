@@ -11,18 +11,18 @@
 // ALICE's own record is in nightly-linked-tsr.mjs, the pose of the Ex-S beam in
 // nightly-linked-points.mjs. Every value has to agree with the others that say the
 // same, and the code around it with the shipped disc.
-import {decompressTsr,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=9a82c804';
-import {collectionImage} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=6eb8823e';
+import {decompressTsr,locateIsoFiles,readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=4787a898';
+import {collectionImage} from './editor-collection-unlock.mjs?v=20261113-alicecopies1&h=b7cc811e';
 import {matchesByteWindow} from './editor-byte-window.mjs?v=20261113-alicecopies1&h=3b553e75';
 import {buildAliceFFirstClearProgram} from './editor-alice-f-first-clear.mjs?v=20261113-alicecopies1&h=2da535be';
 import {applySrw4StartRosterBody,isLinkedSrw4RosterBody,normalizeSrw4StartRosterBody} from './editor-srw4-start-roster.mjs?v=20261113-alicecopies1&h=6bb4f8f8';
-import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=e556e727';
-import {residentCrewUnits,setResidentCrewUnits} from './nightly-alice-native.mjs?v=20261113-alicecopies1&h=003f482a';
-import {readResidentBlock,residentCritical,setResidentCritical,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=d3ddf41f';
-import {linkedPointFile,readPointPose} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=fe081ccb';
-import {storeScenarioBodies} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=7c361748';
+import {readScenarioArchive} from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=566d7e08';
+import {residentCrewUnits,setResidentCrewUnits} from './nightly-alice-native.mjs?v=20261113-alicecopies1&h=7c58c15a';
+import {readResidentBlock,residentCritical,setResidentCritical,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=588dd103';
+import {linkedPointFile,readPointPose} from './nightly-linked-points.mjs?v=20261113-alicecopies1&h=380a80e6';
+import {storeScenarioBodies} from './nightly-linked-scenario.mjs?v=20261113-alicecopies1&h=489859b7';
 import {LINKED_SHIPPED_ALICE,readLinkedTsr} from './nightly-linked-tsr.mjs?v=20261113-alicecopies1&h=c6257ffc';
-import {packIntoSlot} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=40a8a1b2';
+import {packIntoSlot} from './nightly-srw4-intermission.mjs?v=20261113-alicecopies1&h=4407cd4d';
 import {bytesEqual as same,dataView} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
 
 const gameId='srwf-final',CREW_UNITS=LINKED_SHIPPED_ALICE.crew.unitIds;

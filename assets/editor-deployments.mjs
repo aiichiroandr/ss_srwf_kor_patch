@@ -2,7 +2,7 @@ import {validateAllyReinforcement,ALLY_REINFORCEMENT_FIELDS} from './editor-scen
 // The legacy root-4 boundary evidence accompanies the bounded root-4/root-5
 // event reader. No placement or condition is discovered by byte scanning.
 import { ownData, readDenseList } from './editor-own.mjs?v=20261113-alicecopies1&h=0fe18d3d';
-import { readScenarioArchive, repackScenarioBodies } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=e556e727';
+import { readScenarioArchive, repackScenarioBodies } from './editor-scenario-archive.mjs?v=20261113-alicecopies1&h=566d7e08';
 import { readScenarioEvents } from './editor-scenario-events.mjs?v=20261113-alicecopies1&h=64463237';
 import { normalizeScenarioDeadlines, updateScenarioObjectiveBody } from './editor-scenario-deadlines.mjs?v=20261113-alicecopies1&h=e6ffd1a5';
 import { updateScenarioReinforcementBody } from './editor-scenario-spawns.mjs?v=20261113-alicecopies1&h=5f79d46b';

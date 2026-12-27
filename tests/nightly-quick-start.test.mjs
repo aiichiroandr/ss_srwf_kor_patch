@@ -58,3 +58,25 @@ for(const name of ['solo','linked4'])test(name+': custom export marks the boot p
  assert.equal(find(reopened.view.units,2).hp,before+100);
  assert.ok(reopened.session.statTables.synced);
 });
+
+test('solo4: opening the Fourth update under the standalone release keeps its own ZIP checksum and edit flag',{skip:!have('solo4')},async()=>{
+ const {inspectNightlyMainEditor,exportNightlyMainEditor}=await asset('nightly-main-editor.mjs');
+ const {SOLO}=await asset('nightly-solo-build.mjs');
+ const {SOLO_SRW4_HASH}=await asset('nightly-srw4-profile.mjs');
+ const {outputCrc32}=await asset('output-crc.mjs');
+ const {publishedBinCrc32}=await asset('save-zip.mjs');
+ const {Crc32}=await asset('crc32.mjs');
+ const blob=await discBlob('solo4');
+ const {session,view}=await inspectNightlyMainEditor(blob,{gameId:'srwf-final',imageKind:'local',targetSize:blob.size,targetSha256:SOLO.target.sha256});
+ assert.equal(view.targetHash,SOLO_SRW4_HASH);
+ assert.equal(await outputCrc32(blob),publishedBinCrc32(SOLO_SRW4_HASH));
+ const {outputBlob}=await exportNightlyMainEditor(session,requestFor(sessionOf(view)),{unhashed:true});
+ assert.equal((await read(outputBlob,39))[0x5f9],9);
+ const actual=new Crc32();
+ for await(const chunk of outputBlob.stream())actual.update(chunk);
+ assert.equal(await outputCrc32(outputBlob),actual.value());
+ assert.notEqual(actual.value(),publishedBinCrc32(SOLO.target.sha256));
+ const reopened=await inspectBlob(outputBlob);
+ assert.ok(reopened.session.statTables.synced);
+ assert.deepEqual(reopened.session.storedDecoded,session.storedDecoded);
+});

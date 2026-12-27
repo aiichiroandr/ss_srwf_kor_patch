@@ -4,15 +4,15 @@
 // Only offsets, lengths and hashes live here. All scripts and captions come
 // from the input disc.
 import {outputCrc32,writtenImageId} from './output-crc.mjs?v=20261113-alicecopies1&h=f47f45f9';
-import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=7eb4b683';
+import {hashNightlyBlob} from './nightly-linked-trust.mjs?v=20261113-alicecopies1&h=4c7eee53';
 import {publishedBinCrc32} from './save-zip.mjs?v=20261113-alicecopies1&h=7cfb6afd';
 import {LINKED_SRW4_HASH,SOLO_SRW4_HASH} from './nightly-srw4-profile.mjs?v=20261113-alicecopies1&h=d47ed971';
 import {SOLO} from './nightly-solo-build.mjs?v=20261113-alicecopies1&h=1dddc610';
 import {NIGHTLY} from './nightly-build.mjs?v=20261113-alicecopies1&h=f98c05e2';
 import {sha256Hex as hash} from './sha256.mjs?v=20261113-alicecopies1&h=0962fecf';
 import {bytesEqual as same,dataView as view} from './editor-bytes.mjs?v=20261113-alicecopies1&h=5af34060';
-import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=9a82c804';
-import {readResidentBlock,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=d3ddf41f';
+import {readCdUserExtent,rewriteCdUserExtent} from './editor-core.mjs?v=20261113-alicecopies1&h=4787a898';
+import {readResidentBlock,writeResidentBlock} from './nightly-resident-block.mjs?v=20261113-alicecopies1&h=588dd103';
 
 const plainCaptionHash='5979a297388094f7e0943460e370af90c940cd26c5bcaf418165f1de985548c6';
 const indexHashes=['923b6bc807b8f9e3ce051af91835191da393b129a109712c0b27fb6a9869ed24',
@@ -146,16 +146,17 @@ export async function writeCaptionLayout(blob,captions,packed,fourth,{signal}={}
  return {outputBlob:stored.outputBlob,changedSectors:[...setup.changedSectors,...boot.changedSectors,...stored.changedSectors]};
 }
 
-// Presentation only. Use the ZIP checksum already computed for this image
-// to distinguish an edit from a plain import (including the two full-editor
-// Fourth layouts, with and without ALICE). A CRC never grants provenance,
-// selects a patch or supplies a SHA-256. Reopening still checks every edit.
+// Clean standalone Fourth exports in the full editor, in order: automatic
+// ALICE, ALICE declined, and the numbers-only Fourth build after copying
+// its unchanged stats to both tables. These ZIP checksums control only the
+// boot label. They never grant provenance, select a patch or supply a hash.
+const CLEAN_SOLO_FOURTH_EXPORTS=[0x7c8e501e,0x32d4b60a,0x146209d3];
 export async function markNightlyExport(result,linked,{signal,onProgress,unhashed=false}={}){
  if(!result.bytesChanged||publishedBinCrc32(result.sha256)!==undefined)return result;
  const blank=await setNightlyIndicator(result.outputBlob,{linked,edited:false,signal});
  const crc=await outputCrc32(blank.outputBlob,{signal,onProgress});
  const stock=linked?[publishedBinCrc32(NIGHTLY.target.sha256),publishedBinCrc32(LINKED_SRW4_HASH)]
-  :[publishedBinCrc32(SOLO.target.sha256),publishedBinCrc32(SOLO_SRW4_HASH),0x7c8e501e,0x32d4b60a];
+  :[publishedBinCrc32(SOLO.target.sha256),publishedBinCrc32(SOLO_SRW4_HASH),...CLEAN_SOLO_FOURTH_EXPORTS];
  const edited=!stock.includes(crc);
  if(edited===Boolean(blank.changedSectors.length))return result;
  const {outputBlob}=edited?await setNightlyIndicator(result.outputBlob,{linked,edited,signal}):blank;

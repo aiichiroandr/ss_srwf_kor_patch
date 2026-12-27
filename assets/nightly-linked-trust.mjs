@@ -104,7 +104,7 @@ export async function inspectLinkedNightlyBase(blob,{signal,expectSha256=null,ve
  if(!Object.hasOwn(LINKED_NIGHTLY_TARGETS,sha256)||(expectSha256!==null&&expectSha256!==sha256))
   throw Object.assign(Error('검증된 미편집 Nightly BIN이 아닙니다. 이전판·단독판·편집본을 기준 BIN으로 사용할 수 없습니다.'),
    expectSha256===null?{code:'NIGHTLY_BASE_UNKNOWN',sha256}:{});
- const {locateIsoFiles}=await import('./editor-core.mjs?v=20261113-alicecopies1&h=9a82c804');
+ const {locateIsoFiles}=await import('./editor-core.mjs?v=20261113-alicecopies1&h=4787a898');
  const files=await locateIsoFiles(blob,signal,['TSR.BIN','FACE.BIN','KOM.PAC','ZZFCAMP.DAT']);
  const geometry=[['tsr',886,215040,20,1528,1],['zzfcamp.dat',255061,2831484,20,1616,2]];
  for(const [key,lba,length,recordLba,recordOffset,mode] of geometry){
